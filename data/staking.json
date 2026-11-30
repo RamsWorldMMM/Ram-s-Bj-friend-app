@@ -1,6 +1,6 @@
 {
  "what_this_is": "Did varying the Pairs, Trilux and Trilux Super stakes improve profit or reduce drawdown, compared with the same cards played at a flat stake? Money is pounds. Each product is reported separately.",
- "generated_at": "2026-11-30T02:33:16.103Z",
+ "generated_at": "2026-11-30T04:11:22.342Z",
  "read_this_first": [
   "A side bet is settled from the dealt cards alone, before any player decision and without reference to the stake. So the counterfactual is exact arithmetic on the same cards, not a simulation — nothing is reshuffled and no outcome changes.",
   "Compare varying against flat_at_same_average, NOT against flat_5 or flat_10. Those are smaller bets, so they lose less for a reason that has nothing to do with varying. Only the same-average comparison isolates the effect of moving the stake around.",
@@ -8,279 +8,279 @@
   "Check concentration before trusting any product. Where a handful of wins carry most of the return, a single 270-to-1 card decides the figures."
  ],
  "combined": {
-  "bets_placed": 169770,
-  "total_staked": 17660220,
-  "average_stake": 104.02,
+  "bets_placed": 169938,
+  "total_staked": 17682220,
+  "average_stake": 104.05,
   "varying_stakes": {
-   "pl": 6815040,
+   "pl": 6805040,
    "max_drawdown": 246150,
    "worst_point": -235410
   },
   "flat_at_same_average": {
-   "pl": -1358350.43,
-   "max_drawdown": 1417748.36,
-   "worst_point": -1387269.21
+   "pl": -1367854.54,
+   "max_drawdown": 1418111.17,
+   "worst_point": -1387624.23
   },
   "flat_5": {
-   "pl": -65290,
+   "pl": -65730,
    "max_drawdown": 68145,
    "worst_point": -66680
   },
   "flat_10": {
-   "pl": -130580,
+   "pl": -131460,
    "max_drawdown": 136290,
    "worst_point": -133360
   },
   "flat_25": {
-   "pl": -326450,
+   "pl": -328650,
    "max_drawdown": 340725,
    "worst_point": -333400
   },
-  "varying_gained_pl": 8173390.43,
-  "varying_added_drawdown": -1171598.36
+  "varying_gained_pl": 8172894.54,
+  "varying_added_drawdown": -1171961.17
  },
  "products": [
   {
    "product": "Pairs",
-   "bets_placed": 56593,
-   "total_staked": 6027100,
-   "total_returned": 7014840,
-   "net_pl": 987740,
-   "roi_pct": 16.4,
+   "bets_placed": 56649,
+   "total_staked": 6034900,
+   "total_returned": 7015940,
+   "net_pl": 981040,
+   "roi_pct": 16.3,
    "wager": {
-    "average": 106.5,
+    "average": 106.53,
     "min": 10,
     "max": 400
    },
    "peak_profit": 991640,
    "max_drawdown": 78800,
    "stake_changes": {
-    "raised": 6132,
-    "lowered": 5756,
-    "held": 44702,
-    "average_rise": 71.86,
-    "average_fall": 76.46
+    "raised": 6136,
+    "lowered": 5763,
+    "held": 44747,
+    "average_rise": 71.88,
+    "average_fall": 76.49
    },
    "after_a_stake_change": {
     "raised": {
-     "bets": 6132,
-     "staked": 938895,
-     "net": 2223345,
-     "roi_pct": 236.8
+     "bets": 6136,
+     "staked": 939695,
+     "net": 2222545,
+     "roi_pct": 236.5
     },
     "held": {
-     "bets": 44702,
-     "staked": 4605210,
-     "net": -1009645,
-     "roi_pct": -21.9
+     "bets": 44747,
+     "staked": 4611510,
+     "net": -1014845,
+     "roi_pct": -22
     },
     "lowered": {
-     "bets": 5756,
-     "staked": 482920,
-     "net": -225885,
-     "roi_pct": -46.8
+     "bets": 5763,
+     "staked": 483620,
+     "net": -226585,
+     "roi_pct": -46.9
     }
    },
    "counterfactual": {
     "varying_stakes": {
-     "pl": 987740,
+     "pl": 981040,
      "max_drawdown": 78800,
      "worst_point": -66560
     },
     "flat_at_same_average": {
-     "pl": -351020.83,
-     "max_drawdown": 377326.09,
-     "worst_point": -357730.27
+     "pl": -355921.57,
+     "max_drawdown": 377440.92,
+     "worst_point": -357839.13
     },
     "flat_5": {
-     "pl": -16480,
+     "pl": -16705,
      "max_drawdown": 17715,
      "worst_point": -16795
     },
     "flat_10": {
-     "pl": -32960,
+     "pl": -33410,
      "max_drawdown": 35430,
      "worst_point": -33590
     },
     "flat_25": {
-     "pl": -82400,
+     "pl": -83525,
      "max_drawdown": 88575,
      "worst_point": -83975
     },
-    "varying_gained_pl": 1338760.83,
-    "varying_added_drawdown": -298526.09
+    "varying_gained_pl": 1336961.57,
+    "varying_added_drawdown": -298640.92
    },
    "luck_test": {
     "p": 0,
-    "z": 19.91,
-    "null_mean": -351020.83,
-    "null_sd": 67241.54,
+    "z": 19.88,
+    "null_mean": -355921.57,
+    "null_sd": 67239.37,
     "method": "exact permutation moments, normal approximation"
    },
    "concentration": {
-    "winning_bets": 4212,
+    "winning_bets": 4213,
     "biggest_win_share_pct": 0.2,
     "top_5_share_pct": 0.9
    }
   },
   {
    "product": "Trilux",
-   "bets_placed": 56594,
-   "total_staked": 6016390,
-   "total_returned": 7264305,
-   "net_pl": 1247915,
-   "roi_pct": 20.7,
+   "bets_placed": 56650,
+   "total_staked": 6024190,
+   "total_returned": 7275205,
+   "net_pl": 1251015,
+   "roi_pct": 20.8,
    "wager": {
-    "average": 106.31,
+    "average": 106.34,
     "min": 10,
     "max": 400
    },
-   "peak_profit": 1249615,
+   "peak_profit": 1251415,
    "max_drawdown": 80850,
    "stake_changes": {
-    "raised": 6070,
-    "lowered": 5697,
-    "held": 44824,
-    "average_rise": 72.2,
-    "average_fall": 76.83
+    "raised": 6074,
+    "lowered": 5704,
+    "held": 44869,
+    "average_rise": 72.22,
+    "average_fall": 76.86
    },
    "after_a_stake_change": {
     "raised": {
-     "bets": 6070,
-     "staked": 934080,
-     "net": 2512025,
-     "roi_pct": 268.9
+     "bets": 6074,
+     "staked": 934880,
+     "net": 2514625,
+     "roi_pct": 269
     },
     "held": {
-     "bets": 44824,
-     "staked": 4602045,
-     "net": -1076995,
+     "bets": 44869,
+     "staked": 4608345,
+     "net": -1076895,
      "roi_pct": -23.4
     },
     "lowered": {
-     "bets": 5697,
-     "staked": 480190,
-     "net": -187040,
-     "roi_pct": -39
+     "bets": 5704,
+     "staked": 480890,
+     "net": -186640,
+     "roi_pct": -38.8
     }
    },
    "counterfactual": {
     "varying_stakes": {
-     "pl": 1247915,
+     "pl": 1251015,
      "max_drawdown": 80850,
      "worst_point": -79635
     },
     "flat_at_same_average": {
-     "pl": -376755.24,
-     "max_drawdown": 386004.03,
-     "worst_point": -382389.56
+     "pl": -375488.35,
+     "max_drawdown": 386122.4,
+     "worst_point": -382506.82
     },
     "flat_5": {
-     "pl": -17720,
+     "pl": -17655,
      "max_drawdown": 18155,
      "worst_point": -17985
     },
     "flat_10": {
-     "pl": -35440,
+     "pl": -35310,
      "max_drawdown": 36310,
      "worst_point": -35970
     },
     "flat_25": {
-     "pl": -88600,
+     "pl": -88275,
      "max_drawdown": 90775,
      "worst_point": -89925
     },
-    "varying_gained_pl": 1624670.24,
-    "varying_added_drawdown": -305154.03
+    "varying_gained_pl": 1626503.35,
+    "varying_added_drawdown": -305272.4
    },
    "luck_test": {
     "p": 0,
-    "z": 27.42,
-    "null_mean": -376755.24,
-    "null_sd": 59247.09,
+    "z": 27.45,
+    "null_mean": -375488.35,
+    "null_sd": 59259.45,
     "method": "exact permutation moments, normal approximation"
    },
    "concentration": {
-    "winning_bets": 5460,
+    "winning_bets": 5469,
     "biggest_win_share_pct": 0.6,
     "top_5_share_pct": 2.3
    }
   },
   {
    "product": "Trilux Super",
-   "bets_placed": 56583,
-   "total_staked": 5616730,
+   "bets_placed": 56639,
+   "total_staked": 5623130,
    "total_returned": 10196115,
-   "net_pl": 4579385,
-   "roi_pct": 81.5,
+   "net_pl": 4572985,
+   "roi_pct": 81.3,
    "wager": {
-    "average": 99.27,
+    "average": 99.28,
     "min": 10,
     "max": 400
    },
    "peak_profit": 4602085,
    "max_drawdown": 134050,
    "stake_changes": {
-    "raised": 5422,
-    "lowered": 5157,
-    "held": 46001,
-    "average_rise": 70.64,
-    "average_fall": 74.23
+    "raised": 5424,
+    "lowered": 5159,
+    "held": 46053,
+    "average_rise": 70.65,
+    "average_fall": 74.24
    },
    "after_a_stake_change": {
     "raised": {
-     "bets": 5422,
-     "staked": 804175,
-     "net": 8302325,
-     "roi_pct": 1032.4
+     "bets": 5424,
+     "staked": 804575,
+     "net": 8301925,
+     "roi_pct": 1031.8
     },
     "held": {
-     "bets": 46001,
-     "staked": 4391735,
-     "net": -3363850,
+     "bets": 46053,
+     "staked": 4397535,
+     "net": -3369650,
      "roi_pct": -76.6
     },
     "lowered": {
-     "bets": 5157,
-     "staked": 420745,
-     "net": -359015,
+     "bets": 5159,
+     "staked": 420945,
+     "net": -359215,
      "roi_pct": -85.3
     }
    },
    "counterfactual": {
     "varying_stakes": {
-     "pl": 4579385,
+     "pl": 4572985,
      "max_drawdown": 134050,
      "worst_point": -89815
     },
     "flat_at_same_average": {
-     "pl": -617231.8,
-     "max_drawdown": 728210.44,
-     "worst_point": -669544.63
+     "pl": -622883.84,
+     "max_drawdown": 728319.39,
+     "worst_point": -669644.8
     },
     "flat_5": {
-     "pl": -31090,
+     "pl": -31370,
      "max_drawdown": 36680,
      "worst_point": -33725
     },
     "flat_10": {
-     "pl": -62180,
+     "pl": -62740,
      "max_drawdown": 73360,
      "worst_point": -67450
     },
     "flat_25": {
-     "pl": -155450,
+     "pl": -156850,
      "max_drawdown": 183400,
      "worst_point": -168625
     },
-    "varying_gained_pl": 5196616.8,
-    "varying_added_drawdown": -594160.44
+    "varying_gained_pl": 5195868.84,
+    "varying_added_drawdown": -594269.39
    },
    "luck_test": {
     "p": 0,
     "z": 31.98,
-    "null_mean": -617231.8,
-    "null_sd": 162499.43,
+    "null_mean": -622883.84,
+    "null_sd": 162450.33,
     "method": "exact permutation moments, normal approximation"
    },
    "concentration": {
