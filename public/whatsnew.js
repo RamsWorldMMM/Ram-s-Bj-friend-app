@@ -30,6 +30,23 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.10',
+      date: '3 December 2026',
+      items: [
+        {
+          kind: 'change',
+          text: 'If the page reloads in the middle of a round, that round now comes back '
+              + 'exactly as you left it — same cards, same stakes, same moves — instead '
+              + 'of being dealt again.',
+        },
+        {
+          kind: 'fix',
+          text: 'Accuracy never shows 100% unless every decision was right. '
+              + '2,661 out of 2,662 now reads 99.96%.',
+        },
+      ],
+    },
+    {
       version: '1.4.9',
       date: '27 October 2026',
       items: [

@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.9";
+  var APP_VERSION = "Ram's BJ Friend v1.4.10";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -459,6 +459,38 @@
       share.parentNode.replaceChild(fresh, share);
       fresh.addEventListener('click', runAnalysis);
     }
+
+    // 4. The engine writes accuracy to one decimal place, so 2,661 correct of
+    //    2,662 read "100.0%" on the box line and 99.96% anywhere else. An
+    //    imperfect score must never read 100%. updateUI() ends by calling
+    //    refreshAnalysis() by bare name, so wrapping that one function re-states
+    //    every figure after the engine has written it: the header stat, the
+    //    report's Accuracy line and each box line.
+    var originalRefresh = window.refreshAnalysis;
+    if (typeof originalRefresh === 'function') {
+      window.refreshAnalysis = function () {
+        var result = originalRefresh.apply(this, arguments);
+        try { restateAccuracy(); } catch (e) { /* the engine's figure stands */ }
+        return result;
+      };
+      // The engine drew the page before this file loaded.
+      try { restateAccuracy(); } catch (e) { /* as above */ }
+    }
+  }
+
+  function restateAccuracy() {
+    /* global state */
+    if (typeof state === 'undefined' || !state) return;
+    var stat = el('accuracyStat');
+    if (stat && state.decisions) stat.textContent = accuracyText(state.correct, state.decisions);
+    var report = el('analysisReport');
+    if (report && report.value) {
+      report.value = report.value
+        .replace(/^Accuracy: .*$/m, 'Accuracy: ' + accuracyText(state.correct, state.decisions))
+        .replace(/^(Box \d+): [^(\n]*\((\d+)\/(\d+)\)/gm, function (m, box, c, d) {
+          return box + ': ' + accuracyText(Number(c), Number(d)) + ' (' + c + '/' + d + ')';
+        });
+    }
   }
 
   // ------------------------------------------------------------- AI analysis
@@ -759,7 +791,7 @@
       var hiddenCount = rows.length - shown.length;
       list.innerHTML = shown.map(function (s) {
         var pl = (s.bankroll || 0) - (s.start_bankroll || 0);
-        var acc = s.decisions ? (s.correct / s.decisions * 100).toFixed(1) + '%' : '—';
+        var acc = accuracyText(s.correct, s.decisions);
         var isCurrent = s.id === meta.sessionId;
         return '<div class="hist-row">' +
             '<div><strong>' + fmtDate(s.updated_at) + (isCurrent ? ' · current' : '') + '</strong>' +

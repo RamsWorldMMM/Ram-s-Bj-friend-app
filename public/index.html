@@ -806,5 +806,9 @@ buildWagerCards();refreshAnalysis();
      hand-ending action (Double, or a Hit that makes 21/busts) is seen
      before focus moves on. Pacing only. -->
 <script src="/reveal.js" defer></script>
+<!-- A dealt round stays dealt: a reload mid-round brings the same round back,
+     same stakes, same actions, instead of dealing it again. Loaded last so its
+     wrappers are outermost. Changes no rule, card, wager or result. -->
+<script src="/inplay.js" defer></script>
 </body>
 </html>

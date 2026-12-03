@@ -336,6 +336,12 @@
   function captureRound() {
     var snap = snapshotRound();
     if (!snap) return;
+    // A round that was dealt, interrupted by a reload and brought back by
+    // inplay.js says so, and how many times. Absent on every other round.
+    try {
+      var resumes = typeof window.BJF_ROUND_RESUMES === 'function' ? window.BJF_ROUND_RESUMES() : 0;
+      if (resumes) snap.resumedAfterReload = resumes;
+    } catch (e) { /* the round is captured either way */ }
     // settleRound fires saveSession exactly once per round, but guard anyway.
     if (roundLog.length && roundLog[roundLog.length - 1].round === snap.round) {
       roundLog[roundLog.length - 1] = snap;

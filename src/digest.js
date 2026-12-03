@@ -17,7 +17,16 @@ import { rowsForSession, roundsOf, hasRoundLog } from './export.js';
 
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : null);
+// One decimal place, except that a share short of the whole never reads 100:
+// 2,661 of 2,662 is 99.96, which one decimal rounds up to 100.0. Precision is
+// added only until it stops rounding up, as cloud.js does for the screen.
+const pct = (part, whole) => {
+  if (!(whole > 0)) return null;
+  const p = (part / whole) * 100;
+  let v = Math.round(p * 10) / 10;
+  for (let f = 100; v >= 100 && part < whole && f <= 1e6; f *= 10) v = Math.round(p * f) / f;
+  return v >= 100 && part < whole ? 99.999999 : v;
+};
 
 /** One record per session: the shape a trend question needs. */
 function sessionRows(sessions) {
