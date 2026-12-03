@@ -30,6 +30,20 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.11',
+      date: '3 December 2026',
+      items: [
+        {
+          kind: 'add',
+          text: 'New: "Use app live", top right. Point the phone\'s camera down at a real '
+              + 'table and it reads the cards, keeps the count, and tells you the best play, '
+              + 'what to bet and whether a side bet is worth it.',
+          why: 'It is a first version. Check the cards it shows it has read, and tap any '
+             + 'card to fix it. Nothing you do there goes into your practice figures.',
+        },
+      ],
+    },
+    {
       version: '1.4.10',
       date: '3 December 2026',
       items: [

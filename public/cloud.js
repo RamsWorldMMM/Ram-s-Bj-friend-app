@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.10";
+  var APP_VERSION = "Ram's BJ Friend v1.4.11";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -185,6 +185,18 @@
       pill.id = 'cloudPill';
       pill.innerHTML = '<span class="cloud-dot" id="cloudDot"></span><span id="cloudText">Connecting…</span>';
       header.appendChild(pill);
+
+      // The live-table companion is its own page (/table): its own shoe and
+      // storage, nothing mixed into practice. Up here, away from every control
+      // used during a round, so it cannot be hit by mistake mid-hand.
+      var live = document.createElement('a');
+      live.className = 'cloud-pill';
+      live.id = 'liveTableLink';
+      live.href = '/table';
+      live.textContent = 'Use app live';
+      live.style.textDecoration = 'none';
+      live.style.color = 'inherit';
+      header.appendChild(live);
     }
 
     // Login overlay.

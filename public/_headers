@@ -1,0 +1,13 @@
+# Live table only: cross-origin isolation lets the card reader use several CPU
+# threads (SharedArrayBuffer). Every file that page loads is same-origin.
+/table
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/table.html
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+# Its runtime starts worker threads from these files, and a worker started by an
+# isolated page must say so itself, or the browser blocks it.
+/table/*
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin

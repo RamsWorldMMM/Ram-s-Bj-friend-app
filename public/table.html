@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b5d3b" />
+  <link rel="icon" href="data:," />
+  <title>Live table — Ram's BJ Friend</title>
+  <style>
+:root{--bg:#f2f5f3;--panel:#fff;--text:#16221c;--muted:#64736b;--border:#d7dfda;--green:#0b5d3b;
+  --green2:#08472e;--felt:#0b5d3b;--danger:#9d2727;--good:#0b7a45;--warn:#8a5a00;--chip:#f6f8f7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--green);color:#fff;
+  position:sticky;top:0;z-index:20}
+.top a{color:#fff;text-decoration:none;font-size:13.5px;opacity:.9;white-space:nowrap}
+.top h1{font:400 18px/1.2 Georgia,serif;margin:0;flex:1;letter-spacing:.01em}
+.top .beta{font-size:10px;font-weight:700;letter-spacing:.08em;background:rgba(255,255,255,.2);
+  border-radius:4px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+main{max-width:980px;margin:0 auto;padding:10px 10px 90px;display:grid;gap:10px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+  .wide{grid-column:1 / -1}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px}
+.panel h2{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  margin:0 0 8px}
+
+/* Camera */
+.cam{position:relative;border-radius:10px;overflow:hidden;background:#0d2a1d;aspect-ratio:16/9}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
+.cam canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.cam .idle{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;
+  justify-content:center;color:#d8e6de;text-align:center;padding:16px;font-size:13.5px}
+.bar{height:6px;width:min(320px,80%);background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#8fd3ad;transition:width .2s}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:9px;
+  padding:9px 13px;font-size:14px;font-weight:600}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn.on{background:#e7f2ec;border-color:var(--green);color:var(--green)}
+.camline{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:var(--muted);font-size:12.5px;
+  flex-wrap:wrap;align-items:center}
+
+/* Shoe */
+.shoe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.shoe div{background:var(--chip);border-radius:9px;padding:7px 8px}
+.shoe i{display:block;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted)}
+.shoe b{font-size:18px;font-variant-numeric:tabular-nums}
+.pos{color:var(--good)}.neg{color:var(--danger)}
+
+/* Advice */
+.advice{display:grid;gap:10px}
+.big{font:400 30px/1.1 Georgia,serif;letter-spacing:.01em}
+.hand{border:1px solid var(--border);border-radius:11px;padding:10px 12px;display:grid;gap:6px}
+.hand.best{border-color:var(--green);box-shadow:0 0 0 1px var(--green) inset}
+.hand .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hand .lbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.act{font:600 26px/1 Inter,system-ui,sans-serif;letter-spacing:.02em}
+.act.H{color:#0b5d3b}.act.S{color:#16221c}.act.D{color:#8a5a00}.act.P{color:#5b3fa0}
+.evs{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.evs span{background:var(--chip);border-radius:6px;padding:2px 7px}
+.evs span.top{background:#e7f2ec;color:var(--green);font-weight:700}
+.evs span.per{background:none;padding:2px 0;font-size:11.5px}
+.note{font-size:12.5px;color:var(--muted)}
+.flag{font-size:12.5px;color:var(--warn);font-weight:600}
+.sides{display:grid;gap:4px;font-size:13.5px}
+.sides div{display:flex;justify-content:space-between;background:var(--chip);border-radius:8px;padding:6px 9px}
+
+/* Cards read */
+.zones{display:grid;gap:8px}
+.zone{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center}
+.zone>b{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--border);background:#fff;border-radius:8px;padding:5px 8px;min-width:44px;
+  font-weight:700;font-size:16px;text-align:center}
+.chip.red{color:#c0262d}
+.chip.hand{border-style:dashed}
+.chip.add{color:var(--green);border-style:dashed;font-weight:600;font-size:14px}
+.tot{font-size:13px;color:var(--muted);margin-left:4px}
+
+/* Pad */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--border);
+  border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(11,34,24,.18);padding:12px 12px calc(12px + env(safe-area-inset-bottom));
+  max-width:560px;margin:0 auto;display:grid;gap:10px}
+.sheet[hidden]{display:none}
+.sheet .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.sheet .suits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sheet .k{border:1px solid var(--border);background:#fff;border-radius:9px;padding:11px 0;font-size:18px;font-weight:700}
+.sheet .k.sel{background:var(--green);border-color:var(--green);color:#fff}
+.sheet .k.red{color:#c0262d}.sheet .k.sel.red{color:#fff}
+.sheet .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(242,245,243,.96);border-top:1px solid var(--border);
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+.dock .btn{flex:1;max-width:220px}
+.warnbox{background:#fff6e0;border:1px solid #f0d58c;color:#6a4a00;border-radius:9px;padding:8px 10px;font-size:13px}
+.warnbox[hidden]{display:none}
+dialog{border:1px solid var(--border);border-radius:12px;padding:14px;max-width:360px}
+dialog label{display:grid;gap:4px;font-size:13px;color:var(--muted);margin-bottom:10px}
+dialog input{font:inherit;padding:8px;border:1px solid var(--border);border-radius:8px}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a href="/" id="backLink">← Practice</a>
+    <h1>Live table <span class="beta">BETA</span></h1>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Camera</h2>
+      <div class="cam" id="camWrap">
+        <video id="cam" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="idle" id="camIdle">
+          <div id="camIdleText">Point the camera down at the table. Cards are read on this phone; nothing is uploaded.</div>
+          <div class="bar" id="loadBar" hidden><i id="loadFill"></i></div>
+          <button class="btn primary" id="camStart" type="button">Start camera</button>
+        </div>
+      </div>
+      <div class="camline">
+        <span id="camStatus">Camera off — you can still enter cards with +</span>
+        <span class="row">
+          <button class="btn small" id="adjustBtn" type="button">Adjust zones</button>
+          <button class="btn small" id="camStop" type="button" hidden>Stop</button>
+        </span>
+      </div>
+      <div class="warnbox" id="warn" hidden></div>
+    </section>
+
+    <section class="panel">
+      <h2>Shoe</h2>
+      <div class="shoe" id="shoe"></div>
+    </section>
+
+    <section class="panel wide">
+      <h2 id="adviceTitle">Advice</h2>
+      <div class="advice" id="advice"></div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Cards read — tap one to fix it</h2>
+      <div class="zones" id="zones"></div>
+    </section>
+  </main>
+
+  <div class="dock">
+    <button class="btn" id="settingsBtn" type="button">Settings</button>
+    <button class="btn" id="newShoeBtn" type="button">New shoe</button>
+    <button class="btn primary" id="nextRoundBtn" type="button">Next round</button>
+  </div>
+
+  <div class="sheet" id="pad" hidden>
+    <div class="row" style="justify-content:space-between">
+      <strong id="padTitle">Add a card</strong>
+      <button class="btn small" id="padClose" type="button">Done</button>
+    </div>
+    <div class="tabs" id="padZones"></div>
+    <div class="suits" id="padSuits"></div>
+    <div class="grid" id="padRanks"></div>
+    <button class="btn" id="padRemove" type="button" hidden>Remove this card</button>
+  </div>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <label>Your betting unit (£)<input id="setUnit" type="number" min="1" step="1" inputmode="numeric" /></label>
+      <label>Most units you will bet at once<input id="setMax" type="number" min="1" max="50" step="1" inputmode="numeric" /></label>
+      <label>Decks in the shoe<input id="setDecks" type="number" min="1" max="8" step="1" inputmode="numeric" /></label>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" value="cancel">Cancel</button>
+        <button class="btn primary" value="save" id="setSave">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/table/vendor/ort.webgpu.min.js"></script>
+  <script src="/table/advisor.js"></script>
+  <script src="/table/tracker.js"></script>
+  <script src="/table/vision.js"></script>
+  <script src="/table/app.js"></script>
+</body>
+</html>
