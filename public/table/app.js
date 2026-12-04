@@ -62,6 +62,8 @@
     return s;
   }
   var st = load();
+  // He has found it: the practice header's "Use app live" stops pulsing.
+  try { localStorage.setItem('bjfLiveVisited', '1'); } catch (e) { /* no storage */ }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* a full phone: keep playing */ }
   }

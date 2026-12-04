@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.12";
+  var APP_VERSION = "Ram's BJ Friend v1.4.13";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -127,6 +127,27 @@
 
   function injectStyles() {
     var css = ''
+      // "Use app live": see injectUI. Its own class, so the phone rule that
+      // shrinks .cloud-pill to a dot leaves it readable.
+      + '.live-cta{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 6px 5px 11px;'
+      + 'background:linear-gradient(135deg,#12804f,#0b5d3b);color:#fff;text-decoration:none;font-weight:700;'
+      + 'font-size:.78rem;line-height:1;white-space:nowrap;border:1px solid #094d31;'
+      + 'box-shadow:0 2px 8px rgba(11,93,59,.32);transition:filter .12s ease}'
+      + '.live-cta:hover{filter:brightness(1.08)}'
+      + '.live-cta:visited{color:#fff}'
+      + '.live-light{position:relative;width:8px;height:8px;border-radius:50%;background:#7dffb3;flex:0 0 8px;'
+      + 'box-shadow:0 0 6px rgba(125,255,179,.9)}'
+      + '.live-beta{font-size:.6rem;font-weight:800;letter-spacing:.08em;color:#2e2200;padding:3px 6px;border-radius:999px;'
+      + 'background:repeating-linear-gradient(135deg,#ffd23f 0 5px,#f0b400 5px 10px);border:1px solid rgba(0,0,0,.18)}'
+      + '.live-cta.is-new{animation:liveGlow 2.4s ease-in-out infinite}'
+      + '.live-cta.is-new .live-light::after{content:"";position:absolute;inset:-4px;border-radius:50%;'
+      + 'border:2px solid #7dffb3;animation:livePing 1.6s ease-out infinite}'
+      + '@keyframes livePing{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.9);opacity:0}}'
+      + '@keyframes liveGlow{0%,100%{box-shadow:0 2px 8px rgba(11,93,59,.32)}'
+      + '50%{box-shadow:0 0 0 4px rgba(125,255,179,.28),0 2px 12px rgba(11,93,59,.5)}}'
+      + '@media (prefers-reduced-motion:reduce){.live-cta.is-new,.live-cta.is-new .live-light::after{animation:none}}'
+      + '@media (max-width:560px){.live-cta{font-size:.72rem;padding:4px 5px 4px 9px;gap:5px}'
+      + '.live-beta{padding:2px 5px}}'
       + '.cloud-pill{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.76rem;'
       + 'display:inline-flex;align-items:center;gap:7px;background:#fff;white-space:nowrap}'
       + '.cloud-dot{width:8px;height:8px;border-radius:50%;background:#b9c4be;flex:0 0 8px}'
@@ -189,13 +210,20 @@
       // The live-table companion is its own page (/table): its own shoe and
       // storage, nothing mixed into practice. Up here, away from every control
       // used during a round, so it cannot be hit by mistake mid-hand.
+      //
+      // It has to catch his eye, and say plainly that it is still being built:
+      // brand green, a "live" light, and a construction-striped BETA tag. The
+      // light pulses only until he has opened the live table once (the page
+      // sets bjfLiveVisited), so it never keeps tugging at him during practice.
       var live = document.createElement('a');
-      live.className = 'cloud-pill';
+      live.className = 'live-cta';
       live.id = 'liveTableLink';
       live.href = '/table';
-      live.textContent = 'Use app live';
-      live.style.textDecoration = 'none';
-      live.style.color = 'inherit';
+      live.title = 'New — still being built. Try it at a real table.';
+      live.innerHTML = '<span class="live-light" aria-hidden="true"></span>'
+        + '<span class="live-label">Use app live</span>'
+        + '<span class="live-beta" title="Still being built">BETA</span>';
+      try { if (!localStorage.getItem('bjfLiveVisited')) live.classList.add('is-new'); } catch (e) { /* no storage */ }
       header.appendChild(live);
     }
 

@@ -201,7 +201,8 @@ await p2.goto('/');
 await p2.waitForSelector('#cloudOfflineBtn', { state: 'visible', timeout: 15000 });
 await p2.click('#cloudOfflineBtn');                 // signed out, as Ram often is
 await p2.waitForSelector('#liveTableLink', { timeout: 15000 });
-ok('the practice header has "Use app live"', (await p2.textContent('#liveTableLink')) === 'Use app live');
+ok('the practice header has "Use app live", marked BETA', /Use app live/.test(await p2.textContent('#liveTableLink'))
+  && /BETA/.test(await p2.textContent('#liveTableLink')));
 await p2.click('#liveTableLink');
 await p2.waitForURL(/\/table$/);
 ok('…and it opens the live table', /\/table$/.test(p2.url()));
