@@ -1,24 +1,34 @@
-/* Ram's BJ Friend — LIVE TABLE (proof of concept)
+/* Ram's BJ Friend — LIVE TABLE
  *
- * A separate page from the practice game: its own shoe, its own storage
- * (localStorage 'bjfLiveTable.v1'), nothing sent to the server, nothing mixed
- * into his practice figures or accuracy. Assisted play is a different thing from
- * trained play and is kept apart on purpose.
+ * The simulator's feedback, for a real game. A separate page from the practice
+ * game: its own shoe, its own storage (localStorage 'bjfLiveTable.v1'), nothing
+ * mixed into his practice figures or accuracy.
  *
  * Flow: camera → three zone crops → card reader (vision.js) → tracker (one card
- * per corner, voted over frames) → this file adds it to the round and takes it out
+ * per corner, voted over frames) → the card is added to the round and taken out
  * of the shoe → advisor.js works out the best play / bet / side bets from what is
- * left → shown at once. Every card read is on screen and can be fixed in one tap,
- * because a misread card means wrong advice.
+ * left → shown at once. session.js reads his decisions back from the cards (a new
+ * card = hit, the dealer drawing = stood) and grades each against the advice, so
+ * the page keeps a running report: right moves, mistakes and what they cost, P/L.
+ *
+ * ONE DEVICE OR TWO. "Camera + screen" does everything on one phone. "Camera
+ * only" + "Screen only" split it: the phone films and reads, and sends each card
+ * through link.js to the screen (a laptop now, Ram's own phone later), which
+ * keeps the shoe, the advice and the report. The screen owns the game; the
+ * camera only reports cards.
+ *
+ * Every card read is shown and can be fixed in one tap: a misread card means
+ * wrong advice and wrong grading, and the grading follows the fix.
  */
 (function () {
   'use strict';
-  var A = window.BJFAdvisor;
+  var A = window.BJFAdvisor, S = window.BJFSession, L = window.BJFLink;
   var KEY = 'bjfLiveTable.v1';
   var ZONES = ['D', 'B1', 'B2'];
   var LABEL = { D: 'Dealer', B1: 'Box 1', B2: 'Box 2' };
   var ACTION = { H: 'HIT', S: 'STAND', D: 'DOUBLE', P: 'SPLIT' };
   var ACTION_WORD = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split' };
+  var DID = { H: 'Hit', S: 'Stood', 'H?': 'Hit or doubled', 'S?': 'Stood (or had doubled)', 'P?': 'Hit or split' };
   var SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
   var DEFAULT_RECTS = {
     D: { x: 0.30, y: 0.02, w: 0.40, h: 0.42 },
@@ -33,16 +43,23 @@
 
   function emptyRound() { return { D: [], B1: [], B2: [] }; }
   function fresh() {
-    return { v: 1, settings: { unit: 100, maxUnits: 8, decks: 6 },
+    return { v: 1, settings: { unit: 100, maxUnits: 8, decks: 6, stake: 100 },
              rects: JSON.parse(JSON.stringify(DEFAULT_RECTS)),
              shoe: A.newShoe(6), round: emptyRound(), rounds: [] };
   }
   function load() {
-    try {
-      var s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && s.v === 1 && s.shoe && s.round) return s;
-    } catch (e) { /* start clean */ }
-    return fresh();
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; }
+    if (!(s && s.v === 1 && s.shoe && s.round)) s = fresh();
+    // Fields added after the first release.
+    if (!s.settings.stake) s.settings.stake = s.settings.unit || 100;
+    if (!s.seq) s.seq = Date.now();
+    if (!s.role) s.role = 'both';
+    if (!s.link) s.link = {};
+    if (!s.link.myCode) s.link.myCode = L.newCode();
+    if (!s.link.applied) s.link.applied = {};
+    if (!s.session) s.session = { from: s.rounds.length, started: Date.now() };
+    return s;
   }
   var st = load();
   function save() {
@@ -51,9 +68,23 @@
 
   var tracker = new window.BJFTracker();
   var vision = null;
+  var link = null;
+  var linkState = { open: false, peer: false, pending: 0 };
+  var cameraStatus = '';          // the paired phone's reader status, on the screen
+  var sent = [];                  // the camera's last cards sent, shown on the phone
   var lastReads = {};
   var adjusting = false;
   var sideCache = { key: null, val: null };
+
+  // ------------------------------------------------- the tracker, local or remote
+
+  /* On the screen the tracker is on the phone: corrections are sent to it. */
+  function trackerSay(type, zone, code) {
+    if (st.role === 'screen') { if (link) link.send({ type: type, zone: zone, code: code }); return; }
+    if (type === 'claim') tracker.claim(zone, code);
+    else if (type === 'forget') tracker.forget(zone, code);
+    else if (type === 'reset') tracker.reset();
+  }
 
   // ------------------------------------------------------------ the round
 
@@ -69,8 +100,8 @@
       warn('All ' + st.shoe.decks + ' ' + pretty(code) + ' are already counted — check the cards read.');
       return false;
     }
-    st.round[zone].push({ code: code, src: src, t: Date.now() });
-    if (src !== 'camera') tracker.claim(zone, code);
+    st.round[zone].push({ code: code, src: src, t: Date.now(), seq: ++st.seq });
+    if (src !== 'camera') trackerSay('claim', zone, code);
     save(); render();
     return true;
   }
@@ -79,7 +110,7 @@
     if (!c) return;
     A.returnCard(st.shoe, c.code);
     st.round[zone].splice(i, 1);
-    tracker.forget(zone, c.code);
+    trackerSay('forget', zone, c.code);
     save(); render();
   }
   function replaceAt(zone, i, code) {
@@ -90,20 +121,36 @@
       return;
     }
     A.returnCard(st.shoe, c.code);
-    tracker.forget(zone, c.code);
-    tracker.claim(zone, code);
-    st.round[zone][i] = { code: code, src: 'fixed', was: c.code, t: c.t };
+    trackerSay('forget', zone, c.code);
+    trackerSay('claim', zone, code);
+    st.round[zone][i] = { code: code, src: 'fixed', was: c.code, t: c.t, seq: c.seq };
     save(); render();
   }
   function roundHasCards() { return ZONES.some(function (z) { return st.round[z].length; }); }
-  function closeRound() {
+
+  /* fromCamera: the camera saw the table cleared (its tracker has reset itself). */
+  function closeRound(fromCamera) {
     if (roundHasCards()) {
-      st.rounds.push({ at: Date.now(), cards: st.round });
-      if (st.rounds.length > 300) st.rounds = st.rounds.slice(-300);
+      var analysis = S.analyseRound(A, st.round, st.shoe, true);
+      st.rounds.push({ n: st.rounds.length + 1, at: Date.now(), cards: st.round,
+                       stake: st.settings.stake, analysis: slim(analysis) });
+      if (st.rounds.length > 1000) {
+        var drop = st.rounds.length - 1000;
+        st.rounds = st.rounds.slice(drop);
+        st.session.from = Math.max(0, st.session.from - drop);
+      }
     }
     st.round = emptyRound();
-    tracker.reset();
+    if (!fromCamera) trackerSay('reset');
     save(); render();
+  }
+  // What a stored round keeps: enough for the report, not the whole working.
+  function slim(a) {
+    return { results: a.results, decisions: a.decisions.map(function (d) {
+      return { box: d.box, cards: d.cards, up: d.up, total: d.total, soft: d.soft, best: d.best,
+               basic: d.basic, action: d.action, graded: d.graded, correct: d.correct, cost: d.cost,
+               evs: d.evs };
+    }) };
   }
   function newShoe() {
     closeRound();
@@ -119,7 +166,9 @@
   function isRed(code) { var s = A.suitOf(code); return s === 'H' || s === 'D'; }
   function signed(x, dp) { var s = x.toFixed(dp); return (x > 0 ? '+' : '') + s; }
   function pct(x) { return signed(x * 100, 1) + '%'; }
-  function money(n) { return '£' + Math.round(n).toLocaleString('en-GB'); }
+  function money(n) { return (n < 0 ? '−' : '') + '£' + Math.abs(Math.round(n)).toLocaleString('en-GB'); }
+  function smoney(n) { return (n > 0 ? '+' : '') + money(n); }
+  function handName(d) { return (d.soft ? 'soft ' : '') + d.total + ' vs ' + A.rankOf(d.up); }
 
   function renderShoe() {
     var c = A.counts(st.shoe), e = A.edge(st.shoe);
@@ -133,7 +182,7 @@
   }
 
   function sideBets() {
-    var key = st.shoe.seen + ':' + JSON.stringify(st.shoe.counts).length + ':' + hashCounts();
+    var key = st.shoe.seen + ':' + hashCounts();
     if (sideCache.key !== key) { sideCache.key = key; sideCache.val = A.sideBets(st.shoe); }
     return sideCache.val;
   }
@@ -141,9 +190,33 @@
     var h = 0; A.CODES.forEach(function (c, i) { h = (h * 31 + st.shoe.counts[c] * (i + 1)) | 0; }); return h;
   }
 
+  function didLine(d) {
+    if (!d.graded) return '<div class="did">· ' + DID[d.action] + ' on ' + handName(d) + ' — not graded yet (doubles and splits)</div>';
+    if (d.correct) return '<div class="did good">✓ ' + DID[d.action] + ' on ' + handName(d) + '</div>';
+    return '<div class="did bad">✗ ' + DID[d.action] + ' on ' + handName(d) + ' — ' + ACTION_WORD[d.best]
+      + ' was better (' + money(d.cost * st.settings.stake) + ' expected)</div>';
+  }
+
+  function lastRoundLine() {
+    for (var i = st.rounds.length - 1; i >= st.session.from; i--) {
+      var r = st.rounds[i];
+      if (!r.analysis) continue;
+      var parts = Object.keys(r.analysis.results || {}).map(function (b) {
+        var x = r.analysis.results[b];
+        return LABEL[b] + ' ' + (x.result === 'untracked' ? 'not followed (split?)' : x.result === 'unknown' ? '—'
+          : x.result + (x.units ? ' ' + smoney(x.units * r.stake) : ''));
+      });
+      var bad = (r.analysis.decisions || []).filter(function (d) { return d.graded && !d.correct; });
+      return '<div class="lastround"><b>Last round:</b> ' + (parts.join(' · ') || 'no hands')
+        + (bad.length ? ' — <span class="neg">' + bad.length + ' mistake' + (bad.length > 1 ? 's' : '') + '</span>'
+                      : (r.analysis.decisions || []).some(function (d) { return d.graded; }) ? ' — <span class="pos">every move right</span>' : '')
+        + '</div>';
+    }
+    return '';
+  }
+
   function renderAdvice(edge) {
     var box = $('advice'), html = '';
-    var up = st.round.D[0] ? st.round.D[0].code : null;
     if (!roundHasCards()) {
       $('adviceTitle').textContent = 'Before the deal';
       var units = A.betUnits(edge, st.settings.maxUnits);
@@ -155,43 +228,45 @@
             ? 'The shoe is in your favour: bet more while it lasts.'
             : 'The game is against you here: the minimum.') + '</div></div>';
       html += '<div class="sides">' + side('Pairs', sb.pairs) + side('Trilux', sb.trilux) + side('Trilux Super', sb.super) + '</div>';
+      html += lastRoundLine();
       box.innerHTML = html;
       return;
     }
     $('adviceTitle').textContent = 'This round';
-    if (st.round.D.length) {
-      var dc = st.round.D.map(function (c) { return c.code; });
-      var dt = A.handState(dc);
-      html += '<div class="note">Dealer: <b>' + dc.map(pretty).join(' ') + '</b>'
-        + (dc.length > 1 ? ' = ' + (dt.hard > 21 ? 'bust' : dt.total) : '') + '</div>';
+    var an = S.analyseRound(A, st.round, st.shoe, false);
+    var up = an.hands.D[0];
+    if (an.hands.D.length) {
+      var dt = A.handState(an.hands.D);
+      html += '<div class="note">Dealer: <b>' + an.hands.D.map(pretty).join(' ') + '</b>'
+        + (an.hands.D.length > 1 ? ' = ' + (dt.hard > 21 ? 'bust' : dt.total) : '') + '</div>';
     }
     ['B1', 'B2'].forEach(function (z) {
-      var cards = st.round[z].map(function (c) { return c.code; });
+      var cards = an.hands[z];
       if (!cards.length) return;
       var hs = A.handState(cards);
       var head = '<div class="head"><span class="lbl">' + LABEL[z] + ' · ' + cards.map(pretty).join(' ')
         + '</span><span class="note">' + (hs.hard > 21 ? 'bust' : (hs.soft ? 'soft ' : '') + hs.total) + '</span></div>';
-      if (cards.length < 2) { html += '<div class="hand">' + head + '<div class="note">Dealing…</div></div>'; return; }
-      if (!up) { html += '<div class="hand">' + head + '<div class="note">Waiting for the dealer\'s card.</div></div>'; return; }
-      var r = A.decide(st.shoe, cards, up);
-      if (r.bust) { html += '<div class="hand">' + head + '<div class="act">BUST</div></div>'; return; }
-      if (r.natural) { html += '<div class="hand best">' + head + '<div class="act S">BLACKJACK</div><div class="note">Paid 3:2 unless the dealer makes one too.</div></div>'; return; }
-      if (hs.total >= 21 && cards.length > 2) { html += '<div class="hand">' + head + '<div class="act S">21</div></div>'; return; }
-      var evs = Object.keys(r.evs).sort(function (a, b) { return r.evs[b] - r.evs[a]; }).map(function (a) {
-        return '<span class="' + (a === r.best ? 'top' : '') + '">' + ACTION_WORD[a] + ' ' + signed(r.evs[a] * 100, 1) + '</span>';
-      }).join('');
-      var differs = r.basic && r.basic !== r.best && r.evs[r.basic] !== undefined;
-      var gap = differs ? r.evs[r.best] - r.evs[r.basic] : 0;
-      html += '<div class="hand best">' + head
-        + '<div class="act ' + r.best + '">' + ACTION[r.best] + '</div>'
-        + '<div class="evs">' + evs + '<span class="per">per £100 bet</span></div>'
-        + (differs
-            ? '<div class="flag">Your chart says ' + ACTION_WORD[r.basic] + '. This shoe favours ' + ACTION_WORD[r.best]
-              + ' by ' + (gap * 100).toFixed(1) + ' per 100 staked.</div>'
-            : '<div class="note">Same as your chart.</div>')
-        + (cards.length > 2 && A.rankOf(cards[0]) === A.rankOf(cards[1])
-            ? '<div class="note">Split hands are not tracked separately yet — after a split, fix the cards by hand.</div>' : '')
-        + '</div>';
+      var log = an.decisions.filter(function (d) { return d.box === z; }).map(didLine).join('');
+      var p = an.pending[z], body;
+      if (an.untracked[z]) body = '<div class="note">Split? This box is not followed further this round — its cards still count.</div>';
+      else if (p) {
+        var evs = Object.keys(p.evs).sort(function (a, b) { return p.evs[b] - p.evs[a]; }).map(function (a) {
+          return '<span class="' + (a === p.best ? 'top' : '') + '">' + ACTION_WORD[a] + ' ' + signed(p.evs[a] * 100, 1) + '</span>';
+        }).join('');
+        var differs = p.basic && p.basic !== p.best && p.evs[p.basic] !== undefined;
+        var gap = differs ? p.evs[p.best] - p.evs[p.basic] : 0;
+        body = '<div class="act ' + p.best + '">' + ACTION[p.best] + '</div>'
+          + '<div class="evs">' + evs + '<span class="per">per £100 bet</span></div>'
+          + (differs ? '<div class="flag">Your chart says ' + ACTION_WORD[p.basic] + '. This shoe favours ' + ACTION_WORD[p.best]
+                       + ' by ' + (gap * 100).toFixed(1) + ' per £100.</div>' : '');
+      }
+      else if (hs.hard > 21) body = '<div class="act">BUST</div>';
+      else if (cards.length === 2 && hs.total === 21) body = '<div class="act S">BLACKJACK</div>';
+      else if (hs.total === 21) body = '<div class="act S">21</div>';
+      else if (cards.length < 2) body = '<div class="note">Dealing…</div>';
+      else if (!up) body = '<div class="note">Waiting for the dealer\'s card.</div>';
+      else body = '<div class="note">Done — dealer to play.</div>';
+      html += '<div class="hand' + (p ? ' best' : '') + '">' + head + body + log + '</div>';
     });
     if (!html) html = '<div class="note">Dealing…</div>';
     box.innerHTML = html;
@@ -201,6 +276,52 @@
       return '<div><span>' + name + '</span><span class="' + (ev > 0 ? 'pos' : 'neg') + '"><b>'
         + (ev > 0 ? 'Worth it' : 'Skip') + '</b> · ' + pct(ev) + '</span></div>';
     }
+  }
+
+  function sessionSummary() {
+    return S.summary(st.rounds.slice(st.session.from).filter(function (r) { return r.analysis; }), st.settings.stake);
+  }
+
+  function renderFeedback() {
+    var s = sessionSummary();
+    var acc = s.accuracy === null ? '—' : (s.correct === s.decisions ? '100' : (s.accuracy * 100).toFixed(1)) + '%';
+    var html = '<div class="tiles">'
+      + tile('Rounds', s.rounds)
+      + tile('Right moves', acc + '<small style="font-size:12px;color:var(--muted)"> ' + s.correct + '/' + s.decisions + '</small>')
+      + tile('P/L', '<span class="' + (s.pl > 0 ? 'pos' : s.pl < 0 ? 'neg' : '') + '">' + smoney(s.pl) + '</span>')
+      + tile('Mistakes cost', s.cost ? '<span class="neg">' + money(s.cost) + '</span>' : '£0')
+      + '</div>';
+    html += '<div class="note" style="margin-top:8px">Hands: ' + s.won + ' won · ' + s.lost + ' lost · ' + s.push + ' pushed · '
+      + s.blackjack + ' blackjack' + (s.blackjack === 1 ? '' : 's')
+      + '. P/L at ' + money(st.settings.stake) + ' a box' + (s.approx || s.ungraded ? '; doubles and splits are not counted yet' : '') + '.'
+      + (s.ungraded ? ' ' + s.ungraded + ' move' + (s.ungraded > 1 ? 's' : '') + ' not graded.' : '') + '</div>';
+    if (s.mistakes.length) {
+      html += '<div class="mist">' + s.mistakes.slice(-8).reverse().map(function (m) {
+        return '<div>Round ' + m.round + ' · ' + LABEL[m.box] + ' · ' + handName(m) + ': ' + DID[m.did].toLowerCase()
+          + '; ' + ACTION_WORD[m.best] + ' was better (' + money(m.cost) + ')</div>';
+      }).join('') + '</div>';
+    }
+    $('feedback').innerHTML = html;
+    function tile(i, b) { return '<div><i>' + i + '</i><b>' + b + '</b></div>'; }
+  }
+
+  function report() {
+    var s = sessionSummary();
+    var lines = ["RAM'S BJ FRIEND — LIVE TABLE SESSION",
+      'Started: ' + new Date(st.session.started).toLocaleString('en-GB'),
+      'Rounds: ' + s.rounds + ' · Hands: ' + s.hands + ' (' + s.won + ' won, ' + s.lost + ' lost, ' + s.push + ' pushed, ' + s.blackjack + ' blackjacks)',
+      'P/L at ' + money(st.settings.stake) + ' a box: ' + smoney(s.pl) + (s.approx ? ' (doubles and splits not counted)' : ''),
+      'Moves graded: ' + s.decisions + ' · right: ' + s.correct + (s.accuracy === null ? '' : ' (' + (s.accuracy * 100).toFixed(1) + '%)')
+        + (s.ungraded ? ' · not graded (doubles/splits): ' + s.ungraded : ''),
+      'Expected cost of mistakes: ' + money(s.cost),
+      'Advice: best play for the exact cards left in the shoe (6 decks, ENHC, S17).',
+      '', 'MISTAKES'];
+    if (!s.mistakes.length) lines.push('None.');
+    s.mistakes.forEach(function (m) {
+      lines.push('Round ' + m.round + ', ' + LABEL[m.box] + ': ' + m.cards.join(' ') + ' (' + handName(m) + ') — '
+        + DID[m.did].toLowerCase() + '; ' + ACTION_WORD[m.best] + ' was better (' + money(m.cost) + ')');
+    });
+    return lines.join('\n');
   }
 
   function renderZones() {
@@ -222,10 +343,102 @@
   }
 
   function render() {
+    if (st.role === 'camera') { renderPair(); return; }
     var e = renderShoe();
     renderAdvice(e);
     renderZones();
+    renderFeedback();
+    renderPair();
   }
+
+  // ------------------------------------------------------------- one or two devices
+
+  function setRole(role) {
+    st.role = role;
+    document.body.classList.toggle('role-camera', role === 'camera');
+    document.body.classList.toggle('role-screen', role === 'screen');
+    document.querySelectorAll('#roles button').forEach(function (b) { b.classList.toggle('sel', b.dataset.role === role); });
+    $('pairPanel').hidden = role === 'both';
+    if (link) { link.stop(); link = null; }
+    linkState = { open: false, peer: false, pending: 0 };
+    if (role === 'screen') connect(st.link.myCode);
+    if (role === 'camera' && L.validCode(st.link.code)) connect(st.link.code);
+    if (role === 'screen' && vision) stopCamera();
+    save(); render(); drawOverlay();
+  }
+
+  function connect(code) {
+    if (link) link.stop();
+    link = new L.Link(code, st.role === 'camera' ? 'camera' : 'screen', {
+      status: function (s) { linkState = s; renderPair(); },
+      message: onLinkMessage,
+    });
+  }
+
+  function onLinkMessage(m) {
+    if (st.role === 'screen') {
+      if (m.type === 'status') { cameraStatus = String(m.text || '').slice(0, 120); renderPair(); return; }
+      if (m.type !== 'card' && m.type !== 'roundEnd') return;
+      // Each card exactly once: (src, id) counts up per phone page.
+      var seen = st.link.applied[m.src] || 0;
+      if (m.id <= seen) { link.send({ type: 'ack', src: m.src, id: seen }); return; }
+      st.link.applied[m.src] = m.id;
+      var keys = Object.keys(st.link.applied);
+      if (keys.length > 20) delete st.link.applied[keys[0]];
+      if (m.type === 'card' && ZONES.indexOf(m.zone) !== -1 && A.isCode(m.code)) addCard(m.zone, m.code, 'camera');
+      else if (m.type === 'roundEnd') closeRound(true);
+      save();
+      link.send({ type: 'ack', src: m.src, id: m.id });
+      return;
+    }
+    if (st.role === 'camera') {
+      if (m.type === 'claim') tracker.claim(m.zone, m.code);
+      else if (m.type === 'forget') tracker.forget(m.zone, m.code);
+      else if (m.type === 'reset') { tracker.reset(); sent = []; renderPair(); }
+    }
+  }
+
+  function renderPair() {
+    var p = $('pair');
+    if (st.role === 'both') return;
+    var dot = function (on, wait) { return '<span class="dot' + (on ? ' on' : wait ? ' wait' : '') + '"></span>'; };
+    if (st.role === 'screen') {
+      $('pairTitle').textContent = 'Pair with the phone';
+      p.innerHTML = '<div class="code" id="pairCode">' + st.link.myCode + '</div>'
+        + '<div class="note">On the phone that films the table: open this page, choose <b>Camera only</b>, and enter this code.</div>'
+        + '<div>' + (linkState.peer ? dot(true) + '<b>Phone connected</b>' + (cameraStatus ? ' · ' + cameraStatus : '')
+              : linkState.open ? dot(false, true) + 'Waiting for the phone…' : dot(false) + 'Connecting…') + '</div>'
+        + '<div><button class="btn small" id="newCode" type="button">New code</button></div>';
+      var nb = $('newCode');
+      if (nb) nb.onclick = function () { st.link.myCode = L.newCode(); save(); connect(st.link.myCode); renderPair(); };
+      return;
+    }
+    $('pairTitle').textContent = 'Send to the screen';
+    var stateLine = !link ? dot(false) + 'Enter the code shown on the screen.'
+      : linkState.peer ? dot(true) + '<b>Connected to the screen</b>' + (linkState.pending ? ' · ' + linkState.pending + ' to send' : '')
+      : linkState.open ? dot(false, true) + 'The screen is not open yet' + (linkState.pending ? ' · ' + linkState.pending + ' cards waiting' : '')
+      : dot(false) + 'Connecting…';
+    var existing = $('pairInput');
+    if (!existing) {
+      p.innerHTML = '<div class="row"><input id="pairInput" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" />'
+        + '<button class="btn primary" id="pairGo" type="button">Connect</button></div>'
+        + '<div id="pairState"></div><div class="sent" id="sentList"></div>';
+      $('pairInput').value = st.link.code || '';
+      $('pairGo').onclick = function () {
+        var c = $('pairInput').value.trim().toUpperCase();
+        if (!L.validCode(c)) { $('pairState').innerHTML = dot(false) + '<span class="neg">That is not a 6-character code.</span>'; return; }
+        st.link.code = c; save(); connect(c);
+      };
+    }
+    $('pairState').innerHTML = stateLine;
+    $('sentList').innerHTML = sent.slice(-10).map(function (s) {
+      return '<span class="chip' + (isRed(s.code) ? ' red' : '') + '" title="' + LABEL[s.zone] + '">' + pretty(s.code) + '</span>';
+    }).join('');
+  }
+
+  document.querySelectorAll('#roles button').forEach(function (b) {
+    b.addEventListener('click', function () { if (b.dataset.role !== st.role) setRole(b.dataset.role); });
+  });
 
   // ------------------------------------------------------------------- pad
 
@@ -273,16 +486,39 @@
 
   // ------------------------------------------------------------- controls
 
-  $('nextRoundBtn').addEventListener('click', closeRound);
+  $('nextRoundBtn').addEventListener('click', function () {
+    if (st.role === 'camera') {
+      // The screen owns the round: tell it, and start the tracker afresh here.
+      tracker.reset(); sent = [];
+      if (link) link.sendReliable({ type: 'roundEnd' });
+      renderPair();
+      return;
+    }
+    closeRound();
+  });
   $('newShoeBtn').addEventListener('click', function () {
     if (confirm('Start a new shoe? The count goes back to zero.')) newShoe();
   });
+  $('copyReport').addEventListener('click', async function () {
+    var text = report();
+    try { await navigator.clipboard.writeText(text); $('copyReport').textContent = 'Copied'; }
+    catch (e) { window.prompt('Copy the report:', text); }
+    setTimeout(function () { $('copyReport').textContent = 'Copy report'; }, 1500);
+  });
+  $('newSession').addEventListener('click', function () {
+    if (!confirm('Start a new session? This report starts again from zero; earlier rounds are kept.')) return;
+    closeRound();
+    st.session = { from: st.rounds.length, started: Date.now() };
+    save(); render();
+  });
   $('settingsBtn').addEventListener('click', function () {
-    $('setUnit').value = st.settings.unit; $('setMax').value = st.settings.maxUnits; $('setDecks').value = st.settings.decks;
+    $('setStake').value = st.settings.stake; $('setUnit').value = st.settings.unit;
+    $('setMax').value = st.settings.maxUnits; $('setDecks').value = st.settings.decks;
     $('settings').showModal();
   });
   $('settings').addEventListener('close', function () {
     if ($('settings').returnValue !== 'save') return;
+    st.settings.stake = Math.max(1, Number($('setStake').value) || 100);
     st.settings.unit = Math.max(1, Number($('setUnit').value) || 100);
     st.settings.maxUnits = Math.max(1, Math.min(50, Number($('setMax').value) || 8));
     var decks = Math.max(1, Math.min(8, Number($('setDecks').value) || 6));
@@ -402,6 +638,7 @@
   $('camStart').addEventListener('click', startCamera);
   $('camStop').addEventListener('click', stopCamera);
 
+  var lastStatusSent = 0;
   async function loop() {
     if (!vision || !vision.running) return;
     if (document.hidden) { setTimeout(loop, 300); return; }
@@ -412,17 +649,27 @@
       tracker.minSeen = vision.lastMs > 450 ? 2 : 3;
       var events = tracker.update(reads, performance.now());
       events.forEach(function (e) {
-        if (e.type === 'card') addCard(e.zone, e.code, 'camera');
-        else if (e.type === 'roundEnd') closeRound();
+        if (st.role === 'camera') {
+          // The screen keeps the game: send it, reliably.
+          if (e.type === 'card') { sent.push({ zone: e.zone, code: e.code }); if (sent.length > 30) sent.shift(); }
+          if (link) link.sendReliable(e.type === 'card' ? { type: 'card', zone: e.zone, code: e.code } : { type: 'roundEnd' });
+          renderPair();
+        } else if (e.type === 'card') addCard(e.zone, e.code, 'camera');
+        else if (e.type === 'roundEnd') closeRound(true);
       });
       drawOverlay();
       // A phone that is struggling reads late, and a table cleared and re-dealt
       // between two slow reads can run two rounds together. Say so, plainly.
       var slow = vision.lastMs > 2000;
-      $('camStatus').textContent = slow
+      var text = slow
         ? 'Reading slowly (' + (vision.lastMs / 1000).toFixed(1) + ' s a look) — cards may be late: check them, and tap Next round between rounds'
         : 'Reading ' + vision.fps.toFixed(1) + '×/s · ' + Math.round(vision.lastMs) + ' ms · ' + vision.backendLabel;
+      $('camStatus').textContent = text;
       $('camStatus').style.color = slow ? 'var(--warn)' : '';
+      if (st.role === 'camera' && link && Date.now() - lastStatusSent > 2000) {
+        lastStatusSent = Date.now();
+        link.send({ type: 'status', text: slow ? 'reading slowly' : 'camera reading ' + vision.fps.toFixed(1) + '×/s' });
+      }
     } catch (err) {
       $('camStatus').textContent = 'Reader error: ' + ((err && err.message) || err);
       await new Promise(function (r) { setTimeout(r, 1000); });
@@ -430,11 +677,12 @@
     setTimeout(loop, 15);
   }
 
-  // Test hook: lets the end-to-end test read state without poking at the DOM.
+  // Test hook: lets the end-to-end tests read state without poking at the DOM.
   window.BJF_LIVE = { state: function () { return st; }, tracker: tracker,
-                      vision: function () { return vision; }, closeRound: closeRound };
+                      vision: function () { return vision; }, closeRound: closeRound,
+                      link: function () { return { state: linkState, outbox: link ? link.outbox.length : 0 }; },
+                      summary: sessionSummary, report: report };
 
   window.addEventListener('resize', drawOverlay);
-  render();
-  drawOverlay();
+  setRole(st.role);
 })();

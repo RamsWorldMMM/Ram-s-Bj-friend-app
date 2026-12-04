@@ -30,6 +30,26 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.12',
+      date: '4 December 2026',
+      items: [
+        {
+          kind: 'add',
+          text: 'Live table on two devices: one phone films the table and sends the cards to '
+              + 'another screen, which shows what to do. Choose "Camera only" on one and '
+              + '"Screen only" on the other, and type in the code.',
+        },
+        {
+          kind: 'add',
+          text: 'The live table now keeps score, like practice: it reads from the cards whether '
+              + 'you hit or stood, marks each move against the best play, and shows your right '
+              + 'moves, mistakes, results and a report you can copy.',
+          why: 'Doubles and splits are still advised but not marked yet: from the cards alone a '
+             + 'double looks the same as a hit followed by a stand.',
+        },
+      ],
+    },
+    {
       version: '1.4.11',
       date: '3 December 2026',
       items: [

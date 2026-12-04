@@ -14,6 +14,10 @@ import { buildDigests, buildStakingDigest, buildReportDigest,
          buildDeviationDigest } from './digest.js';
 import { publishDigests } from './publish.js';
 
+// The live table's phone ↔ screen relay (a Durable Object class must be exported
+// from the main module).
+export { LiveLink } from './livelink.js';
+
 const json = (data, init = {}) => new Response(JSON.stringify(data), {
   ...init,
   headers: {
@@ -74,6 +78,14 @@ export default {
         : new Response('Not found', { status: 404 });
     }
 
+    // Live table link (camera phone ↔ screen): a WebSocket relay per pairing code.
+    // No database and no account: it works signed out, like the live table.
+    const link = url.pathname.match(/^\/api\/link\/([A-Z2-9]{6})$/);
+    if (link) {
+      if (!env.LIVE_LINK) return new Response('Live link is not configured', { status: 503 });
+      return env.LIVE_LINK.get(env.LIVE_LINK.idFromName(link[1])).fetch(request);
+    }
+
     try {
       return await route(request, env, ctx, url);
     } catch (err) {
@@ -102,7 +114,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || 'gemini-2.5-flash',
-      appVersion: '1.4.11',
+      appVersion: '1.4.12',
       schema,
     });
   }
@@ -235,7 +247,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.11' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.12' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -284,7 +296,7 @@ async function route(request, env, ctx, url) {
       const url2 = new URL(request.url);
       const backlog = url2.searchParams.get('backlog') !== '0';
       const result = await publishDigests(env, user.id, {
-        appVersion: '1.4.11',
+        appVersion: '1.4.12',
         backlog,
         // Lets the archive finish after the reply has gone, so Ram is not
         // waiting on fifteen seconds of raw-shoe writes he did not ask for.

@@ -58,3 +58,13 @@ VERTEX_THINKING_BUDGET = "4096"
 
 [observability]
 enabled = true
+
+# Live table link: the phone filming the table ↔ the screen showing the advice
+# (src/livelink.js). SQLite-backed Durable Objects are the kind the free plan has.
+[[durable_objects.bindings]]
+name = "LIVE_LINK"
+class_name = "LiveLink"
+
+[[migrations]]
+tag = "live-link-v1"
+new_sqlite_classes = ["LiveLink"]
