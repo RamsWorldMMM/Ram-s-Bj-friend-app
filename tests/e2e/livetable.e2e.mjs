@@ -96,6 +96,9 @@ await sleep(3000);
 const status = await page.evaluate(() => document.getElementById('camStatus').textContent);
 console.log(`        model ready and camera on in ${((camOn - t0) / 1000).toFixed(1)} s; first read ${((firstRead - camOn) / 1000).toFixed(1)} s later; steady: ${status}`);
 ok('the reader starts', true);
+ok('…and the "Start camera" cover is gone from the picture', await page.evaluate(() => {
+  const b = document.getElementById('camStart'), i = document.getElementById('camIdle');
+  return getComputedStyle(i).display === 'none' && !(b.offsetWidth || b.offsetHeight); }));
 
 const FPS_DISTINCT = 5;
 const at = (event) => TIMELINE.find((e) => e.event === event).t;          // seconds of video

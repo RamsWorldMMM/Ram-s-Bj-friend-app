@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.16',
+      date: '11 December 2026',
+      items: [
+        { kind: 'fix', text: 'Live table: the "Start camera" button no longer stays on top of the picture once the camera is reading.' },
+      ],
+    },
+    {
       version: '1.4.15',
       date: '11 December 2026',
       items: [

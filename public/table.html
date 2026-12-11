@@ -10,6 +10,9 @@
 :root{--bg:#f2f5f3;--panel:#fff;--text:#16221c;--muted:#64736b;--border:#d7dfda;--green:#0b5d3b;
   --green2:#08472e;--felt:#0b5d3b;--danger:#9d2727;--good:#0b7a45;--warn:#8a5a00;--chip:#f6f8f7}
 *{box-sizing:border-box}
+/* hidden means hidden, whatever display a class gives (the camera's "Start camera"
+   cover stayed over the picture because .cam .idle sets display:flex). */
+[hidden]{display:none !important}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;cursor:pointer}
