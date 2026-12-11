@@ -30,6 +30,24 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.14',
+      date: '11 December 2026',
+      items: [
+        {
+          kind: 'change',
+          text: 'Live table: the move for each box is now big at the top of the screen, in the '
+              + 'colours of your ready reckoner (hit brown, stand green, double blue, split '
+              + 'purple), and stays there as you scroll. It shows on the camera phone too.',
+        },
+        {
+          kind: 'add',
+          text: 'Live table: turn on Voice and each move is said out loud ("Box 1, Hit"). '
+              + 'On a laptop, Pop out puts the move in a small window that stays on top of '
+              + 'the game you are playing.',
+        },
+      ],
+    },
+    {
       version: '1.4.12',
       date: '4 December 2026',
       items: [

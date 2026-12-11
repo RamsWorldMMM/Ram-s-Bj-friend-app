@@ -13,8 +13,8 @@
 html,body{margin:0;background:var(--bg);color:var(--text);
   font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;cursor:pointer}
-.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--green);color:#fff;
-  position:sticky;top:0;z-index:20}
+.stick{position:sticky;top:0;z-index:20}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--green);color:#fff}
 .top a{color:#fff;text-decoration:none;font-size:13.5px;opacity:.9;white-space:nowrap}
 .top h1{font:400 18px/1.2 Georgia,serif;margin:0;flex:1;letter-spacing:.01em}
 .top .beta{font-size:10px;font-weight:700;letter-spacing:.08em;background:rgba(255,255,255,.2);
@@ -59,7 +59,7 @@ main{max-width:980px;margin:0 auto;padding:10px 10px 90px;display:grid;gap:10px}
 .hand .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .hand .lbl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .act{font:600 26px/1 Inter,system-ui,sans-serif;letter-spacing:.02em}
-.act.H{color:#0b5d3b}.act.S{color:#16221c}.act.D{color:#8a5a00}.act.P{color:#5b3fa0}
+.act.H{color:#a35f1c}.act.S{color:#1d7a4c}.act.D{color:#1f5f9e}.act.P{color:#6d4391}
 .evs{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
 .evs span{background:var(--chip);border-radius:6px;padding:2px 7px}
 .evs span.top{background:#e7f2ec;color:var(--green);font-weight:700}
@@ -121,16 +121,54 @@ body.role-screen #camPanel{display:none}
 body.role-screen #shoePanel{grid-column:1 / -1}
 body.role-screen .act{font-size:46px}
 body.role-screen .big{font-size:40px}
+/* The move, big, always on screen (and in the pop-out window). Colours as on his
+   ready reckoner: hit brown, stand green, double blue, split purple. */
+.movebar{display:flex;gap:8px;align-items:stretch;padding:8px 10px;background:#0f241a;border-bottom:1px solid #08160f}
+.moves{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;min-width:0}
+.mv{border-radius:10px;padding:6px 10px 8px;color:#fff;background:#3c4a43;display:grid;gap:3px;min-width:0;
+  align-content:center;overflow:hidden}
+.mv .who{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.92;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv .say{font:800 min(42px,7.4vw)/1 Inter,system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}
+.mv.H{background:#a35f1c}.mv.S{background:#1d7a4c}.mv.D{background:#1f5f9e}.mv.P{background:#6d4391}
+.mv.wait .say,.mv.done .say,.mv.idle .say{font-size:min(22px,5vw);font-weight:650;opacity:.85;white-space:normal}
+.mv.bj .say,.mv.bust .say{font-size:min(30px,5.6vw)}
+.mv.done{background:#2b3832}.mv.idle{background:#22312a}
+.mv.bust{background:#7c2323}.mv.bj{background:#a8810f}
+.mv.flash{animation:mvflash .5s ease-out}
+@keyframes mvflash{0%{transform:scale(1.05);box-shadow:0 0 0 5px rgba(255,255,255,.6)}100%{transform:none;box-shadow:none}}
+.moves .away{color:#cfe0d7;font-size:13px;align-self:center;padding:6px 4px}
+.movectl{display:flex;flex-direction:column;gap:6px;justify-content:center}
+.mbtn{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;border-radius:8px;
+  padding:6px 9px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.mbtn.on{background:#e7f2ec;border-color:#e7f2ec;color:#0b5d3b}
+@media(max-width:520px){.mv{padding:6px 8px 7px}.mv .who{white-space:normal;line-height:1.2;font-size:11.5px}
+  .mbtn{padding:6px 8px;font-size:15px}.mbtn .tx{display:none}}
+@media(prefers-reduced-motion:reduce){.mv.flash{animation:none}}
+body.pip{margin:0;background:#0f241a;min-height:100vh;display:flex}
+body.pip .moves{padding:8px}
+body.pip .mv .say{font-size:min(9vw,28vh,64px)}
+body.pip .mv.bj .say,body.pip .mv.bust .say{font-size:min(5.4vw,20vh,36px)}
+body.pip .mv.wait .say,body.pip .mv.done .say,body.pip .mv.idle .say{font-size:min(5vw,18vh,26px)}
 dialog{border:1px solid var(--border);border-radius:12px;padding:14px;max-width:360px}
 dialog label{display:grid;gap:4px;font-size:13px;color:var(--muted);margin-bottom:10px}
 dialog input{font:inherit;padding:8px;border:1px solid var(--border);border-radius:8px}
   </style>
 </head>
 <body>
-  <header class="top">
-    <a href="/" id="backLink">← Practice</a>
-    <h1>Live table <span class="beta">BETA</span></h1>
-  </header>
+  <div class="stick">
+    <header class="top">
+      <a href="/" id="backLink">← Practice</a>
+      <h1>Live table <span class="beta">BETA</span></h1>
+    </header>
+    <div class="movebar" id="moveBar">
+      <div class="moves" id="moves" aria-live="polite"></div>
+      <div class="movectl">
+        <button type="button" class="mbtn" id="voiceBtn" aria-pressed="false" aria-label="Say each move out loud" title="Say each move out loud">🔈 Voice off</button>
+        <button type="button" class="mbtn" id="popBtn" hidden title="A small window that stays on top of the game">Pop out</button>
+      </div>
+    </div>
+  </div>
   <div class="roles" id="roles" role="group" aria-label="What this device does">
     <button type="button" data-role="both">Camera + screen</button>
     <button type="button" data-role="camera">Camera only</button>

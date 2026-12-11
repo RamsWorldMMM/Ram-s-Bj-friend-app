@@ -19,6 +19,11 @@
  *
  * Every card read is shown and can be fixed in one tap: a misread card means
  * wrong advice and wrong grading, and the grading follows the fix.
+ *
+ * THE MOVE BAR. The move for each box is pinned to the top of every view in big
+ * colours (as on his ready reckoner), so it is seen at a glance: on the screen,
+ * on the camera phone too (the screen sends it back), in a pop-out window that
+ * stays on top of other windows (desktop Chrome), and out loud if Voice is on.
  */
 (function () {
   'use strict';
@@ -77,6 +82,12 @@
   var lastReads = {};
   var adjusting = false;
   var sideCache = { key: null, val: null };
+  var moveModel = { phase: 'none' };  // what the move bar shows; on the camera phone, sent by the screen
+  var movesEl = $('moves');           // held by reference: it moves into the pop-out window and back
+  var shownMoves = {};                // box -> what its tile said, so a change can flash
+  var spoken = {};                    // moves already said out loud
+  var sentMoves = '';                 // the last bar sent to the camera phone
+  var pipWin = null;
 
   // ------------------------------------------------- the tracker, local or remote
 
@@ -232,11 +243,14 @@
       html += '<div class="sides">' + side('Pairs', sb.pairs) + side('Trilux', sb.trilux) + side('Trilux Super', sb.super) + '</div>';
       html += lastRoundLine();
       box.innerHTML = html;
+      moveModel = { phase: 'bet', rid: st.rounds.length,
+                    bet: units + (units === 1 ? ' unit' : ' units') + ' · ' + money(units * st.settings.unit) };
       return;
     }
     $('adviceTitle').textContent = 'This round';
     var an = S.analyseRound(A, st.round, st.shoe, false);
     var up = an.hands.D[0];
+    var mm = { phase: 'round', rid: st.rounds.length, dealer: up ? pretty(up) : '', boxes: [] };
     if (an.hands.D.length) {
       var dt = A.handState(an.hands.D);
       html += '<div class="note">Dealer: <b>' + an.hands.D.map(pretty).join(' ') + '</b>'
@@ -269,9 +283,11 @@
       else if (!up) body = '<div class="note">Waiting for the dealer\'s card.</div>';
       else body = '<div class="note">Done — dealer to play.</div>';
       html += '<div class="hand' + (p ? ' best' : '') + '">' + head + body + log + '</div>';
+      mm.boxes.push(moveTile(z, cards, hs, p, an.untracked[z], up));
     });
     if (!html) html = '<div class="note">Dealing…</div>';
     box.innerHTML = html;
+    moveModel = mm;
 
     function side(name, ev) {
       if (ev === null) return '';
@@ -279,6 +295,125 @@
         + (ev > 0 ? 'Worth it' : 'Skip') + '</b> · ' + pct(ev) + '</span></div>';
     }
   }
+
+  // ------------------------------------------------------------- the move bar
+
+  function moveTile(z, cards, hs, p, untracked, up) {
+    // Non-breaking spaces: on a narrow phone the label wraps only after "Box 1 ·".
+    var hand = (hs.hard > 21 ? 'bust' : (hs.soft ? 'soft ' : '') + hs.total) + (up ? ' v ' + pretty(up) : '');
+    var t = { z: z, cards: cards.join(' '), who: LABEL[z].replace(/ /g, '\u00a0') + '\u00a0· ' + hand.replace(/ /g, '\u00a0') };
+    if (untracked) { t.state = 'done'; t.say = 'Not followed'; }
+    else if (p) { t.state = 'act'; t.act = p.best; t.say = ACTION[p.best]; }
+    else if (hs.hard > 21) { t.state = 'bust'; t.say = 'BUST'; }
+    else if (cards.length === 2 && hs.total === 21) { t.state = 'bj'; t.say = 'BLACKJACK'; }
+    else if (hs.total === 21) { t.state = 'done'; t.say = '21'; }
+    else if (cards.length < 2) { t.state = 'wait'; t.say = 'Dealing…'; }
+    else if (!up) { t.state = 'wait'; t.say = 'Dealer card…'; }
+    else { t.state = 'done'; t.say = 'Done'; }
+    return t;
+  }
+
+  function esc(x) {
+    return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+
+  /* A bar sent by the screen, kept to what a bar can say: another device wrote it. */
+  function cleanMoves(m) {
+    var STATES = { act: 1, wait: 1, done: 1, bust: 1, bj: 1 };
+    if (!m || (m.phase !== 'bet' && m.phase !== 'round')) return { phase: 'none' };
+    var out = { phase: m.phase, rid: Number(m.rid) || 0, bet: String(m.bet || '').slice(0, 40),
+                dealer: String(m.dealer || '').slice(0, 4), boxes: [] };
+    (Array.isArray(m.boxes) ? m.boxes : []).slice(0, 2).forEach(function (t) {
+      if (!t || (t.z !== 'B1' && t.z !== 'B2') || !STATES[t.state]) return;
+      if (t.state === 'act' && !ACTION[t.act]) return;
+      out.boxes.push({ z: t.z, state: t.state, act: t.state === 'act' ? t.act : '',
+                       say: t.state === 'act' ? ACTION[t.act] : String(t.say || '').slice(0, 16),
+                       who: String(t.who || '').slice(0, 40), cards: String(t.cards || '').slice(0, 40) });
+    });
+    return out;
+  }
+
+  function renderMoves() {
+    var m = moveModel, tiles;
+    if (st.role === 'camera' && !linkState.peer) {
+      tiles = [{ z: 'none', state: 'idle', who: 'Moves', say: link ? 'Waiting for the screen…' : 'Connect to the screen to see moves here' }];
+    } else if (m.phase === 'round' && m.boxes.length) tiles = m.boxes;
+    else if (m.phase === 'round') tiles = [{ z: 'D', state: 'wait', who: m.dealer ? 'Dealer · ' + m.dealer : 'Dealer', say: 'Dealing…' }];
+    else if (m.phase === 'bet') tiles = [{ z: 'bet', state: 'idle', who: 'Next round · bet ' + m.bet, say: 'Waiting for the deal' }];
+    else tiles = [{ z: 'none', state: 'idle', who: 'Moves', say: 'Waiting…' }];
+    var next = {};
+    movesEl.innerHTML = tiles.map(function (t) {
+      var key = t.state + ':' + t.say + ':' + (t.cards || '');
+      next[t.z] = key;
+      var flash = t.state === 'act' && shownMoves[t.z] !== key;
+      return '<div class="mv ' + (t.state === 'act' ? t.act : t.state) + (flash ? ' flash' : '') + '" data-box="' + esc(t.z) + '">'
+        + '<div class="who">' + esc(t.who) + '</div><div class="say">' + esc(t.say) + '</div></div>';
+    }).join('');
+    shownMoves = next;
+    if (m.phase === 'round') speakMoves(tiles, m.rid);
+  }
+
+  function speakMoves(tiles, rid) {
+    if (!st.settings.voice || !window.speechSynthesis) return;
+    if (Object.keys(spoken).length > 200) spoken = {};
+    tiles.forEach(function (t) {
+      if (t.state !== 'act') return;
+      var k = rid + ':' + t.z + ':' + t.cards + ':' + t.act;
+      if (spoken[k]) return;
+      spoken[k] = 1;
+      say(LABEL[t.z] + ', ' + ACTION_WORD[t.act]);
+    });
+  }
+  function say(text) {
+    try { var u = new SpeechSynthesisUtterance(text); u.rate = 1.1; window.speechSynthesis.speak(u); } catch (e) { /* no voice */ }
+  }
+
+  /* The screen sends its bar to the camera phone, whenever it changes. */
+  function pushMoves(force) {
+    if (st.role !== 'screen' || !link) return;
+    var j = JSON.stringify(moveModel);
+    if (!force && j === sentMoves) return;
+    if (link.send({ type: 'moves', m: moveModel })) sentMoves = j;
+  }
+
+  function renderVoiceBtn() {
+    var b = $('voiceBtn'), on = !!st.settings.voice;
+    b.hidden = !window.speechSynthesis;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.innerHTML = '<span aria-hidden="true">' + (on ? '🔊' : '🔈') + '</span><span class="tx"> Voice ' + (on ? 'on' : 'off') + '</span>';
+  }
+  $('voiceBtn').addEventListener('click', function () {
+    st.settings.voice = !st.settings.voice;
+    save(); renderVoiceBtn();
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    if (st.settings.voice) { spoken = {}; say('Voice on'); renderMoves(); }
+  });
+
+  // Pop out: a small always-on-top window (Document Picture-in-Picture, desktop
+  // Chrome), so the move stays in view over the game being played.
+  var awayEl = document.createElement('div');
+  awayEl.className = 'moves';
+  awayEl.innerHTML = '<div class="away">The moves are in the pop-out window.</div>';
+  $('popBtn').hidden = !('documentPictureInPicture' in window);
+  $('popBtn').addEventListener('click', async function () {
+    if (pipWin) { pipWin.close(); return; }
+    try { pipWin = await window.documentPictureInPicture.requestWindow({ width: 480, height: 150 }); }
+    catch (e) { warn('Could not open the pop-out window: ' + ((e && e.message) || e)); pipWin = null; return; }
+    document.querySelectorAll('style').forEach(function (s) { pipWin.document.head.appendChild(s.cloneNode(true)); });
+    pipWin.document.title = 'Next move — BJ Friend';
+    pipWin.document.body.className = 'pip';
+    $('moveBar').insertBefore(awayEl, movesEl);
+    pipWin.document.body.appendChild(movesEl);
+    $('popBtn').textContent = 'Close pop-out'; $('popBtn').classList.add('on');
+    pipWin.addEventListener('pagehide', function () {
+      $('moveBar').insertBefore(movesEl, awayEl);
+      awayEl.remove();
+      pipWin = null;
+      $('popBtn').textContent = 'Pop out'; $('popBtn').classList.remove('on');
+    });
+  });
 
   function sessionSummary() {
     return S.summary(st.rounds.slice(st.session.from).filter(function (r) { return r.analysis; }), st.settings.stake);
@@ -345,9 +480,11 @@
   }
 
   function render() {
-    if (st.role === 'camera') { renderPair(); return; }
+    if (st.role === 'camera') { renderPair(); renderMoves(); return; }
     var e = renderShoe();
     renderAdvice(e);
+    renderMoves();
+    pushMoves(false);
     renderZones();
     renderFeedback();
     renderPair();
@@ -363,6 +500,7 @@
     $('pairPanel').hidden = role === 'both';
     if (link) { link.stop(); link = null; }
     linkState = { open: false, peer: false, pending: 0 };
+    if (role === 'camera') moveModel = { phase: 'none' };
     if (role === 'screen') connect(st.link.myCode);
     if (role === 'camera' && L.validCode(st.link.code)) connect(st.link.code);
     if (role === 'screen' && vision) stopCamera();
@@ -372,7 +510,12 @@
   function connect(code) {
     if (link) link.stop();
     link = new L.Link(code, st.role === 'camera' ? 'camera' : 'screen', {
-      status: function (s) { linkState = s; renderPair(); },
+      status: function (s) {
+        var had = linkState.peer;
+        linkState = s; renderPair();
+        if (st.role === 'camera') renderMoves();
+        if (s.peer && !had) pushMoves(true);       // a phone that has just joined gets the bar at once
+      },
       message: onLinkMessage,
     });
   }
@@ -394,6 +537,7 @@
       return;
     }
     if (st.role === 'camera') {
+      if (m.type === 'moves') { moveModel = cleanMoves(m.m); renderMoves(); return; }
       if (m.type === 'claim') tracker.claim(m.zone, m.code);
       else if (m.type === 'forget') tracker.forget(m.zone, m.code);
       else if (m.type === 'reset') { tracker.reset(); sent = []; renderPair(); }
@@ -683,8 +827,10 @@
   window.BJF_LIVE = { state: function () { return st; }, tracker: tracker,
                       vision: function () { return vision; }, closeRound: closeRound,
                       link: function () { return { state: linkState, outbox: link ? link.outbox.length : 0 }; },
-                      summary: sessionSummary, report: report };
+                      summary: sessionSummary, report: report,
+                      moves: function () { return moveModel; } };
 
   window.addEventListener('resize', drawOverlay);
+  renderVoiceBtn();
   setRole(st.role);
 })();

@@ -56,6 +56,9 @@ await phone.click('#roles [data-role="camera"]');
 ok('the phone (Camera only) hides the advice and report', await phone.evaluate(() =>
   getComputedStyle(document.getElementById('advicePanel')).display === 'none'
   && getComputedStyle(document.getElementById('feedbackPanel')).display === 'none'));
+const phoneBar = () => phone.evaluate(() => [...document.querySelectorAll('#moves .mv')]
+  .map((e) => e.dataset.box + ':' + e.querySelector('.say').textContent).join(' '));
+ok('…and its move bar asks to connect to the screen', /Connect to the screen/.test(await phoneBar()), await phoneBar());
 await phone.fill('#pairInput', code);
 await phone.click('#pairGo');
 await phone.waitForFunction(() => /Connected to the screen/.test(document.getElementById('pairState').textContent), null, { timeout: 15000 });
@@ -107,6 +110,11 @@ let s = await laptopState(laptop);
 ok('round 1 on the laptop: dealer K♣, box 1 10♠ 6♥, box 2 5♠ 6♣',
   s.round.D === 'KC' && s.round.B1 === '10S,6H' && s.round.B2 === '5S,6C', JSON.stringify(s.round));
 ok('…and it says HIT for both (16 vs K, 11 vs K)', /box 1[^]*?\nHIT/i.test(s.advice) && /box 2[^]*?\nHIT/i.test(s.advice), s.advice);
+const barFor = (p) => p.evaluate(() => [...document.querySelectorAll('#moves .mv')]
+  .map((e) => e.dataset.box + ':' + e.querySelector('.say').textContent).join(' '));
+ok('the laptop\'s move bar: Box 1 HIT, Box 2 HIT', (await barFor(laptop)) === 'B1:HIT B2:HIT', await barFor(laptop));
+await phone.waitForFunction(() => [...document.querySelectorAll('#moves .mv')].map((e) => e.textContent).join(' ').includes('HIT'), null, { timeout: 5000 }).catch(() => {});
+ok('…and the same moves show on the phone, sent back by the laptop', (await barFor(phone)) === 'B1:HIT B2:HIT', await barFor(phone));
 
 // Round 1 ends; then the laptop is closed before round 2 is dealt.
 // The phone calls a round over 2.5 s after the table looks empty; wait for it,
@@ -130,6 +138,8 @@ await untilVideo(at('hold round 2') + 1.5);
 s = await laptopState(laptop);
 ok('round 2 on the laptop: 6♦ / A♠ 7♣ / 8♠ 8♦', s.round.D === '6D' && s.round.B1 === 'AS,7C' && s.round.B2 === '8S,8D', JSON.stringify(s.round));
 ok('…DOUBLE on soft 18 vs 6, SPLIT on 8,8 vs 6', /box 1[^]*?\nDOUBLE/i.test(s.advice) && /box 2[^]*?\nSPLIT/i.test(s.advice), s.advice);
+await phone.waitForFunction(() => /DOUBLE/.test(document.getElementById('moves').textContent), null, { timeout: 5000 }).catch(() => {});
+ok('the phone shows DOUBLE / SPLIT too, from the reopened laptop', (await barFor(phone)) === 'B1:DOUBLE B2:SPLIT', await barFor(phone));
 
 await untilVideo(at('end'));
 await laptop.waitForFunction(() => window.BJF_LIVE.state().rounds.filter((r) => r.analysis).length >= 2, null, { timeout: 15000 });

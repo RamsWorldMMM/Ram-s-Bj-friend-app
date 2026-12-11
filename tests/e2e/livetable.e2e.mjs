@@ -153,19 +153,48 @@ async function enter(zone, code) {
   await page.click('#padClose');
 }
 const advice = () => page.evaluate(() => document.getElementById('advice').innerText);
+// The move bar pinned to the top: each tile's box and what it says.
+const bar = () => page.evaluate(() => [...document.querySelectorAll('#moves .mv')]
+  .map((e) => e.dataset.box + ':' + e.querySelector('.say').textContent).join(' '));
+// Voice: record what would be said instead of saying it.
+const canSpeak = await page.evaluate(() => {
+  if (!window.speechSynthesis) return false;
+  window.__said = [];
+  window.speechSynthesis.speak = (u) => window.__said.push(u.text);
+  window.speechSynthesis.cancel = () => {};
+  return true;
+});
+if (canSpeak) await page.click('#voiceBtn');
+const said = () => page.evaluate(() => (window.__said || []).join(' | '));
 await page.evaluate(() => window.BJF_LIVE.closeRound());
+ok('move bar before the deal: "Waiting for the deal"', /^bet:Waiting for the deal$/.test(await bar()), await bar());
 for (const [z, c] of [['D', 'KC'], ['B1', '10S'], ['B2', '5S'], ['B1', '6H'], ['B2', '6C']]) await enter(z, c);
 let a = await advice();
 ok('16 vs K: HIT', /box 1[^]*?\nHIT/i.test(a), a);
 ok('11 vs K: HIT (ENHC: no doubling into a possible blackjack)', /box 2[^]*?\nHIT/i.test(a), a);
+ok('move bar: Box 1 HIT, Box 2 HIT', (await bar()) === 'B1:HIT B2:HIT', await bar());
+if (canSpeak) ok('voice says "Box 1, Hit" and "Box 2, Hit"', /Box 1, Hit/.test(await said()) && /Box 2, Hit/.test(await said()), await said());
+await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+const pinned = await page.evaluate(() => { const r = document.getElementById('moveBar').getBoundingClientRect();
+  return { top: r.top, bottom: r.bottom, h: innerHeight, scrolled: scrollY }; });
+ok('the move bar stays on screen when the page is scrolled down', pinned.scrolled > 100 && pinned.top >= 0 && pinned.bottom < pinned.h * 0.35, JSON.stringify(pinned));
+await page.evaluate(() => window.scrollTo(0, 0));
+await enter('B1', '5D');
+ok('after a hit to 21 on box 1: Box 1 "21", Box 2 still HIT', (await bar()) === 'B1:21 B2:HIT', await bar());
 await page.click('#nextRoundBtn');
 for (const [z, c] of [['D', '6D'], ['B1', 'AS'], ['B2', '8S'], ['B1', '7C'], ['B2', '8D']]) await enter(z, c);
 a = await advice();
 ok('soft 18 vs 6: DOUBLE', /box 1[^]*?\nDOUBLE/i.test(a), a);
 ok('8,8 vs 6: SPLIT', /box 2[^]*?\nSPLIT/i.test(a), a);
+ok('move bar: Box 1 DOUBLE, Box 2 SPLIT', (await bar()) === 'B1:DOUBLE B2:SPLIT', await bar());
+if (canSpeak) ok('voice says "Box 1, Double" and "Box 2, Split", each move once',
+  /Box 1, Double/.test(await said()) && /Box 2, Split/.test(await said())
+  && (await said()).split(' | ').filter((x) => x === 'Box 1, Hit').length === 1, await said());
 await page.click('#nextRoundBtn');
 a = await advice();
 ok('back to "before the deal" once the round is closed', /unit/.test(a) && /Pairs/.test(a), a);
+ok('…and the move bar is back to "Waiting for the deal"', /^bet:Waiting for the deal$/.test(await bar()), await bar());
+if (canSpeak) await page.click('#voiceBtn');
 
 console.log('\nLIVE TABLE — fixing a card by hand');
 await page.evaluate(() => window.BJF_LIVE.closeRound());
