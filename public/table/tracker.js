@@ -16,7 +16,13 @@
  *    tracks with the same code, and must not count twice. (Two identical cards in
  *    one hand, possible with six decks, then need the + button. It is rare.)
  *  - the ROUND ENDS when nothing at all has been read on the table for CLEAR_MS:
- *    the dealer has collected the cards.
+ *    the dealer has collected the cards;
+ *  - or as soon as the table has been RE-DEALT: every card of this round has
+ *    gone from view (absent from its zone's last two reads) and new cards have
+ *    settled in its place. A screen game (the practice game filmed off a laptop)
+ *    draws the next round straight over the last, with no empty table between,
+ *    and a quick dealer can re-deal inside CLEAR_MS. Mid-round this cannot fire:
+ *    the earlier cards stay on the table while new ones are dealt.
  *
  * Pure logic, no DOM, so it is tested with plain streams of detections.
  */
@@ -40,6 +46,53 @@
     this.roundCards = 0;
     this.emptySince = null;
     this.zoneHas = {};              // zone -> anything read there the last time it was read
+    this.history = {};              // zone -> the codes in its last two reads, [{code:true}, …]
+    this.onCamera = {};             // zone -> {code: true}: read by the camera this round
+  };
+
+  /* Every card of this round that the camera has seen is gone from its zone's
+     last two reads, and some zone has read the same new code twice running.
+     (A card entered by hand and never seen by the camera does not count.) */
+  Tracker.prototype.redealt = function () {
+    var self = this, old = 0;
+    var zones = Object.keys(this.counted);
+    for (var i = 0; i < zones.length; i++) {
+      var zone = zones[i], h = this.history[zone] || [], codes = Object.keys(this.counted[zone]);
+      for (var j = 0; j < codes.length; j++) {
+        if (!(this.onCamera[zone] && this.onCamera[zone][codes[j]])) continue;
+        old += 1;
+        if (h.length < 2 || h[0][codes[j]] || h[1][codes[j]]) return false;
+      }
+    }
+    if (!old) return false;
+    return Object.keys(this.history).some(function (zone) {
+      var h = self.history[zone];
+      return h.length === 2 && Object.keys(h[1]).some(function (c) { return h[0][c]; });
+    });
+  };
+
+  /* A new round over a re-dealt table: what is on view now is the new round's.
+     Spots still holding an old card's code start again from their newer reads. */
+  Tracker.prototype.newRoundInView = function () {
+    var self = this, gone = {};
+    Object.keys(this.counted).forEach(function (zone) {
+      gone[zone] = self.counted[zone];
+    });
+    this.counted = {};
+    this.roundCards = 0;
+    this.emptySince = null;
+    this.onCamera = {};
+    Object.keys(this.history).forEach(function (zone) {
+      var z = self.onCamera[zone] = {};
+      self.history[zone].forEach(function (read) { Object.keys(read).forEach(function (c) { z[c] = true; }); });
+    });
+    this.tracks.forEach(function (t) {
+      if (!t.card || !(gone[t.zone] && gone[t.zone][t.card])) return;
+      var old = t.card;
+      t.recent = (t.recent || []).filter(function (c) { return c !== old; });
+      t.card = null; t.votes = {}; t.seen = t.recent.length;
+      t.recent.forEach(function (c) { t.votes[c] = (t.votes[c] || 0) + 0.75; });
+    });
   };
 
   /* zoneDets: {zone: [{code, conf, x, y, w, h}]} in frame pixels, for the zones
@@ -51,6 +104,9 @@
 
     Object.keys(zoneDets).forEach(function (zone) {
       self.zoneHas[zone] = (zoneDets[zone] || []).length > 0;
+      var read = {}, seen = self.onCamera[zone] || (self.onCamera[zone] = {});
+      (zoneDets[zone] || []).forEach(function (d) { read[d.code] = true; seen[d.code] = true; });
+      self.history[zone] = (self.history[zone] || []).concat([read]).slice(-2);
       (zoneDets[zone] || []).forEach(function (d) {
         var size = Math.max(d.w, d.h);
         var t = self.nearest(zone, d.x, d.y, size);
@@ -69,6 +125,13 @@
         t.last = now;
       });
     });
+
+    // The table re-dealt without ever looking empty: close the round first, so
+    // the new cards are counted into a new one.
+    if (this.roundCards > 0 && this.redealt()) {
+      events.push({ type: 'roundEnd' });
+      this.newRoundInView();
+    }
 
     var count = function (t, code) {
       var z = self.counted[t.zone] || (self.counted[t.zone] = {});

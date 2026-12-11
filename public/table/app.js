@@ -353,19 +353,30 @@
     if (m.phase === 'round') speakMoves(tiles, m.rid);
   }
 
+  /* Every new move is said; when one is, anything still queued is dropped and
+     the current move for each box is said, in box order ("Box 1, Hit. Box 2,
+     Stand."), so what he hears is never stale and never cut short. */
   function speakMoves(tiles, rid) {
     if (!st.settings.voice || !window.speechSynthesis) return;
     if (Object.keys(spoken).length > 200) spoken = {};
-    tiles.forEach(function (t) {
-      if (t.state !== 'act') return;
-      var k = rid + ':' + t.z + ':' + t.cards + ':' + t.act;
-      if (spoken[k]) return;
-      spoken[k] = 1;
-      say(LABEL[t.z] + ', ' + ACTION_WORD[t.act]);
-    });
+    var acts = tiles.filter(function (t) { return t.state === 'act'; });
+    var fresh = acts.some(function (t) { return !spoken[rid + ':' + t.z + ':' + t.cards + ':' + t.act]; });
+    if (!fresh) return;
+    acts.forEach(function (t) { spoken[rid + ':' + t.z + ':' + t.cards + ':' + t.act] = 1; });
+    say(acts.map(function (t) { return LABEL[t.z] + ', ' + ACTION_WORD[t.act]; }).join('. ') + '.', true);
   }
-  function say(text) {
-    try { var u = new SpeechSynthesisUtterance(text); u.rate = 1.1; window.speechSynthesis.speak(u); } catch (e) { /* no voice */ }
+  var voiceQueue = [];   // held until spoken: Chrome can drop an utterance nothing refers to
+  function say(text, replace) {
+    var sy = window.speechSynthesis;
+    try {
+      if (replace) { sy.cancel(); voiceQueue = []; }
+      if (sy.paused) sy.resume();          // Chrome can leave speech paused after the tab was hidden
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.1;
+      u.onend = u.onerror = function () { voiceQueue = voiceQueue.filter(function (x) { return x !== u; }); };
+      voiceQueue.push(u);
+      sy.speak(u);
+    } catch (e) { /* no voice on this device */ }
   }
 
   /* The screen sends its bar to the camera phone, whenever it changes. */

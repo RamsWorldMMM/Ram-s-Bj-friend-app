@@ -179,17 +179,18 @@ const pinned = await page.evaluate(() => { const r = document.getElementById('mo
   return { top: r.top, bottom: r.bottom, h: innerHeight, scrolled: scrollY }; });
 ok('the move bar stays on screen when the page is scrolled down', pinned.scrolled > 100 && pinned.top >= 0 && pinned.bottom < pinned.h * 0.35, JSON.stringify(pinned));
 await page.evaluate(() => window.scrollTo(0, 0));
+const saidBefore = (await said()).split(' | ').length;
 await enter('B1', '5D');
 ok('after a hit to 21 on box 1: Box 1 "21", Box 2 still HIT', (await bar()) === 'B1:21 B2:HIT', await bar());
+if (canSpeak) ok('…and nothing new to say, so nothing is said again', (await said()).split(' | ').length === saidBefore, await said());
 await page.click('#nextRoundBtn');
 for (const [z, c] of [['D', '6D'], ['B1', 'AS'], ['B2', '8S'], ['B1', '7C'], ['B2', '8D']]) await enter(z, c);
 a = await advice();
 ok('soft 18 vs 6: DOUBLE', /box 1[^]*?\nDOUBLE/i.test(a), a);
 ok('8,8 vs 6: SPLIT', /box 2[^]*?\nSPLIT/i.test(a), a);
 ok('move bar: Box 1 DOUBLE, Box 2 SPLIT', (await bar()) === 'B1:DOUBLE B2:SPLIT', await bar());
-if (canSpeak) ok('voice says "Box 1, Double" and "Box 2, Split", each move once',
-  /Box 1, Double/.test(await said()) && /Box 2, Split/.test(await said())
-  && (await said()).split(' | ').filter((x) => x === 'Box 1, Hit').length === 1, await said());
+if (canSpeak) ok('voice ends on both current moves: "Box 1, Double. Box 2, Split."',
+  (await said()).split(' | ').pop() === 'Box 1, Double. Box 2, Split.', await said());
 await page.click('#nextRoundBtn');
 a = await advice();
 ok('back to "before the deal" once the round is closed', /unit/.test(a) && /Pairs/.test(a), a);

@@ -77,13 +77,15 @@ console.log('\nTRACKER — reads in, dealt cards out');
   ok('a brief gap (a hand over the card) does not end the round', !ev.some((e) => e.type === 'roundEnd') && ev.length === 1, JSON.stringify(ev));
 }
 {
-  // 8♦ dealt over 8♠ so closely that its corners sit where 8♠'s were.
+  // 8♦ dealt over 8♠ so closely that its corners sit where 8♠'s were. The
+  // dealer's card is on the table, as it always is by then.
   const t = new Tracker();
   const frames = [];
-  for (let i = 0; i < 4; i++) frames.push({ B2: [pip('8S', 700, 400), pip('8S', 790, 530)] });
-  for (let i = 0; i < 8; i++) frames.push({ B2: [pip('8D', 708, 405), pip('8D', 798, 535)] });
+  for (let i = 0; i < 4; i++) frames.push({ D: [pip('6D', 100, 100)], B2: [pip('8S', 700, 400), pip('8S', 790, 530)] });
+  for (let i = 0; i < 8; i++) frames.push({ D: [pip('6D', 100, 100)], B2: [pip('8D', 708, 405), pip('8D', 798, 535)] });
   const ev = feed(t, frames);
-  ok('a card dealt right on top of another is still counted', ev.map((e) => e.code).join() === '8S,8D', JSON.stringify(ev));
+  ok('a card dealt right on top of another is still counted', ev.map((e) => e.code).join() === '6D,8S,8D', JSON.stringify(ev));
+  ok('…and it is not mistaken for a new round', !ev.some((e) => e.type === 'roundEnd'), JSON.stringify(ev));
 }
 {
   const t = new Tracker();
@@ -114,6 +116,76 @@ console.log('\nTRACKER — reads in, dealt cards out');
   t.forget('B1', '9D');
   const ev2 = feed(t, [{ B1: [pip('9D', 200, 300)] }, { B1: [pip('9D', 200, 300)] }], 1000);
   ok('a removed misread is not re-counted from the same spot', ev1.length === 1 && ev2.length === 0, JSON.stringify(ev2));
+}
+
+console.log('\nTRACKER — the next round dealt straight over the last');
+
+// Round 1 on the table, then round 2 drawn in the same places with no empty
+// table between: what the camera sees filming the practice game on a laptop.
+const R1 = { D: [pip('KC', 100, 100)], B1: [pip('10S', 200, 300), pip('6H', 230, 320)], B2: [pip('5S', 700, 300), pip('6C', 730, 320)] };
+const R2 = { D: [pip('9D', 100, 100)], B1: [pip('3C', 200, 300), pip('8H', 230, 320)], B2: [pip('QS', 700, 300), pip('2D', 730, 320)] };
+const R2b = { D: [pip('9D', 100, 100)], B1: [pip('3C', 200, 300), pip('8H', 230, 320), pip('JD', 260, 340)], B2: [pip('QS', 700, 300), pip('2D', 730, 320)] };
+const times = (f, n) => Array.from({ length: n }, () => f);
+{
+  const t = new Tracker();
+  const ev = feed(t, [...times(R1, 4), ...times(R2, 8)]);
+  const types = ev.map((e) => (e.type === 'roundEnd' ? 'END' : e.zone + ':' + e.code));
+  const end = types.indexOf('END');
+  ok('re-dealt over the last round: the round ends', end > 0, types.join(' '));
+  ok('…every round-1 card before the end, every round-2 card after it',
+    types.slice(0, end).sort().join() === ['D:KC', 'B1:10S', 'B1:6H', 'B2:5S', 'B2:6C'].sort().join()
+    && types.slice(end + 1).sort().join() === ['D:9D', 'B1:3C', 'B1:8H', 'B2:QS', 'B2:2D'].sort().join(), types.join(' '));
+  ok('…and only one end', types.filter((x) => x === 'END').length === 1, types.join(' '));
+  const more = feed(t, times(R2b, 4), 5000);
+  ok('…then a hit in the new round is a card in that round, not a new round',
+    more.map((e) => (e.type === 'roundEnd' ? 'END' : e.zone + ':' + e.code)).join() === 'B1:JD', JSON.stringify(more));
+}
+{
+  // Three rounds in a row, each straight over the last.
+  const R3 = { D: [pip('AH', 100, 100)], B1: [pip('7S', 200, 300), pip('7D', 230, 320)], B2: [pip('4C', 700, 300), pip('9S', 730, 320)] };
+  const t = new Tracker();
+  const ev = feed(t, [...times(R1, 4), ...times(R2, 8), ...times(R3, 8)]);
+  ok('three rounds dealt over each other: two round ends, 15 cards', ev.filter((e) => e.type === 'roundEnd').length === 2
+    && ev.filter((e) => e.type === 'card').length === 15, JSON.stringify(ev.map((e) => e.code || 'END')));
+}
+{
+  // A real dealer, quick: cards collected, the table empty for one second, the next round dealt elsewhere.
+  const t = new Tracker();
+  const R2elsewhere = { D: [pip('9D', 120, 90)], B1: [pip('3C', 180, 330)], B2: [pip('QS', 720, 280)] };
+  const ev = feed(t, [...times(R1, 4), ...times(E(), 4), ...times(R2elsewhere, 6)]);
+  const types = ev.map((e) => (e.type === 'roundEnd' ? 'END' : e.code));
+  ok('a quick re-deal after a 1 s empty table also starts a new round', types.join() === 'KC,10S,6H,5S,6C,END,9D,3C,QS'
+    || (types.indexOf('END') === 5 && types.length === 9), types.join());
+}
+{
+  // Mid-round, a hand sweeps over the whole table for two reads; when it lifts,
+  // the old cards are back and a hit card is on box 1.
+  const t = new Tracker();
+  const hit = { D: [pip('KC', 100, 100)], B1: [pip('10S', 200, 300), pip('6H', 230, 320), pip('5D', 260, 340)], B2: R1.B2 };
+  const ev = feed(t, [...times(R1, 4), E(), E(), ...times(hit, 4)]);
+  ok('a hand over the whole table, then a hit: no new round, the hit counted', !ev.some((e) => e.type === 'roundEnd')
+    && ev.filter((e) => e.type === 'card').map((e) => e.code).pop() === '5D', JSON.stringify(ev.map((e) => e.code || 'END')));
+}
+{
+  // Mid-round, only box 1's zone is read (it changed); the others keep their cards.
+  const t = new Tracker();
+  const ev = feed(t, [...times(R1, 4), ...times({ B1: [pip('10S', 200, 300), pip('6H', 230, 320), pip('5D', 260, 340)] }, 4)]);
+  ok('a hit while the other zones are not re-read: no new round', !ev.some((e) => e.type === 'roundEnd')
+    && ev.map((e) => e.code).pop() === '5D', JSON.stringify(ev.map((e) => e.code || 'END')));
+}
+{
+  // The dealer's card entered by hand (the camera missed it), then the camera reads the boxes.
+  const t = new Tracker();
+  t.claim('D', 'KC');
+  const ev = feed(t, times({ B1: [pip('10S', 200, 300), pip('6H', 230, 320)] }, 4));
+  ok('a card entered by hand never seen by the camera does not start a new round', !ev.some((e) => e.type === 'roundEnd')
+    && ev.length === 2, JSON.stringify(ev));
+}
+{
+  // One-frame junk read where the old cards are, on the cleared table: not a new round by itself.
+  const t = new Tracker();
+  const ev = feed(t, [...times(R1, 4), { D: [], B1: [pip('4H', 400, 500)], B2: [] }, E(), E()]);
+  ok('a one-frame stray read on an emptying table is not a new round', !ev.some((e) => e.type === 'roundEnd'), JSON.stringify(ev));
 }
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);

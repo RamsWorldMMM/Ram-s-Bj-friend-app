@@ -30,6 +30,19 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.15',
+      date: '11 December 2026',
+      items: [
+        {
+          kind: 'fix',
+          text: 'Live table: the moves (and the voice) stopped after the first round when the '
+              + 'next round was dealt straight over the last without the table being cleared, '
+              + 'as when filming the practice game. Each round is now its own, so you get the '
+              + 'move for every hand, every round.',
+        },
+      ],
+    },
+    {
       version: '1.4.14',
       date: '11 December 2026',
       items: [

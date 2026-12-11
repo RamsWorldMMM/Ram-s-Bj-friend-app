@@ -9,12 +9,17 @@ the file slower than real time.
   python3 -m venv v && v/bin/pip install pillow numpy
   v/bin/python tests/e2e/livetable/make_video.py OUT_DIR      # needs ffmpeg
 Writes OUT_DIR/deal.mjpeg (30 fps: Chrome plays MJPEG at 30) and OUT_DIR/timeline.json.
+
+  … make_video.py OUT_DIR --redeal
+deals round 2 straight over round 1, with no empty table between, as a camera
+filming the practice game on a laptop sees it (for tests/e2e/redeal.e2e.mjs).
 """
 import json, os, random, subprocess, sys, urllib.request
 import numpy as np
 from PIL import Image, ImageDraw
 
 OUT = sys.argv[1]
+REDEAL = '--redeal' in sys.argv[2:]
 FACES = os.path.join(OUT, 'faces')
 DS = 'https://huggingface.co/datasets/JackFurby/playing-cards/resolve/main/'
 FPS = 5                      # distinct frames per second; ffmpeg repeats each to 30
@@ -104,7 +109,8 @@ for ri, rnd in enumerate(ROUNDS):
             hold(table(cards, ri), 4, 'hold round %d' % (ri + 1)); continue
         cards[z].append(c)
         hold(table(cards, ri), 3, 'deal %s %s' % (z, c))
-    hold(empty, 5, 'clear round %d' % (ri + 1))
+    if not REDEAL or ri == len(ROUNDS) - 1:
+        hold(empty, 5, 'clear round %d' % (ri + 1))
 hold(empty, 6, 'end')
 
 tmp = os.path.join(OUT, 'frames'); os.makedirs(tmp, exist_ok=True)
