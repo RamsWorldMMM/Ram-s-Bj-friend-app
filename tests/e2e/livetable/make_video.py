@@ -13,6 +13,11 @@ Writes OUT_DIR/deal.mjpeg (30 fps: Chrome plays MJPEG at 30) and OUT_DIR/timelin
   … make_video.py OUT_DIR --redeal
 deals round 2 straight over round 1, with no empty table between, as a camera
 filming the practice game on a laptop sees it (for tests/e2e/redeal.e2e.mjs).
+
+  … make_video.py OUT_DIR --practice
+lays the table out as the practice game does: the dealer top centre, both boxes
+in the left two-thirds, box 2 a step lower, cards side by side. The old fixed
+zones put box 2's cards in box 1 here (for tests/e2e/autozones.e2e.mjs).
 """
 import json, os, random, subprocess, sys, urllib.request
 import numpy as np
@@ -20,6 +25,7 @@ from PIL import Image, ImageDraw
 
 OUT = sys.argv[1]
 REDEAL = '--redeal' in sys.argv[2:]
+PRACTICE = '--practice' in sys.argv[2:]
 FACES = os.path.join(OUT, 'faces')
 DS = 'https://huggingface.co/datasets/JackFurby/playing-cards/resolve/main/'
 FPS = 5                      # distinct frames per second; ffmpeg repeats each to 30
@@ -31,6 +37,10 @@ ROUNDS = [
     [('D', '6D'), ('B1', 'AS'), ('B2', '8S'), ('B1', '7C'), ('B2', '8D'), ('HOLD', None)],
 ]
 POS = {'D': (640, 150), 'B1': (400, 500), 'B2': (880, 500)}
+STEP = (34, 20)                  # each card of a hand overlaps the last
+if PRACTICE:
+    POS = {'D': (640, 140), 'B1': (130, 470), 'B2': (520, 540)}
+    STEP = (82, 0)               # side by side
 
 
 def faces():
@@ -74,7 +84,7 @@ def table(cards, seed):
         for i, code in enumerate(codes):
             f = Image.open(os.path.join(FACES, code + '.png')).convert('RGBA')
             f = f.resize((int(f.width * 0.42), int(f.height * 0.42)), Image.LANCZOS).rotate(rnd.uniform(-6, 6), expand=True, resample=Image.BICUBIC)
-            cx, cy = x0 + i * 34, y0 + i * 20
+            cx, cy = x0 + i * STEP[0], y0 + i * STEP[1]
             shadow = f.split()[3].point(lambda v: 90 if v else 0)
             img.paste((0, 0, 0), (int(cx - f.width / 2) + 4, int(cy - f.height / 2) + 5), shadow)
             img.paste(f, (int(cx - f.width / 2), int(cy - f.height / 2)), f)

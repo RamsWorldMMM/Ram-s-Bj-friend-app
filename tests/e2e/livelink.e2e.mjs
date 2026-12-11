@@ -67,7 +67,7 @@ ok('they pair: "Connected to the screen" / "Phone connected"', true);
 
 console.log('\nTWO DEVICES — the deal, filmed by the phone, shown on the laptop');
 await phone.click('#camStart');
-await phone.waitForFunction(() => /Reading/.test(document.getElementById('camStatus').textContent), null, { timeout: 120000 });
+await phone.waitForFunction(() => /Reading|Looking for/.test(document.getElementById('camStatus').textContent), null, { timeout: 120000 });
 const firstRead = await phone.evaluate(() => window.BJF_LIVE.vision().firstReadAt);
 // Frame numbers stamped in the video tell when each frame reached the phone.
 await phone.evaluate(() => {

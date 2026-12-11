@@ -9,7 +9,8 @@
  * WHY ZONES. Corner indices are small. Shrinking a whole 1080p frame to the
  * model's 640 pixels made them too small to read (0 of 6 cards found in our
  * test); cropping just the dealer's spot and each box, and enlarging those, read
- * all 6 for less work. So each cycle runs the model on three crops.
+ * all 6 for less work. So each cycle runs the model on three crops. To find
+ * where those are, it looks over the whole picture a tile at a time (sweepStep).
  *
  * OFFLINE. The model (38 MB, served in two parts: one asset may not exceed
  * 25 MiB) and the runtime are kept in the browser's Cache Storage after the
@@ -19,7 +20,7 @@
   'use strict';
 
   var BASE = '/table/';
-  var CACHE = 'bjf-live-v1';
+  var CACHE = 'bjf-live-v2';   // v2: the fine-tuned reader (a new name, so phones fetch it again)
   var PARTS = [BASE + 'model/cards-gen3.onnx.part1', BASE + 'model/cards-gen3.onnx.part2'];
   var WASM = BASE + 'vendor/ort-wasm-simd-threaded.asyncify.wasm';
   var CLASSES = ['10C', '10D', '10H', '10S', '2C', '2D', '2H', '2S', '3C', '3D', '3H', '3S',
@@ -81,7 +82,13 @@
   Vision.prototype.load = async function (onProgress) {
     var ort = root.ort;
     if (!ort) throw new Error('The card reader did not load.');
-    var total = 38233687 + 25499390, done = 0;
+    var total = 38068102 + 25499390, done = 0;
+    // An earlier reader saved under an older name: 60 MB the phone need not keep.
+    try {
+      if ('caches' in root) (await root.caches.keys()).forEach(function (k) {
+        if (/^bjf-live-/.test(k) && k !== CACHE) root.caches.delete(k);
+      });
+    } catch (e) { /* not ours to worry about */ }
     var tick = function (n) { done += n; if (onProgress) onProgress(Math.min(1, done / total)); };
 
     ort.env.logLevel = 'error';         // its own warnings are not Ram's business
@@ -169,6 +176,7 @@
     var feeds = {};
     feeds[this.inputName] = new root.ort.Tensor('float32', input, [1, 3, ch, cw]);
     var out = await this.session.run(feeds);
+    if (!this.firstReadAt) this.firstReadAt = Date.now();
     var t = out[Object.keys(out)[0]];
     var A = t.dims[2], d = t.data, nc = CLASSES.length, reads = [];
     for (var a = 0; a < A; a++) {
@@ -219,10 +227,42 @@
     }
     if (!read) { await new Promise(function (r) { setTimeout(r, 60); }); return out; }
     this.lastMs = performance.now() - t0;
-    if (!this.firstReadAt) this.firstReadAt = Date.now();
     this.fps = this.fps ? 0.8 * this.fps + 0.2 * (1000 / this.lastMs) : 1000 / this.lastMs;
     return out;
   };
+
+  /* Looking for the table (see layout.js): the whole picture, one tile a call,
+     so the zones keep being read in between. A tile is read when its picture
+     changed since its last read, or SWEEP_MS after it; the latest reads of
+     every tile are kept. Returns true when a tile was read. */
+  var SWEEP_MS = 6000, SCENE = 30;    // SCENE: mean grey change of a tile's thumbnail that is a new picture, not a card dealt
+  Vision.prototype.sweepStep = async function (tiles) {
+    var sw = this.sweep || (this.sweep = { reads: [], state: [], next: 0 }), now = Date.now();
+    for (var k = 0; k < tiles.length; k++) {
+      var i = (sw.next + k) % tiles.length, ts = sw.state[i] || (sw.state[i] = {});
+      var th = this.thumb(tiles[i]), diff = 0;
+      if (ts.thumb) { for (var j = 0; j < th.length; j++) diff += Math.abs(th[j] - ts.thumb[j]); diff /= th.length; }
+      if (ts.at && diff < STILL && now - ts.at < SWEEP_MS) continue;
+      // A whole new picture here (the screen switched: game, results, betting):
+      // the other tiles' reads are of the old one. Drop them and look again, so
+      // two different screens are never taken together for one table.
+      if (ts.thumb && diff >= SCENE) {
+        sw.reads = [];
+        sw.state.forEach(function (o, k) { if (k !== i) o.at = 0; });
+      }
+      sw.reads[i] = await this.readZone(tiles[i]);
+      ts.thumb = th; ts.at = now; sw.next = i + 1;
+      return true;
+    }
+    return false;
+  };
+  /* Every tile's latest reads as one picture (tiles overlap: one read a corner). */
+  Vision.prototype.sweepReads = function () {
+    var all = [];
+    (this.sweep ? this.sweep.reads : []).forEach(function (r) { if (r) all = all.concat(r); });
+    return nms(all, 0.3);
+  };
+  Vision.prototype.resetSweep = function () { this.sweep = null; };
 
   // One code per corner: overlapping boxes keep the most confident read.
   function nms(reads, iouMax) {

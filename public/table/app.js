@@ -27,7 +27,7 @@
  */
 (function () {
   'use strict';
-  var A = window.BJFAdvisor, S = window.BJFSession, L = window.BJFLink;
+  var A = window.BJFAdvisor, S = window.BJFSession, L = window.BJFLink, LT = window.BJFLayout;
   var KEY = 'bjfLiveTable.v1';
   var ZONES = ['D', 'B1', 'B2'];
   var LABEL = { D: 'Dealer', B1: 'Box 1', B2: 'Box 2' };
@@ -58,6 +58,7 @@
     if (!(s && s.v === 1 && s.shoe && s.round)) s = fresh();
     // Fields added after the first release.
     if (!s.settings.stake) s.settings.stake = s.settings.unit || 100;
+    if (s.settings.autoZones === undefined) s.settings.autoZones = true;   // the camera finds the zones itself
     if (!s.seq) s.seq = Date.now();
     if (!s.role) s.role = 'both';
     if (!s.link) s.link = {};
@@ -74,12 +75,15 @@
   }
 
   var tracker = new window.BJFTracker();
+  if (st.settings.autoZones && st.autoPair) tracker.pair = st.autoPair;
   var vision = null;
   var link = null;
   var linkState = { open: false, peer: false, pending: 0 };
   var cameraStatus = '';          // the paired phone's reader status, on the screen
   var sent = [];                  // the camera's last cards sent, shown on the phone
   var lastReads = {};
+  var searching = false;          // looking over the whole picture for the dealer and the boxes
+  var lastFind = null;            // what the last look found: it must find the same twice
   var adjusting = false;
   var sideCache = { key: null, val: null };
   var moveModel = { phase: 'none' };  // what the move bar shows; on the camera phone, sent by the screen
@@ -96,7 +100,60 @@
     if (st.role === 'screen') { if (link) link.send({ type: type, zone: zone, code: code }); return; }
     if (type === 'claim') tracker.claim(zone, code);
     else if (type === 'forget') tracker.forget(zone, code);
-    else if (type === 'reset') tracker.reset();
+    else if (type === 'reset') { tracker.reset(); startSearch(); }
+  }
+
+  // ------------------------------------------- the zones, found by the camera
+
+  /* Look over the whole picture for the dealer and the boxes (layout.js): when
+     the camera starts, and again after every round, so a phone moved between
+     rounds is followed. */
+  function startSearch() {
+    if (!st.settings.autoZones) return;
+    searching = true; lastFind = null;
+    if (vision) vision.resetSweep();
+  }
+  /* The same table found twice running: use it. If that moves the zones while
+     a round is being read, the camera reads the round again under them. */
+  function adoptLayout(found) {
+    searching = false; lastFind = null;
+    usePair(found);
+    var first = !st.autoFound, moved = !LT.same(st.rects, found.rects, 0.03);
+    st.autoFound = true;
+    if (!moved) { if (first) save(); return; }
+    st.rects = found.rects;
+    if (vision) vision.zoneState = {};
+    lastReads = {};
+    save();
+    if (tracker.roundCards > 0) recount();
+    drawOverlay();
+  }
+  /* How far apart a card's two corners are, measured on this table: the
+     tracker then knows a misread far corner from a second card. */
+  function usePair(found) {
+    if (!found.pair) return;
+    st.autoPair = found.pair; tracker.pair = found.pair;
+  }
+  /* The zones moved mid-round: what the camera read under the old ones is
+     dropped, and it reads the table again. */
+  function recount() {
+    tracker.reset(); sent = [];
+    if (st.role === 'camera') { if (link) link.sendReliable({ type: 'recount' }); renderPair(); }
+    else dropCameraCards();
+  }
+  /* (Where the game is kept.) The camera's cards of this round come off: it is
+     reading them again. Cards entered or corrected by hand stay, and the
+     camera is told of them so it does not count them twice. */
+  function dropCameraCards() {
+    ZONES.forEach(function (z) {
+      st.round[z] = st.round[z].filter(function (c) {
+        if (c.src !== 'camera') return true;
+        A.returnCard(st.shoe, c.code);
+        return false;
+      });
+    });
+    ZONES.forEach(function (z) { st.round[z].forEach(function (c) { trackerSay('claim', z, c.code); }); });
+    save(); render();
   }
 
   // ------------------------------------------------------------ the round
@@ -137,6 +194,20 @@
     trackerSay('forget', zone, c.code);
     trackerSay('claim', zone, code);
     st.round[zone][i] = { code: code, src: 'fixed', was: c.code, t: c.t, seq: c.seq };
+    save(); render();
+  }
+  /* The camera corrects a card it counted: one corner was misread first, the
+     card's other, upright corner says otherwise. The tracker knows already. */
+  function fixCamera(zone, from, to) {
+    var r = st.round[zone], i = r.length - 1;
+    while (i >= 0 && !(r[i].code === from && r[i].src === 'camera')) i--;
+    if (i < 0) { addCard(zone, to, 'camera'); return; }      // that card was removed by hand
+    if (!A.removeCard(st.shoe, to)) {
+      warn('All ' + st.shoe.decks + ' ' + pretty(to) + ' are already counted — check the cards read.');
+      return;
+    }
+    A.returnCard(st.shoe, from);
+    r[i] = { code: to, src: 'camera', was: from, t: r[i].t, seq: r[i].seq };
     save(); render();
   }
   function roundHasCards() { return ZONES.some(function (z) { return st.round[z].length; }); }
@@ -534,7 +605,7 @@
   function onLinkMessage(m) {
     if (st.role === 'screen') {
       if (m.type === 'status') { cameraStatus = String(m.text || '').slice(0, 120); renderPair(); return; }
-      if (m.type !== 'card' && m.type !== 'roundEnd') return;
+      if (m.type !== 'card' && m.type !== 'fix' && m.type !== 'roundEnd' && m.type !== 'recount') return;
       // Each card exactly once: (src, id) counts up per phone page.
       var seen = st.link.applied[m.src] || 0;
       if (m.id <= seen) { link.send({ type: 'ack', src: m.src, id: seen }); return; }
@@ -542,7 +613,9 @@
       var keys = Object.keys(st.link.applied);
       if (keys.length > 20) delete st.link.applied[keys[0]];
       if (m.type === 'card' && ZONES.indexOf(m.zone) !== -1 && A.isCode(m.code)) addCard(m.zone, m.code, 'camera');
+      else if (m.type === 'fix' && ZONES.indexOf(m.zone) !== -1 && A.isCode(m.from) && A.isCode(m.to)) fixCamera(m.zone, m.from, m.to);
       else if (m.type === 'roundEnd') closeRound(true);
+      else if (m.type === 'recount') dropCameraCards();
       save();
       link.send({ type: 'ack', src: m.src, id: m.id });
       return;
@@ -551,7 +624,7 @@
       if (m.type === 'moves') { moveModel = cleanMoves(m.m); renderMoves(); return; }
       if (m.type === 'claim') tracker.claim(m.zone, m.code);
       else if (m.type === 'forget') tracker.forget(m.zone, m.code);
-      else if (m.type === 'reset') { tracker.reset(); sent = []; renderPair(); }
+      else if (m.type === 'reset') { tracker.reset(); sent = []; renderPair(); startSearch(); }
     }
   }
 
@@ -699,6 +772,22 @@
     og.clearRect(0, 0, W, H);
     var v = $('cam');
     if (!v.videoWidth && !adjusting) return;     // nothing to frame until the camera is on
+    var sx = W / (v.videoWidth || 1), sy = H / (v.videoHeight || 1);
+    og.font = (12 * dpr) + 'px Inter,system-ui,sans-serif';
+    function drawRead(d) {
+      og.strokeStyle = '#fff'; og.lineWidth = 2 * dpr;
+      og.strokeRect((d.x - d.w / 2) * sx, (d.y - d.h / 2) * sy, d.w * sx, d.h * sy);
+      og.fillStyle = 'rgba(0,0,0,.65)';
+      var label = pretty(d.code);
+      og.fillRect((d.x - d.w / 2) * sx, (d.y - d.h / 2) * sy - 16 * dpr, og.measureText(label).width + 8 * dpr, 16 * dpr);
+      og.fillStyle = '#fff';
+      og.fillText(label, (d.x - d.w / 2) * sx + 4 * dpr, (d.y - d.h / 2) * sy - 4 * dpr);
+    }
+    // Not found the table yet: no zones to show, only the cards seen so far.
+    if (st.settings.autoZones && !st.autoFound && !adjusting) {
+      if (vision && v.videoWidth) vision.sweepReads().forEach(drawRead);
+      return;
+    }
     ZONES.forEach(function (z) {
       var r = st.rects[z];
       og.strokeStyle = ZONE_COLOUR[z]; og.lineWidth = (adjusting ? 3 : 1.5) * dpr;
@@ -709,16 +798,7 @@
       og.fillText(LABEL[z], r.x * W + 6 * dpr, r.y * H + 15 * dpr);
       if (adjusting) og.fillRect((r.x + r.w) * W - 14 * dpr, (r.y + r.h) * H - 14 * dpr, 14 * dpr, 14 * dpr);
       if (!v.videoWidth) return;
-      var sx = W / v.videoWidth, sy = H / v.videoHeight;
-      (lastReads[z] || []).forEach(function (d) {
-        og.strokeStyle = '#fff'; og.lineWidth = 2 * dpr;
-        og.strokeRect((d.x - d.w / 2) * sx, (d.y - d.h / 2) * sy, d.w * sx, d.h * sy);
-        og.fillStyle = 'rgba(0,0,0,.65)';
-        var label = pretty(d.code);
-        og.fillRect((d.x - d.w / 2) * sx, (d.y - d.h / 2) * sy - 16 * dpr, og.measureText(label).width + 8 * dpr, 16 * dpr);
-        og.fillStyle = '#fff';
-        og.fillText(label, (d.x - d.w / 2) * sx + 4 * dpr, (d.y - d.h / 2) * sy - 4 * dpr);
-      });
+      (lastReads[z] || []).forEach(drawRead);
     });
   }
 
@@ -733,7 +813,10 @@
       if (Math.abs(x - (r.x + r.w)) < hx && Math.abs(y - (r.y + r.h)) < hy) { drag = { z: z, mode: 'size', x: x, y: y, r: Object.assign({}, r) }; break; }
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { drag = { z: z, mode: 'move', x: x, y: y, r: Object.assign({}, r) }; break; }
     }
-    if (drag) overlay.setPointerCapture(ev.pointerId);
+    if (drag) {
+      overlay.setPointerCapture(ev.pointerId);
+      if (st.settings.autoZones) { st.settings.autoZones = false; searching = false; tracker.pair = null; save(); renderAutoBtn(); }
+    }
   });
   overlay.addEventListener('pointermove', function (ev) {
     if (!drag) return;
@@ -749,6 +832,19 @@
   function endDrag() { if (drag) { drag = null; save(); } }
   overlay.addEventListener('pointerup', endDrag);
   overlay.addEventListener('pointercancel', endDrag);
+  function renderAutoBtn() {
+    var b = $('autoBtn'), on = !!st.settings.autoZones;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.classList.toggle('on', on);
+    b.textContent = on ? 'Auto zones: on' : 'Auto zones: off';
+    b.title = on ? 'The camera finds the dealer and your boxes itself, every round'
+                 : 'The zones stay where you put them (Adjust zones)';
+  }
+  $('autoBtn').addEventListener('click', function () {
+    st.settings.autoZones = !st.settings.autoZones;
+    if (st.settings.autoZones) { st.autoFound = false; startSearch(); } else { searching = false; tracker.pair = null; }
+    save(); renderAutoBtn(); drawOverlay();
+  });
   $('adjustBtn').addEventListener('click', function () {
     adjusting = !adjusting;
     $('adjustBtn').classList.toggle('on', adjusting);
@@ -773,6 +869,7 @@
       $('camStop').hidden = false;
       try { wakeLock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { wakeLock = null; }
       vision.running = true;
+      startSearch();
       loop();
     } catch (err) {
       $('camIdleText').textContent = (err && err.name === 'NotAllowedError')
@@ -800,8 +897,15 @@
     if (!vision || !vision.running) return;
     if (document.hidden) { setTimeout(loop, 300); return; }
     try {
-      var reads = await vision.readTable(st.rects);
+      // Until the camera has found the table, the zones are not read: a guessed
+      // zone puts cards in the wrong box.
+      var finding = st.settings.autoZones && !st.autoFound;
+      var reads = finding ? {} : await vision.readTable(st.rects);
       Object.keys(reads).forEach(function (z) { lastReads[z] = reads[z]; });   // only the zones read
+      // A card across two zones' border is read in both: it counts in the zone
+      // holding its middle (the layout measured a card's size).
+      var cv = $('cam');
+      if (tracker.pair && cv.videoWidth) reads = LT.dropStraddlers(reads, lastReads, st.rects, cv.videoWidth, cv.videoHeight, tracker.pair);
       // Slow phones get one fewer frame to agree on, so a card still lands in ~1 s.
       tracker.minSeen = vision.lastMs > 450 ? 2 : 3;
       var events = tracker.update(reads, performance.now());
@@ -809,23 +913,42 @@
         if (st.role === 'camera') {
           // The screen keeps the game: send it, reliably.
           if (e.type === 'card') { sent.push({ zone: e.zone, code: e.code }); if (sent.length > 30) sent.shift(); }
-          if (link) link.sendReliable(e.type === 'card' ? { type: 'card', zone: e.zone, code: e.code } : { type: 'roundEnd' });
+          if (e.type === 'fix') sent.forEach(function (c) { if (c.zone === e.zone && c.code === e.from) c.code = e.to; });
+          if (link) link.sendReliable(e.type === 'card' ? { type: 'card', zone: e.zone, code: e.code }
+            : e.type === 'fix' ? { type: 'fix', zone: e.zone, from: e.from, to: e.to } : { type: 'roundEnd' });
           renderPair();
         } else if (e.type === 'card') addCard(e.zone, e.code, 'camera');
+        else if (e.type === 'fix') fixCamera(e.zone, e.from, e.to);
         else if (e.type === 'roundEnd') closeRound(true);
+        if (e.type === 'roundEnd') startSearch();      // the next deal: is the table where it was?
       });
+      if (searching) {
+        var vv = $('cam'), fw = vv.videoWidth, fh = vv.videoHeight;
+        var looked = !!fw && await vision.sweepStep(LT.tiles(fw, fh));
+        // Nothing changed anywhere: wait a little, as readTable does.
+        if (!looked && finding) await new Promise(function (r) { setTimeout(r, 60); });
+        if (looked) {
+          var found = LT.find(vision.sweepReads(), fw, fh);
+          if (found) found.seen = lastFind && LT.same(found, lastFind, 0.03) ? lastFind.seen + 1 : 1;
+          if (found && st.autoFound && LT.fits(st.rects, found)) { searching = false; lastFind = null; usePair(found); }   // still the same table
+          // Two looks agree; a single box must hold longer: the second is often just being dealt.
+          else if (found && found.seen >= (found.boxes === 2 ? 2 : 4)) adoptLayout(found);
+          else lastFind = found;
+        }
+      }
       drawOverlay();
       // A phone that is struggling reads late, and a table cleared and re-dealt
       // between two slow reads can run two rounds together. Say so, plainly.
-      var slow = vision.lastMs > 2000;
-      var text = slow
+      var slow = !finding && vision.lastMs > 2000;
+      var text = finding ? 'Looking for the dealer\'s card and your boxes — deal a round'
+        : slow
         ? 'Reading slowly (' + (vision.lastMs / 1000).toFixed(1) + ' s a look) — cards may be late: check them, and tap Next round between rounds'
         : 'Reading ' + vision.fps.toFixed(1) + '×/s · ' + Math.round(vision.lastMs) + ' ms · ' + vision.backendLabel;
       $('camStatus').textContent = text;
       $('camStatus').style.color = slow ? 'var(--warn)' : '';
       if (st.role === 'camera' && link && Date.now() - lastStatusSent > 2000) {
         lastStatusSent = Date.now();
-        link.send({ type: 'status', text: slow ? 'reading slowly' : 'camera reading ' + vision.fps.toFixed(1) + '×/s' });
+        link.send({ type: 'status', text: finding ? 'looking for the table' : slow ? 'reading slowly' : 'camera reading ' + vision.fps.toFixed(1) + '×/s' });
       }
     } catch (err) {
       $('camStatus').textContent = 'Reader error: ' + ((err && err.message) || err);
@@ -839,9 +962,11 @@
                       vision: function () { return vision; }, closeRound: closeRound,
                       link: function () { return { state: linkState, outbox: link ? link.outbox.length : 0 }; },
                       summary: sessionSummary, report: report,
-                      moves: function () { return moveModel; } };
+                      moves: function () { return moveModel; },
+                      layout: function () { return { auto: st.settings.autoZones, found: !!st.autoFound, searching: searching, rects: st.rects }; } };
 
   window.addEventListener('resize', drawOverlay);
   renderVoiceBtn();
+  renderAutoBtn();
   setRole(st.role);
 })();

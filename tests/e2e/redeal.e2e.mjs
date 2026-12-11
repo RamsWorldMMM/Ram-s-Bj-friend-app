@@ -54,7 +54,7 @@ await page.evaluate(() => {
 });
 await page.click('#voiceBtn');
 await page.click('#camStart');
-await page.waitForFunction(() => /Reading/.test(document.getElementById('camStatus').textContent), null, { timeout: 120000 });
+await page.waitForFunction(() => /Reading|Looking for/.test(document.getElementById('camStatus').textContent), null, { timeout: 120000 });
 // The frame number stamped in each video frame says how far the video has got.
 await page.evaluate(() => {
   const v = document.getElementById('cam'), c = document.createElement('canvas');

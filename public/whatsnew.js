@@ -30,6 +30,15 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.17',
+      date: '11 December 2026',
+      items: [
+        { kind: 'fix', text: 'Live table: filming the practice game, the camera now reads the cards and tells you the move every round. Before, it read few of the drawn cards, mixed up the two boxes and mostly said nothing.' },
+        { kind: 'add', text: 'Live table: the camera finds the dealer\'s card and your boxes by itself, on a real table or on the practice screen. No more dragging the zones into place (the "Auto zones" button turns it off).' },
+        { kind: 'change', text: 'Live table: a better card reader, taught on the practice game\'s cards. The first time, the page downloads it again (about 60 MB).' },
+      ],
+    },
+    {
       version: '1.4.16',
       date: '11 December 2026',
       items: [

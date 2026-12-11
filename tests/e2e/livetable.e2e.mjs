@@ -62,7 +62,7 @@ ok('…and every side bet says Skip', (before.advice.match(/Skip/g) || []).lengt
 console.log('\nLIVE TABLE — camera on, model loaded');
 const t0 = Date.now();
 await page.click('#camStart');
-await page.waitForFunction(() => /Reading/.test(document.getElementById('camStatus').textContent), null, { timeout: 120000 });
+await page.waitForFunction(() => /Reading|Looking for/.test(document.getElementById('camStatus').textContent), null, { timeout: 120000 });
 const camOn = await page.evaluate(() => window.BJF_LIVE.vision().startedAt);
 const firstRead = await page.evaluate(() => window.BJF_LIVE.vision().firstReadAt);
 /* Each video frame carries its number as a 9-bit code (make_video.py). Record
