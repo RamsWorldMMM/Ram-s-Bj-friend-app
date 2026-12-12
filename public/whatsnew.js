@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.18',
+      date: '12 December 2026',
+      items: [
+        { kind: 'change', text: 'Live table: a better card reader. It reads more of the practice game\'s cards and more real cards, and names fewer cards wrongly. The first time, the page downloads it again (about 60 MB).' },
+      ],
+    },
+    {
       version: '1.4.17',
       date: '11 December 2026',
       items: [

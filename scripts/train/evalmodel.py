@@ -24,7 +24,8 @@ KIND = lambda c: 'ace' if c[0] == 'A' else 'ten/picture' if VAL(c) == '10' else 
 out = {}
 
 # 1. practice snapshots, per card
-labels = json.load(open(os.path.join(SC, 'sim/snaps/labels.json')))
+SNAPS = os.path.join(SC, 'sim/snaps/labels.json')   # optional: filmed practice snapshots
+labels = json.load(open(SNAPS)) if os.path.exists(SNAPS) else []
 Z = [(0.36, 0.04, 0.28, 0.38), (0.01, 0.36, 0.325, 0.62), (0.338, 0.36, 0.325, 0.62)]
 tally = collections.Counter(); kinds = collections.defaultdict(collections.Counter); stray = 0
 for lab in labels:
@@ -41,7 +42,7 @@ for lab in labels:
     stray += len([i for i in range(len(reads)) if i not in used])
 n = sum(tally.values())
 right = lambda t: 100 * (t['exact'] + t['value']) / max(1, sum(t.values()))
-out['practice_cards'] = {'n': n, 'right_value_%': round(right(tally), 1), 'exact': tally['exact'], 'wrong': tally['wrong'],
+if n: out['practice_cards'] = {'n': n, 'right_value_%': round(right(tally), 1), 'exact': tally['exact'], 'wrong': tally['wrong'],
                          'missed': tally['missed'], 'stray_reads': stray,
                          **{k: round(right(t), 1) for k, t in kinds.items()}}
 

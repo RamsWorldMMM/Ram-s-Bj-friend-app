@@ -20,7 +20,7 @@
   'use strict';
 
   var BASE = '/table/';
-  var CACHE = 'bjf-live-v2';   // v2: the fine-tuned reader (a new name, so phones fetch it again)
+  var CACHE = 'bjf-live-v3';   // v3: the 1.4.18 reader (a new name, so phones fetch it again)
   var PARTS = [BASE + 'model/cards-gen3.onnx.part1', BASE + 'model/cards-gen3.onnx.part2'];
   var WASM = BASE + 'vendor/ort-wasm-simd-threaded.asyncify.wasm';
   var CLASSES = ['10C', '10D', '10H', '10S', '2C', '2D', '2H', '2S', '3C', '3D', '3H', '3S',
@@ -82,7 +82,7 @@
   Vision.prototype.load = async function (onProgress) {
     var ort = root.ort;
     if (!ort) throw new Error('The card reader did not load.');
-    var total = 38068102 + 25499390, done = 0;
+    var total = 38207358 + 25499390, done = 0;
     // An earlier reader saved under an older name: 60 MB the phone need not keep.
     try {
       if ('caches' in root) (await root.caches.keys()).forEach(function (k) {

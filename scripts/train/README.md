@@ -16,10 +16,12 @@ outside the repo (it fills with pictures), with a Python venv holding
    `node gen_practice.mjs REPO WORK/prac 300 300 1` (and a second seed for `prac_val`).
 3. **Real card photos:** the train split of
    https://huggingface.co/datasets/JackFurby/playing-cards (MIT), one upright
-   face per card, in `WORK/faces_tr/`.
+   face per card, in `WORK/faces_tr/`; the same from its val split in
+   `WORK/faces_val/`, for the held-out set only.
 4. **Training set**, made to look filmed by a phone:
    `python build_ds.py REPO WORK/prac/labels.jsonl WORK/faces_tr WORK/ds --split train`
-   (and `--split val` from `prac_val`).
+   (and `--split val` from `prac_val` with `faces_val`).
+   Keep WORK out of /tmp: a reboot wipes it.
 5. **Train** (in WORK): `python train.py ds 3.0` (hours). Fine-tunes from the
    base: SGD, lr 0.002, backbone frozen, no flips (a flipped 6 is a 9).
 6. **Export, score, split** (in WORK):

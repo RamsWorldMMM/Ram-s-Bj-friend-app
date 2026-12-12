@@ -6,7 +6,7 @@ of Ultralytics YOLO11s; its authors note the weights inherit AGPL.
 This file is that model trained further (its best.pt weights, same 52 classes in
 the same order) so that it also reads the practice game's drawn cards filmed off
 a laptop screen. Served model sha256
-19917621fe79d0cdbd15d4f02079636fc1d10a4d092e9160d04d663db1b2af49, split into
+d7fbdf317027aa664bbef5bb9e1e9cebe3429b98ad6967ab5932e2b9bc7db0e4, split into
 cards-gen3.onnx.part1 + cards-gen3.onnx.part2 only because one served file may
 not exceed 25 MiB. Concatenated, the two parts are that file byte for byte.
 
@@ -14,7 +14,7 @@ Training data:
   - screenshots of this app's practice game, with the corner boxes taken from
     the page itself (scripts/train/gen_practice.mjs);
   - card photos from https://huggingface.co/datasets/JackFurby/playing-cards
-    (MIT), its train split, laid out on tables;
+    (MIT), its train split, laid out on tables (its val split only to score);
   both made to look filmed by a phone (tilt, blur, noise, light, screen moire).
 How it was built, trained and exported: scripts/train/ (README.md there).
 
