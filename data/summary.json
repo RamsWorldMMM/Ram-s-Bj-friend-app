@@ -1,7 +1,7 @@
 {
  "what_this_is": "Every blackjack session recorded by Ram's BJ Friend, summarised one row per session. Money is pounds. accuracy_pct is correct decisions as a percentage of decisions graded against basic strategy.",
- "generated_at": "2026-12-16T06:33:14.928Z",
- "app_version": "1.4.17",
+ "generated_at": "2026-12-16T18:04:00.905Z",
+ "app_version": "1.4.21",
  "rules": "6D / S17 / ENHC-full-loss / DOA / DAS",
  "read_this_first": [
   "A top-up of the bankroll is capital, not winnings: session_pl already excludes deposits, so it stays a true profit-and-loss figure.",
@@ -10,23 +10,100 @@
  ],
  "lifetime": {
   "sessions": 86,
-  "rounds": 28467,
-  "decisions": 86513,
-  "correct": 86338,
+  "rounds": 28493,
+  "decisions": 86592,
+  "correct": 86417,
   "mistakes": 175,
   "accuracy_pct": 99.8,
-  "main_pl": 573300,
-  "pairs_pl": 900865,
-  "trilux_pl": 1251550,
-  "super_pl": 4775875,
-  "side_pl": 6928290,
-  "total_pl": 7501590,
-  "total_main_staked": 81260900,
-  "total_side_staked": 19593985,
+  "main_pl": 592550,
+  "pairs_pl": 901365,
+  "trilux_pl": 1251350,
+  "super_pl": 4765375,
+  "side_pl": 6918090,
+  "total_pl": 7510640,
+  "total_main_staked": 81408900,
+  "total_side_staked": 19624885,
   "main_roi_pct": 0.7,
-  "side_roi_pct": 35.4,
+  "side_roi_pct": 35.3,
   "worst_drawdown": 252350
  },
+ "checked_by_app_lifetime": {
+  "rounds": 27731,
+  "first_round": 1,
+  "last_round": 225,
+  "books": {
+   "verdict": "PASS",
+   "rounds_checked": 27731,
+   "rounds_not_adding_up": 0,
+   "first_round_not_adding_up": null
+  },
+  "exposure": {
+   "largest_first_main_bet": {
+    "amount": 5000,
+    "round": 8
+   },
+   "largest_single_hand": {
+    "amount": 10000,
+    "round": 11
+   },
+   "largest_round_total": {
+    "amount": 36000,
+    "round": 2350
+   }
+  },
+  "side_bets": {
+   "pairs": {
+    "label": "Pairs",
+    "bets": 60207,
+    "staked": 6647400,
+    "returned": 7551690,
+    "net": 904290,
+    "return_pct": 113.6,
+    "roi_pct": 13.6,
+    "hits": 4467
+   },
+   "trilux": {
+    "label": "Trilux",
+    "bets": 60208,
+    "staked": 6635190,
+    "returned": 7886655,
+    "net": 1251465,
+    "return_pct": 118.9,
+    "roi_pct": 18.9,
+    "hits": 5801
+   },
+   "super": {
+    "label": "Trilux Super",
+    "bets": 60197,
+    "staked": 6189080,
+    "returned": 10958315,
+    "net": 4769235,
+    "return_pct": 177.1,
+    "roi_pct": 77.1,
+    "hits": 443
+   }
+  },
+  "skill_and_luck": {
+   "rounds_covered": 0,
+   "rounds_not_covered": 27731,
+   "decisions": 0,
+   "mistakes": 0,
+   "mistakes_priced": 0,
+   "mistakes_cost": 0,
+   "main": {
+    "expected_with_perfect_play": 0,
+    "cost_of_mistakes": 0,
+    "luck": 0,
+    "actual": 0
+   },
+   "side_bets": {
+    "expected": 0,
+    "luck": 0,
+    "actual": 0
+   }
+  }
+ },
+ "checked_by_app_note": "checked_by_app: books (every round's money adds up), exposure as three separate maxima (largest first main bet, largest single hand once doubled or split, most out in one round across every box and side bet), side bets per product (staked, returned, net, return %, hits), and skill_and_luck (actual = expected with perfect play - cost of mistakes + luck; expected values for these rules, covering rounds_covered rounds, i.e. those played from 16 Dec 2026).",
  "sessions": [
   {
    "session_id": "a09405f5-e741-45b6-a3fe-07415b9dce50",
@@ -2071,25 +2148,25 @@
   {
    "session_id": "2a4cfbf7-c619-44d6-a0ed-328daa402e1b",
    "started_at": "2026-12-15 03:27:29",
-   "updated_at": "2026-12-16 06:33:12",
+   "updated_at": "2026-12-16 18:03:35",
    "app_version": "Ram's BJ Friend v1.4.17",
    "rules_profile": "6D / S17 / ENHC-full-loss / DOA / DAS",
-   "rounds": 197,
-   "decisions": 606,
-   "correct": 605,
+   "rounds": 223,
+   "decisions": 685,
+   "correct": 684,
    "mistakes": 1,
-   "accuracy_pct": 99.8,
+   "accuracy_pct": 99.9,
    "start_bankroll": 45000,
-   "end_bankroll": 193450,
-   "session_pl": 148450,
-   "main_pl": 59550,
-   "pairs_pl": -4650,
-   "trilux_pl": 23700,
-   "super_pl": 69850,
-   "side_pl": 88900,
+   "end_bankroll": 202500,
+   "session_pl": 157500,
+   "main_pl": 78800,
+   "pairs_pl": -4150,
+   "trilux_pl": 23500,
+   "super_pl": 59350,
+   "side_pl": 78700,
    "max_drawdown": 87150,
-   "total_main_staked": 1112700,
-   "total_side_staked": 226650,
+   "total_main_staked": 1260700,
+   "total_side_staked": 257550,
    "has_round_detail": true
   }
  ]
