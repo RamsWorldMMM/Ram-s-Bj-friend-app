@@ -1,11 +1,12 @@
 {
  "what_this_is": "The per-session report, one entry per session — the detail that only means anything inside a single session.",
- "generated_at": "2026-12-16T06:33:14.928Z",
+ "generated_at": "2026-12-16T18:04:00.905Z",
  "read_this_first": [
   "decision_mix is what he was dealt and what he chose, not what was correct.",
   "mistakes_detail lists each mistake separately, unlike mistakes.json which groups them into repeating patterns.",
   "bankroll.range is the high-water mark minus the low-water mark, which is NOT the same as max_drawdown.",
-  "Every mistake is listed in full; none were truncated."
+  "Every mistake is listed in full; none were truncated.",
+  "books_balance and checked_by_app are worked out by the app and are authoritative. checked_by_app: books (every round's money adds up), exposure as three separate maxima (largest first main bet, largest single hand once doubled or split, most out in one round across every box and side bet), side bets per product (staked, returned, net, return %, hits), and skill_and_luck (actual = expected with perfect play - cost of mistakes + luck; expected values for these rules, covering rounds_covered rounds, i.e. those played from 16 Dec 2026)."
  ],
  "sessions": [
   {
@@ -46,6 +47,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 850,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 9925,
+    "side_pl": -510,
+    "main_plus_side": 9415,
+    "session_pl": 9415,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 19415,
@@ -56,7 +66,83 @@
    },
    "side_bet_share_of_stakes_pct": 15.6,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 103,
+    "first_round": 1,
+    "last_round": 103,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 103,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 850,
+      "round": 64
+     },
+     "largest_single_hand": {
+      "amount": 1400,
+      "round": 8
+     },
+     "largest_round_total": {
+      "amount": 2250,
+      "round": 8
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 206,
+      "staked": 5745,
+      "returned": 2920,
+      "net": -2825,
+      "return_pct": 50.8,
+      "roi_pct": -49.2,
+      "hits": 11
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 206,
+      "staked": 5820,
+      "returned": 5235,
+      "net": -585,
+      "return_pct": 89.9,
+      "roi_pct": -10.1,
+      "hits": 14
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 206,
+      "staked": 5745,
+      "returned": 8645,
+      "net": 2900,
+      "return_pct": 150.5,
+      "roi_pct": 50.5,
+      "hits": 3
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 103,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "3640fe30-c4c3-4900-8c08-74f951b7e52c",
@@ -103,6 +189,15 @@
     "longest_losing_rounds": 12
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -1125,
+    "side_pl": -11480,
+    "main_plus_side": -12605,
+    "session_pl": -12605,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 16000,
     "end": 3395,
@@ -141,7 +236,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 397,
+    "first_round": 1,
+    "last_round": 397,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 397,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 176
+     },
+     "largest_single_hand": {
+      "amount": 1500,
+      "round": 27
+     },
+     "largest_round_total": {
+      "amount": 3680,
+      "round": 76
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 797,
+      "staked": 20065,
+      "returned": 22100,
+      "net": 2035,
+      "return_pct": 110.1,
+      "roi_pct": 10.1,
+      "hits": 66
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 797,
+      "staked": 21255,
+      "returned": 17365,
+      "net": -3890,
+      "return_pct": 81.7,
+      "roi_pct": -18.3,
+      "hits": 74
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 797,
+      "staked": 20075,
+      "returned": 10450,
+      "net": -9625,
+      "return_pct": 52.1,
+      "roi_pct": -47.9,
+      "hits": 4
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 397,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "40df5f3a-82af-43dd-916b-f4ba7555d52c",
@@ -181,6 +352,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -8300,
+    "side_pl": -1545,
+    "main_plus_side": -9845,
+    "session_pl": -9845,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 155,
@@ -191,7 +371,83 @@
    },
    "side_bet_share_of_stakes_pct": 16.4,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 36,
+    "first_round": 1,
+    "last_round": 36,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 36,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 500,
+      "round": 10
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 29
+     },
+     "largest_round_total": {
+      "amount": 2150,
+      "round": 35
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 72,
+      "staked": 1860,
+      "returned": 2460,
+      "net": 600,
+      "return_pct": 132.3,
+      "roi_pct": 32.3,
+      "hits": 5
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 72,
+      "staked": 1860,
+      "returned": 1575,
+      "net": -285,
+      "return_pct": 84.7,
+      "roi_pct": -15.3,
+      "hits": 9
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 72,
+      "staked": 1860,
+      "returned": 0,
+      "net": -1860,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 36,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "c81b77a4-65d6-423f-a214-6390f25e216f",
@@ -238,6 +494,15 @@
     "longest_losing_rounds": 13
    },
    "largest_main_wager": 1100,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -4350,
+    "side_pl": 5565,
+    "main_plus_side": 1215,
+    "session_pl": 1215,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 11215,
@@ -276,7 +541,83 @@
      "chose": "Double",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 237,
+    "first_round": 1,
+    "last_round": 237,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 237,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1100,
+      "round": 184
+     },
+     "largest_single_hand": {
+      "amount": 1500,
+      "round": 20
+     },
+     "largest_round_total": {
+      "amount": 2980,
+      "round": 122
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 479,
+      "staked": 10560,
+      "returned": 11495,
+      "net": 935,
+      "return_pct": 108.9,
+      "roi_pct": 8.9,
+      "hits": 35
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 479,
+      "staked": 10670,
+      "returned": 12540,
+      "net": 1870,
+      "return_pct": 117.5,
+      "roi_pct": 17.5,
+      "hits": 51
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 479,
+      "staked": 9935,
+      "returned": 12695,
+      "net": 2760,
+      "return_pct": 127.8,
+      "roi_pct": 27.8,
+      "hits": 4
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 237,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "3d5f22f5-e500-4bdb-a0a8-80ee490143b3",
@@ -323,6 +664,15 @@
     "longest_losing_rounds": 9
    },
    "largest_main_wager": 800,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 13675,
+    "side_pl": -3190,
+    "main_plus_side": 10485,
+    "session_pl": 10485,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 20485,
@@ -343,7 +693,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 206,
+    "first_round": 1,
+    "last_round": 206,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 206,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 800,
+      "round": 34
+     },
+     "largest_single_hand": {
+      "amount": 1600,
+      "round": 102
+     },
+     "largest_round_total": {
+      "amount": 2580,
+      "round": 102
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 422,
+      "staked": 10135,
+      "returned": 11990,
+      "net": 1855,
+      "return_pct": 118.3,
+      "roi_pct": 18.3,
+      "hits": 31
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 422,
+      "staked": 9960,
+      "returned": 8195,
+      "net": -1765,
+      "return_pct": 82.3,
+      "roi_pct": -17.7,
+      "hits": 40
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 422,
+      "staked": 9170,
+      "returned": 5890,
+      "net": -3280,
+      "return_pct": 64.2,
+      "roi_pct": -35.8,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 206,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "6d274ba1-1e20-4edd-b478-4379ba54902a",
@@ -390,6 +816,15 @@
     "longest_losing_rounds": 8
    },
    "largest_main_wager": 750,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 3275,
+    "side_pl": -12740,
+    "main_plus_side": -9465,
+    "session_pl": -9465,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 12000,
     "end": 2535,
@@ -428,7 +863,83 @@
      "chose": "Hit",
      "correct_play": "Split"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 204,
+    "first_round": 1,
+    "last_round": 204,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 204,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 750,
+      "round": 146
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 45
+     },
+     "largest_round_total": {
+      "amount": 2650,
+      "round": 155
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 418,
+      "staked": 10390,
+      "returned": 6195,
+      "net": -4195,
+      "return_pct": 59.6,
+      "roi_pct": -40.4,
+      "hits": 24
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 418,
+      "staked": 9350,
+      "returned": 6035,
+      "net": -3315,
+      "return_pct": 64.5,
+      "roi_pct": -35.5,
+      "hits": 33
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 418,
+      "staked": 9310,
+      "returned": 4080,
+      "net": -5230,
+      "return_pct": 43.8,
+      "roi_pct": -56.2,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 204,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "79659cf8-19e3-49da-939f-ab908e84c624",
@@ -475,6 +986,15 @@
     "longest_losing_rounds": 8
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -7725,
+    "side_pl": -2210,
+    "main_plus_side": -9935,
+    "session_pl": -9935,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 65,
@@ -522,7 +1042,83 @@
      "chose": "Double",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 320,
+    "first_round": 1,
+    "last_round": 320,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 320,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 177
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 177
+     },
+     "largest_round_total": {
+      "amount": 3300,
+      "round": 126
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 643,
+      "staked": 16585,
+      "returned": 20180,
+      "net": 3595,
+      "return_pct": 121.7,
+      "roi_pct": 21.7,
+      "hits": 63
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 643,
+      "staked": 13395,
+      "returned": 13250,
+      "net": -145,
+      "return_pct": 98.9,
+      "roi_pct": -1.1,
+      "hits": 71
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 643,
+      "staked": 13395,
+      "returned": 7735,
+      "net": -5660,
+      "return_pct": 57.7,
+      "roi_pct": -42.3,
+      "hits": 4
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 320,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "7a58a117-a3c6-42c4-a305-344fbf19f4d2",
@@ -562,6 +1158,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 650,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -9250,
+    "side_pl": -280,
+    "main_plus_side": -9530,
+    "session_pl": -9530,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 470,
@@ -572,7 +1177,83 @@
    },
    "side_bet_share_of_stakes_pct": 15.2,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 29,
+    "first_round": 1,
+    "last_round": 29,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 29,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 650,
+      "round": 10
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 8
+     },
+     "largest_round_total": {
+      "amount": 2635,
+      "round": 25
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 58,
+      "staked": 1535,
+      "returned": 2910,
+      "net": 1375,
+      "return_pct": 189.6,
+      "roi_pct": 89.6,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 58,
+      "staked": 1330,
+      "returned": 1005,
+      "net": -325,
+      "return_pct": 75.6,
+      "roi_pct": -24.4,
+      "hits": 6
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 58,
+      "staked": 1330,
+      "returned": 0,
+      "net": -1330,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 29,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "c18e707d-3fc7-4e03-b8a3-87279c257bb6",
@@ -612,6 +1293,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 850,
+    "side_pl": -2425,
+    "main_plus_side": -1575,
+    "session_pl": -1575,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 8425,
@@ -622,7 +1312,83 @@
    },
    "side_bet_share_of_stakes_pct": 14.6,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 26,
+    "first_round": 1,
+    "last_round": 26,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 26,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 500,
+      "round": 5
+     },
+     "largest_single_hand": {
+      "amount": 700,
+      "round": 25
+     },
+     "largest_round_total": {
+      "amount": 1160,
+      "round": 25
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 52,
+      "staked": 1310,
+      "returned": 0,
+      "net": -1310,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 52,
+      "staked": 790,
+      "returned": 465,
+      "net": -325,
+      "return_pct": 58.9,
+      "roi_pct": -41.1,
+      "hits": 4
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 52,
+      "staked": 790,
+      "returned": 0,
+      "net": -790,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 26,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "3161055e-0eee-427b-9db4-a6026cb6c5fe",
@@ -662,6 +1428,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 750,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 7175,
+    "side_pl": -3535,
+    "main_plus_side": 3640,
+    "session_pl": 3640,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 13640,
@@ -682,7 +1457,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 43,
+    "first_round": 1,
+    "last_round": 43,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 43,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 750,
+      "round": 20
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 17
+     },
+     "largest_round_total": {
+      "amount": 1640,
+      "round": 17
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 86,
+      "staked": 2220,
+      "returned": 600,
+      "net": -1620,
+      "return_pct": 27,
+      "roi_pct": -73,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 86,
+      "staked": 1780,
+      "returned": 1325,
+      "net": -455,
+      "return_pct": 74.4,
+      "roi_pct": -25.6,
+      "hits": 9
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 86,
+      "staked": 1460,
+      "returned": 0,
+      "net": -1460,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 43,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "07274d37-db85-481c-99b0-26a02535e030",
@@ -722,6 +1573,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -4250,
+    "side_pl": -395,
+    "main_plus_side": -4645,
+    "session_pl": -4645,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 5355,
@@ -732,7 +1592,83 @@
    },
    "side_bet_share_of_stakes_pct": 11.4,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 26,
+    "first_round": 1,
+    "last_round": 26,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 26,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 500,
+      "round": 11
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 19
+     },
+     "largest_round_total": {
+      "amount": 1580,
+      "round": 19
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 52,
+      "staked": 580,
+      "returned": 620,
+      "net": 40,
+      "return_pct": 106.9,
+      "roi_pct": 6.9,
+      "hits": 2
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 52,
+      "staked": 1100,
+      "returned": 1245,
+      "net": 145,
+      "return_pct": 113.2,
+      "roi_pct": 13.2,
+      "hits": 8
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 52,
+      "staked": 580,
+      "returned": 0,
+      "net": -580,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 26,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "de048ebd-b48d-432b-a74f-b1d088a7e5ab",
@@ -772,6 +1708,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 750,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 1300,
+    "side_pl": 1550,
+    "main_plus_side": 2850,
+    "session_pl": 2850,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 12850,
@@ -782,7 +1727,83 @@
    },
    "side_bet_share_of_stakes_pct": 15.2,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 27,
+    "first_round": 1,
+    "last_round": 27,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 27,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 750,
+      "round": 8
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 17
+     },
+     "largest_round_total": {
+      "amount": 2140,
+      "round": 17
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 54,
+      "staked": 1020,
+      "returned": 1025,
+      "net": 5,
+      "return_pct": 100.5,
+      "roi_pct": 0.5,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 54,
+      "staked": 1530,
+      "returned": 1380,
+      "net": -150,
+      "return_pct": 90.2,
+      "roi_pct": -9.8,
+      "hits": 3
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 54,
+      "staked": 1020,
+      "returned": 2715,
+      "net": 1695,
+      "return_pct": 266.2,
+      "roi_pct": 166.2,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 27,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "7a917240-1c00-4f08-9e23-5fbf8195c1f6",
@@ -822,6 +1843,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 800,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -8525,
+    "side_pl": -1960,
+    "main_plus_side": -10485,
+    "session_pl": -10485,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 12500,
     "end": 2015,
@@ -832,7 +1862,83 @@
    },
    "side_bet_share_of_stakes_pct": 16.6,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 79,
+    "first_round": 1,
+    "last_round": 79,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 79,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 800,
+      "round": 76
+     },
+     "largest_single_hand": {
+      "amount": 1500,
+      "round": 40
+     },
+     "largest_round_total": {
+      "amount": 3935,
+      "round": 40
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 158,
+      "staked": 4450,
+      "returned": 2600,
+      "net": -1850,
+      "return_pct": 58.4,
+      "roi_pct": -41.6,
+      "hits": 10
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 158,
+      "staked": 5225,
+      "returned": 5030,
+      "net": -195,
+      "return_pct": 96.3,
+      "roi_pct": -3.7,
+      "hits": 17
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 158,
+      "staked": 4440,
+      "returned": 4525,
+      "net": 85,
+      "return_pct": 101.9,
+      "roi_pct": 1.9,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 79,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "63cfd623-eaa6-4042-bf10-e7a0633d8774",
@@ -879,6 +1985,15 @@
     "longest_losing_rounds": 7
    },
    "largest_main_wager": 800,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -4350,
+    "side_pl": 3080,
+    "main_plus_side": -1270,
+    "session_pl": -1270,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 8730,
@@ -917,7 +2032,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 301,
+    "first_round": 1,
+    "last_round": 301,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 301,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 800,
+      "round": 22
+     },
+     "largest_single_hand": {
+      "amount": 1600,
+      "round": 149
+     },
+     "largest_round_total": {
+      "amount": 3100,
+      "round": 149
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 609,
+      "staked": 16355,
+      "returned": 15780,
+      "net": -575,
+      "return_pct": 96.5,
+      "roi_pct": -3.5,
+      "hits": 50
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 609,
+      "staked": 16405,
+      "returned": 14655,
+      "net": -1750,
+      "return_pct": 89.3,
+      "roi_pct": -10.7,
+      "hits": 51
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 609,
+      "staked": 14555,
+      "returned": 19960,
+      "net": 5405,
+      "return_pct": 137.1,
+      "roi_pct": 37.1,
+      "hits": 6
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 301,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d44d06f2-84b0-4f8f-9c1b-f382514b25f5",
@@ -964,6 +2155,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 750,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -5550,
+    "side_pl": -1650,
+    "main_plus_side": -7200,
+    "session_pl": -7200,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 2800,
@@ -974,7 +2174,83 @@
    },
    "side_bet_share_of_stakes_pct": 17.8,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 24,
+    "first_round": 1,
+    "last_round": 24,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 24,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 750,
+      "round": 10
+     },
+     "largest_single_hand": {
+      "amount": 750,
+      "round": 10
+     },
+     "largest_round_total": {
+      "amount": 3770,
+      "round": 23
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 52,
+      "staked": 1530,
+      "returned": 1440,
+      "net": -90,
+      "return_pct": 94.1,
+      "roi_pct": -5.9,
+      "hits": 3
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 52,
+      "staked": 1530,
+      "returned": 1500,
+      "net": -30,
+      "return_pct": 98,
+      "roi_pct": -2,
+      "hits": 6
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 52,
+      "staked": 1530,
+      "returned": 0,
+      "net": -1530,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 24,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "2a39ef5d-555e-44c8-80fc-55bbe6661761",
@@ -1021,6 +2297,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 2450,
+    "side_pl": 8790,
+    "main_plus_side": 11240,
+    "session_pl": 11240,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 21240,
@@ -1050,7 +2335,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 204,
+    "first_round": 1,
+    "last_round": 204,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 204,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 19
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 19
+     },
+     "largest_round_total": {
+      "amount": 3270,
+      "round": 115
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 416,
+      "staked": 13045,
+      "returned": 13230,
+      "net": 185,
+      "return_pct": 101.4,
+      "roi_pct": 1.4,
+      "hits": 32
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 416,
+      "staked": 13625,
+      "returned": 16685,
+      "net": 3060,
+      "return_pct": 122.5,
+      "roi_pct": 22.5,
+      "hits": 50
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 416,
+      "staked": 13015,
+      "returned": 18560,
+      "net": 5545,
+      "return_pct": 142.6,
+      "roi_pct": 42.6,
+      "hits": 4
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 204,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "ceb962e6-1a85-4898-8c5f-5a7b5929ad4b",
@@ -1090,6 +2451,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 750,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -7900,
+    "side_pl": -1505,
+    "main_plus_side": -9405,
+    "session_pl": -9405,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 595,
@@ -1100,7 +2470,83 @@
    },
    "side_bet_share_of_stakes_pct": 20.1,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 26,
+    "first_round": 1,
+    "last_round": 26,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 26,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 750,
+      "round": 26
+     },
+     "largest_single_hand": {
+      "amount": 750,
+      "round": 26
+     },
+     "largest_round_total": {
+      "amount": 2740,
+      "round": 9
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 52,
+      "staked": 1750,
+      "returned": 1990,
+      "net": 240,
+      "return_pct": 113.7,
+      "roi_pct": 13.7,
+      "hits": 5
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 52,
+      "staked": 1490,
+      "returned": 1195,
+      "net": -295,
+      "return_pct": 80.2,
+      "roi_pct": -19.8,
+      "hits": 4
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 52,
+      "staked": 1450,
+      "returned": 0,
+      "net": -1450,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 26,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "4a259407-49ae-467d-96aa-0b1d2a974882",
@@ -1147,6 +2593,15 @@
     "longest_losing_rounds": 14
    },
    "largest_main_wager": 1200,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 19275,
+    "side_pl": 1650,
+    "main_plus_side": 20925,
+    "session_pl": 20925,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 30925,
@@ -1320,7 +2775,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 2000,
+    "first_round": 764,
+    "last_round": 2763,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 2000,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1200,
+      "round": 1708
+     },
+     "largest_single_hand": {
+      "amount": 2100,
+      "round": 2356
+     },
+     "largest_round_total": {
+      "amount": 5180,
+      "round": 1203
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 4024,
+      "staked": 145570,
+      "returned": 143500,
+      "net": -2070,
+      "return_pct": 98.6,
+      "roi_pct": -1.4,
+      "hits": 330
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 4024,
+      "staked": 144580,
+      "returned": 133655,
+      "net": -10925,
+      "return_pct": 92.4,
+      "roi_pct": -7.6,
+      "hits": 359
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 4024,
+      "staked": 144545,
+      "returned": 160590,
+      "net": 16045,
+      "return_pct": 111.1,
+      "roi_pct": 11.1,
+      "hits": 36
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 2000,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "bf2ece49-8dca-40bb-b607-195a12dad8e0",
@@ -1360,6 +2891,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -7050,
+    "side_pl": -3840,
+    "main_plus_side": -10890,
+    "session_pl": -10890,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 12000,
     "end": 1110,
@@ -1380,7 +2920,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 28,
+    "first_round": 1,
+    "last_round": 28,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 28,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 500,
+      "round": 4
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 5
+     },
+     "largest_round_total": {
+      "amount": 1680,
+      "round": 5
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 56,
+      "staked": 1680,
+      "returned": 690,
+      "net": -990,
+      "return_pct": 41.1,
+      "roi_pct": -58.9,
+      "hits": 3
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 56,
+      "staked": 1680,
+      "returned": 510,
+      "net": -1170,
+      "return_pct": 30.4,
+      "roi_pct": -69.6,
+      "hits": 2
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 56,
+      "staked": 1680,
+      "returned": 0,
+      "net": -1680,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 28,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "68bb7f21-a264-44a8-85bd-94ae77532b9c",
@@ -1420,6 +3036,15 @@
     "longest_losing_rounds": 8
    },
    "largest_main_wager": 1050,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 20400,
+    "side_pl": -6750,
+    "main_plus_side": 13650,
+    "session_pl": 13650,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 23650,
@@ -1449,7 +3074,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 127,
+    "first_round": 1,
+    "last_round": 127,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 127,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1050,
+      "round": 106
+     },
+     "largest_single_hand": {
+      "amount": 1800,
+      "round": 26
+     },
+     "largest_round_total": {
+      "amount": 3840,
+      "round": 27
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 254,
+      "staked": 9120,
+      "returned": 8895,
+      "net": -225,
+      "return_pct": 97.5,
+      "roi_pct": -2.5,
+      "hits": 20
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 254,
+      "staked": 9120,
+      "returned": 6285,
+      "net": -2835,
+      "return_pct": 68.9,
+      "roi_pct": -31.1,
+      "hits": 21
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 254,
+      "staked": 9120,
+      "returned": 5430,
+      "net": -3690,
+      "return_pct": 59.5,
+      "roi_pct": -40.5,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 127,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "2528b3cc-1a1e-492d-bbb3-11b7d8c638c1",
@@ -1496,6 +3197,15 @@
     "longest_losing_rounds": 8
    },
    "largest_main_wager": 1050,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 3750,
+    "side_pl": -30,
+    "main_plus_side": 3720,
+    "session_pl": 3720,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 12000,
     "end": 15720,
@@ -1543,7 +3253,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 455,
+    "first_round": 1,
+    "last_round": 455,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 455,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1050,
+      "round": 325
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 335
+     },
+     "largest_round_total": {
+      "amount": 4010,
+      "round": 347
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 974,
+      "staked": 33870,
+      "returned": 29305,
+      "net": -4565,
+      "return_pct": 86.5,
+      "roi_pct": -13.5,
+      "hits": 65
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 974,
+      "staked": 33910,
+      "returned": 32495,
+      "net": -1415,
+      "return_pct": 95.8,
+      "roi_pct": -4.2,
+      "hits": 92
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 974,
+      "staked": 33910,
+      "returned": 39860,
+      "net": 5950,
+      "return_pct": 117.5,
+      "roi_pct": 17.5,
+      "hits": 7
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 455,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "77cfd974-4d70-49bd-a2dc-2ed66dda3f91",
@@ -1583,6 +3369,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -5650,
+    "side_pl": -3275,
+    "main_plus_side": -8925,
+    "session_pl": -8925,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 1075,
@@ -1593,7 +3388,83 @@
    },
    "side_bet_share_of_stakes_pct": 20.6,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 34,
+    "first_round": 1,
+    "last_round": 34,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 34,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 19
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 20
+     },
+     "largest_round_total": {
+      "amount": 2310,
+      "round": 20
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 68,
+      "staked": 2290,
+      "returned": 2605,
+      "net": 315,
+      "return_pct": 113.8,
+      "roi_pct": 13.8,
+      "hits": 6
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 68,
+      "staked": 2290,
+      "returned": 990,
+      "net": -1300,
+      "return_pct": 43.2,
+      "roi_pct": -56.8,
+      "hits": 5
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 68,
+      "staked": 2290,
+      "returned": 0,
+      "net": -2290,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 34,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "ddc5cc7d-b51e-466e-9064-e9f9cc96c246",
@@ -1633,6 +3504,15 @@
     "longest_losing_rounds": 3
    },
    "largest_main_wager": 850,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -1350,
+    "side_pl": -2085,
+    "main_plus_side": -3435,
+    "session_pl": -3435,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 6565,
@@ -1643,7 +3523,83 @@
    },
    "side_bet_share_of_stakes_pct": 20.7,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 28,
+    "first_round": 1,
+    "last_round": 28,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 28,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 850,
+      "round": 26
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 2
+     },
+     "largest_round_total": {
+      "amount": 2210,
+      "round": 2
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 56,
+      "staked": 1850,
+      "returned": 2160,
+      "net": 310,
+      "return_pct": 116.8,
+      "roi_pct": 16.8,
+      "hits": 6
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 56,
+      "staked": 2020,
+      "returned": 1345,
+      "net": -675,
+      "return_pct": 66.6,
+      "roi_pct": -33.4,
+      "hits": 5
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 56,
+      "staked": 1720,
+      "returned": 0,
+      "net": -1720,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 28,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d5219f59-f592-46c9-aedd-a064357bb19c",
@@ -1690,6 +3646,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 850,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -925,
+    "side_pl": -2165,
+    "main_plus_side": -3090,
+    "session_pl": -3090,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 6910,
@@ -1700,7 +3665,83 @@
    },
    "side_bet_share_of_stakes_pct": 19.2,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 25,
+    "first_round": 1,
+    "last_round": 25,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 25,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 850,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 850,
+      "round": 1
+     },
+     "largest_round_total": {
+      "amount": 1810,
+      "round": 13
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 53,
+      "staked": 1780,
+      "returned": 2015,
+      "net": 235,
+      "return_pct": 113.2,
+      "roi_pct": 13.2,
+      "hits": 2
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 53,
+      "staked": 1780,
+      "returned": 1160,
+      "net": -620,
+      "return_pct": 65.2,
+      "roi_pct": -34.8,
+      "hits": 4
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 53,
+      "staked": 1780,
+      "returned": 0,
+      "net": -1780,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 25,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "ff49fbe5-fc11-4f7b-bba1-d3aac9c598c1",
@@ -1747,6 +3788,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 1050,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -8800,
+    "side_pl": -5090,
+    "main_plus_side": -13890,
+    "session_pl": -13890,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 14000,
     "end": 110,
@@ -1803,7 +3853,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 238,
+    "first_round": 1,
+    "last_round": 238,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 238,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1050,
+      "round": 23
+     },
+     "largest_single_hand": {
+      "amount": 1800,
+      "round": 124
+     },
+     "largest_round_total": {
+      "amount": 3930,
+      "round": 154
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 480,
+      "staked": 17185,
+      "returned": 15825,
+      "net": -1360,
+      "return_pct": 92.1,
+      "roi_pct": -7.9,
+      "hits": 32
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 480,
+      "staked": 17215,
+      "returned": 14065,
+      "net": -3150,
+      "return_pct": 81.7,
+      "roi_pct": -18.3,
+      "hits": 42
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 480,
+      "staked": 16885,
+      "returned": 16305,
+      "net": -580,
+      "return_pct": 96.6,
+      "roi_pct": -3.4,
+      "hits": 3
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 238,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "a6320c2a-2e23-45d0-979b-3ba6944aa78a",
@@ -1850,6 +3976,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 800,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -5725,
+    "side_pl": -2040,
+    "main_plus_side": -7765,
+    "session_pl": -7765,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 10000,
     "end": 2235,
@@ -1860,7 +3995,83 @@
    },
    "side_bet_share_of_stakes_pct": 18.9,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 24,
+    "first_round": 1,
+    "last_round": 24,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 24,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 800,
+      "round": 14
+     },
+     "largest_single_hand": {
+      "amount": 1600,
+      "round": 15
+     },
+     "largest_round_total": {
+      "amount": 2250,
+      "round": 15
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 57,
+      "staked": 1570,
+      "returned": 2220,
+      "net": 650,
+      "return_pct": 141.4,
+      "roi_pct": 41.4,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 57,
+      "staked": 1570,
+      "returned": 450,
+      "net": -1120,
+      "return_pct": 28.7,
+      "roi_pct": -71.3,
+      "hits": 3
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 57,
+      "staked": 1570,
+      "returned": 0,
+      "net": -1570,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 24,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "4d8d64c6-1093-406d-8f91-e440f0769e10",
@@ -1907,6 +4118,15 @@
     "longest_losing_rounds": 14
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -26200,
+    "side_pl": 12470,
+    "main_plus_side": -13730,
+    "session_pl": -13730,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 14000,
     "end": 270,
@@ -1954,7 +4174,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 446,
+    "first_round": 1,
+    "last_round": 446,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 446,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 44
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 45
+     },
+     "largest_round_total": {
+      "amount": 3160,
+      "round": 165
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 982,
+      "staked": 35775,
+      "returned": 40530,
+      "net": 4755,
+      "return_pct": 113.3,
+      "roi_pct": 13.3,
+      "hits": 88
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 982,
+      "staked": 35735,
+      "returned": 36900,
+      "net": 1165,
+      "return_pct": 103.3,
+      "roi_pct": 3.3,
+      "hits": 91
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 982,
+      "staked": 35695,
+      "returned": 42245,
+      "net": 6550,
+      "return_pct": 118.3,
+      "roi_pct": 18.3,
+      "hits": 11
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 446,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "84c0b4b4-e3ae-42cc-aa5a-e9484e99ec92",
@@ -1979,6 +4275,15 @@
     "longest_losing_rounds": 0
    },
    "largest_main_wager": 0,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 0,
+    "side_pl": 0,
+    "main_plus_side": 0,
+    "session_pl": 0,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 5500,
     "end": 5500,
@@ -1989,7 +4294,83 @@
    },
    "side_bet_share_of_stakes_pct": null,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 0,
+    "first_round": null,
+    "last_round": null,
+    "books": {
+     "verdict": "NOT CHECKED",
+     "rounds_checked": 0,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 0,
+      "round": null
+     },
+     "largest_single_hand": {
+      "amount": 0,
+      "round": null
+     },
+     "largest_round_total": {
+      "amount": 0,
+      "round": null
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 0,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "2dfc6d91-9ea4-4798-ad8b-acceef2f16b1",
@@ -2036,6 +4417,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 1050,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -11350,
+    "side_pl": 1215,
+    "main_plus_side": -10135,
+    "session_pl": -10135,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 9865,
@@ -2056,7 +4446,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 41,
+    "first_round": 1,
+    "last_round": 41,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 41,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1050,
+      "round": 22
+     },
+     "largest_single_hand": {
+      "amount": 1700,
+      "round": 18
+     },
+     "largest_round_total": {
+      "amount": 3740,
+      "round": 39
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 92,
+      "staked": 3580,
+      "returned": 5320,
+      "net": 1740,
+      "return_pct": 148.6,
+      "roi_pct": 48.6,
+      "hits": 9
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 92,
+      "staked": 3580,
+      "returned": 3450,
+      "net": -130,
+      "return_pct": 96.4,
+      "roi_pct": -3.6,
+      "hits": 8
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 92,
+      "staked": 3580,
+      "returned": 3185,
+      "net": -395,
+      "return_pct": 89,
+      "roi_pct": -11,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 41,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "73fafd1c-2853-48ee-91bc-ffbc0df20863",
@@ -2103,6 +4569,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 1200,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 2125,
+    "side_pl": -10440,
+    "main_plus_side": -8315,
+    "session_pl": -8315,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 11685,
@@ -2150,7 +4625,83 @@
      "chose": "Split",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 99,
+    "first_round": 1,
+    "last_round": 99,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 99,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1200,
+      "round": 57
+     },
+     "largest_single_hand": {
+      "amount": 2400,
+      "round": 60
+     },
+     "largest_round_total": {
+      "amount": 5250,
+      "round": 66
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 235,
+      "staked": 10010,
+      "returned": 10055,
+      "net": 45,
+      "return_pct": 100.4,
+      "roi_pct": 0.4,
+      "hits": 12
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 235,
+      "staked": 10010,
+      "returned": 9535,
+      "net": -475,
+      "return_pct": 95.3,
+      "roi_pct": -4.7,
+      "hits": 29
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 235,
+      "staked": 10010,
+      "returned": 0,
+      "net": -10010,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 99,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d39afa96-694c-4d1a-b4d9-f030dedc24ba",
@@ -2197,6 +4748,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -975,
+    "side_pl": -1615,
+    "main_plus_side": -2590,
+    "session_pl": -2590,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 17410,
@@ -2235,7 +4795,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 45,
+    "first_round": 1,
+    "last_round": 45,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 45,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 500,
+      "round": 11
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 13
+     },
+     "largest_round_total": {
+      "amount": 2815,
+      "round": 41
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 107,
+      "staked": 3995,
+      "returned": 4390,
+      "net": 395,
+      "return_pct": 109.9,
+      "roi_pct": 9.9,
+      "hits": 10
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 107,
+      "staked": 3995,
+      "returned": 2340,
+      "net": -1655,
+      "return_pct": 58.6,
+      "roi_pct": -41.4,
+      "hits": 5
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 107,
+      "staked": 3995,
+      "returned": 3640,
+      "net": -355,
+      "return_pct": 91.1,
+      "roi_pct": -8.9,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 45,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "dd5f1024-4abb-44b7-9ffd-97be2d5dd5b3",
@@ -2260,6 +4896,15 @@
     "longest_losing_rounds": 0
    },
    "largest_main_wager": 0,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 0,
+    "side_pl": 0,
+    "main_plus_side": 0,
+    "session_pl": 0,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 5500,
     "end": 5500,
@@ -2270,7 +4915,83 @@
    },
    "side_bet_share_of_stakes_pct": null,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 0,
+    "first_round": null,
+    "last_round": null,
+    "books": {
+     "verdict": "NOT CHECKED",
+     "rounds_checked": 0,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 0,
+      "round": null
+     },
+     "largest_single_hand": {
+      "amount": 0,
+      "round": null
+     },
+     "largest_round_total": {
+      "amount": 0,
+      "round": null
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 0,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "15731753-1197-4154-8a56-8c0e54d2853b",
@@ -2317,6 +5038,15 @@
     "longest_losing_rounds": 9
    },
    "largest_main_wager": 1050,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -9825,
+    "side_pl": -4170,
+    "main_plus_side": -13995,
+    "session_pl": -13995,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 6005,
@@ -2337,7 +5067,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 95,
+    "first_round": 1,
+    "last_round": 95,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 95,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1050,
+      "round": 70
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 40
+     },
+     "largest_round_total": {
+      "amount": 3150,
+      "round": 47
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 205,
+      "staked": 7215,
+      "returned": 8780,
+      "net": 1565,
+      "return_pct": 121.7,
+      "roi_pct": 21.7,
+      "hits": 16
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 205,
+      "staked": 7215,
+      "returned": 5510,
+      "net": -1705,
+      "return_pct": 76.4,
+      "roi_pct": -23.6,
+      "hits": 18
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 205,
+      "staked": 7215,
+      "returned": 3185,
+      "net": -4030,
+      "return_pct": 44.1,
+      "roi_pct": -55.9,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 95,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d50d49db-7858-4a3b-8317-b218d49b243e",
@@ -2384,6 +5190,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -2725,
+    "side_pl": -1980,
+    "main_plus_side": -4705,
+    "session_pl": -4705,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 15295,
@@ -2404,7 +5219,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 25,
+    "first_round": 1,
+    "last_round": 25,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 25,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 19
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 17
+     },
+     "largest_round_total": {
+      "amount": 2740,
+      "round": 18
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 52,
+      "staked": 1970,
+      "returned": 1775,
+      "net": -195,
+      "return_pct": 90.1,
+      "roi_pct": -9.9,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 52,
+      "staked": 1970,
+      "returned": 2155,
+      "net": 185,
+      "return_pct": 109.4,
+      "roi_pct": 9.4,
+      "hits": 6
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 52,
+      "staked": 1970,
+      "returned": 0,
+      "net": -1970,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 25,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "46296023-eb27-410a-b069-8b1eb838dd01",
@@ -2451,6 +5342,15 @@
     "longest_losing_rounds": 7
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -12250,
+    "side_pl": -5790,
+    "main_plus_side": -18040,
+    "session_pl": -18040,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 1960,
@@ -2461,7 +5361,83 @@
    },
    "side_bet_share_of_stakes_pct": 17.7,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 41,
+    "first_round": 1,
+    "last_round": 41,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 41,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 16
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 20
+     },
+     "largest_round_total": {
+      "amount": 3240,
+      "round": 20
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 87,
+      "staked": 3310,
+      "returned": 2600,
+      "net": -710,
+      "return_pct": 78.5,
+      "roi_pct": -21.5,
+      "hits": 6
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 87,
+      "staked": 3310,
+      "returned": 1540,
+      "net": -1770,
+      "return_pct": 46.5,
+      "roi_pct": -53.5,
+      "hits": 5
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 87,
+      "staked": 3310,
+      "returned": 0,
+      "net": -3310,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 41,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "ea0d082f-56ed-44cd-8687-3407586cbab5",
@@ -2508,6 +5484,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 1050,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 4075,
+    "side_pl": -7125,
+    "main_plus_side": -3050,
+    "session_pl": -3050,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 16950,
@@ -2537,7 +5522,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 126,
+    "first_round": 1,
+    "last_round": 126,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 126,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1050,
+      "round": 125
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 12
+     },
+     "largest_round_total": {
+      "amount": 4315,
+      "round": 12
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 274,
+      "staked": 9725,
+      "returned": 6535,
+      "net": -3190,
+      "return_pct": 67.2,
+      "roi_pct": -32.8,
+      "hits": 12
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 274,
+      "staked": 9725,
+      "returned": 9145,
+      "net": -580,
+      "return_pct": 94,
+      "roi_pct": -6,
+      "hits": 27
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 274,
+      "staked": 9725,
+      "returned": 6370,
+      "net": -3355,
+      "return_pct": 65.5,
+      "roi_pct": -34.5,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 126,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "3dac12bb-6aeb-4d31-8c9b-e1be1377a609",
@@ -2584,6 +5645,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 1150,
+    "side_pl": -1040,
+    "main_plus_side": 110,
+    "session_pl": 110,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 20110,
@@ -2604,7 +5674,83 @@
      "chose": "Stand",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 25,
+    "first_round": 1,
+    "last_round": 25,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 25,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 18
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 12
+     },
+     "largest_round_total": {
+      "amount": 2270,
+      "round": 12
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 60,
+      "staked": 2070,
+      "returned": 2140,
+      "net": 70,
+      "return_pct": 103.4,
+      "roi_pct": 3.4,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 60,
+      "staked": 2070,
+      "returned": 3030,
+      "net": 960,
+      "return_pct": 146.4,
+      "roi_pct": 46.4,
+      "hits": 9
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 60,
+      "staked": 2070,
+      "returned": 0,
+      "net": -2070,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 25,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "fdafe27f-5027-439a-bffd-0d0b090b7aeb",
@@ -2651,6 +5797,15 @@
     "longest_losing_rounds": 8
    },
    "largest_main_wager": 1050,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 900,
+    "side_pl": -10220,
+    "main_plus_side": -9320,
+    "session_pl": -9320,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 25000,
     "end": 15680,
@@ -2689,7 +5844,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 78,
+    "first_round": 1,
+    "last_round": 78,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 78,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1050,
+      "round": 12
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 46
+     },
+     "largest_round_total": {
+      "amount": 3115,
+      "round": 38
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 164,
+      "staked": 6750,
+      "returned": 4815,
+      "net": -1935,
+      "return_pct": 71.3,
+      "roi_pct": -28.7,
+      "hits": 11
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 164,
+      "staked": 6750,
+      "returned": 5215,
+      "net": -1535,
+      "return_pct": 77.3,
+      "roi_pct": -22.7,
+      "hits": 18
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 164,
+      "staked": 6750,
+      "returned": 0,
+      "net": -6750,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 78,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "3d037e51-157f-473a-ab3c-6777ec59d160",
@@ -2736,6 +5967,15 @@
     "longest_losing_rounds": 7
    },
    "largest_main_wager": 1500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 15725,
+    "side_pl": -15750,
+    "main_plus_side": -25,
+    "session_pl": -25,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 19975,
@@ -2756,7 +5996,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 101,
+    "first_round": 1,
+    "last_round": 101,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 101,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1500,
+      "round": 39
+     },
+     "largest_single_hand": {
+      "amount": 2800,
+      "round": 45
+     },
+     "largest_round_total": {
+      "amount": 7150,
+      "round": 45
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 219,
+      "staked": 22500,
+      "returned": 20150,
+      "net": -2350,
+      "return_pct": 89.6,
+      "roi_pct": -10.4,
+      "hits": 14
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 219,
+      "staked": 22500,
+      "returned": 17150,
+      "net": -5350,
+      "return_pct": 76.2,
+      "roi_pct": -23.8,
+      "hits": 17
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 219,
+      "staked": 21700,
+      "returned": 13650,
+      "net": -8050,
+      "return_pct": 62.9,
+      "roi_pct": -37.1,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 101,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d6d5673e-861d-43c5-b7cd-97b8cb409fdc",
@@ -2803,6 +6119,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 1500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 10900,
+    "side_pl": -5150,
+    "main_plus_side": 5750,
+    "session_pl": 5750,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 25750,
@@ -2832,7 +6157,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 320,
+    "first_round": 1,
+    "last_round": 320,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 320,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1500,
+      "round": 44
+     },
+     "largest_single_hand": {
+      "amount": 3000,
+      "round": 44
+     },
+     "largest_round_total": {
+      "amount": 5600,
+      "round": 32
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 718,
+      "staked": 62950,
+      "returned": 57400,
+      "net": -5550,
+      "return_pct": 91.2,
+      "roi_pct": -8.8,
+      "hits": 55
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 718,
+      "staked": 62800,
+      "returned": 62200,
+      "net": -600,
+      "return_pct": 99,
+      "roi_pct": -1,
+      "hits": 68
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 718,
+      "staked": 62500,
+      "returned": 63500,
+      "net": 1000,
+      "return_pct": 101.6,
+      "roi_pct": 1.6,
+      "hits": 6
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 320,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "1183d860-8c63-4a05-9e70-28c580a1949e",
@@ -2879,6 +6280,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -12750,
+    "side_pl": -6400,
+    "main_plus_side": -19150,
+    "session_pl": -19150,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 850,
@@ -2889,7 +6299,83 @@
    },
    "side_bet_share_of_stakes_pct": 21.3,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 22,
+    "first_round": 1,
+    "last_round": 22,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 22,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 5
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 5
+     },
+     "largest_round_total": {
+      "amount": 4900,
+      "round": 18
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 48,
+      "staked": 3300,
+      "returned": 2600,
+      "net": -700,
+      "return_pct": 78.8,
+      "roi_pct": -21.2,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 48,
+      "staked": 3300,
+      "returned": 900,
+      "net": -2400,
+      "return_pct": 27.3,
+      "roi_pct": -72.7,
+      "hits": 2
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 48,
+      "staked": 3300,
+      "returned": 0,
+      "net": -3300,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 22,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "679e5957-aa68-4969-8146-5160a5357de8",
@@ -2936,6 +6422,15 @@
     "longest_losing_rounds": 9
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 650,
+    "side_pl": -8850,
+    "main_plus_side": -8200,
+    "session_pl": -8200,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 11800,
@@ -2956,7 +6451,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 49,
+    "first_round": 1,
+    "last_round": 49,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 49,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 16
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 19
+     },
+     "largest_round_total": {
+      "amount": 3900,
+      "round": 46
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 109,
+      "staked": 8700,
+      "returned": 6350,
+      "net": -2350,
+      "return_pct": 73,
+      "roi_pct": -27,
+      "hits": 10
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 109,
+      "staked": 8700,
+      "returned": 5650,
+      "net": -3050,
+      "return_pct": 64.9,
+      "roi_pct": -35.1,
+      "hits": 9
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 109,
+      "staked": 8000,
+      "returned": 4550,
+      "net": -3450,
+      "return_pct": 56.9,
+      "roi_pct": -43.1,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 49,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "21c49b7b-6442-4dc2-8a6b-6f1700c56753",
@@ -3003,6 +6574,15 @@
     "longest_losing_rounds": 7
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 1100,
+    "side_pl": -13650,
+    "main_plus_side": -12550,
+    "session_pl": -12550,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 7450,
@@ -3013,7 +6593,83 @@
    },
    "side_bet_share_of_stakes_pct": 27.5,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 77,
+    "first_round": 1,
+    "last_round": 77,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 77,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 18
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 23
+     },
+     "largest_round_total": {
+      "amount": 5900,
+      "round": 25
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 163,
+      "staked": 13600,
+      "returned": 7350,
+      "net": -6250,
+      "return_pct": 54,
+      "roi_pct": -46,
+      "hits": 12
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 163,
+      "staked": 13600,
+      "returned": 10700,
+      "net": -2900,
+      "return_pct": 78.7,
+      "roi_pct": -21.3,
+      "hits": 11
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 163,
+      "staked": 13600,
+      "returned": 9100,
+      "net": -4500,
+      "return_pct": 66.9,
+      "roi_pct": -33.1,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 77,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "95f598fb-683a-4215-9473-57e2c71d5590",
@@ -3060,6 +6716,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -27000,
+    "side_pl": 24750,
+    "main_plus_side": -2250,
+    "session_pl": -2250,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 17750,
@@ -3080,7 +6745,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 54,
+    "first_round": 1,
+    "last_round": 54,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 54,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 5
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 5
+     },
+     "largest_round_total": {
+      "amount": 4500,
+      "round": 21
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 125,
+      "staked": 9200,
+      "returned": 13300,
+      "net": 4100,
+      "return_pct": 144.6,
+      "roi_pct": 44.6,
+      "hits": 10
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 125,
+      "staked": 9200,
+      "returned": 11900,
+      "net": 2700,
+      "return_pct": 129.3,
+      "roi_pct": 29.3,
+      "hits": 16
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 125,
+      "staked": 9200,
+      "returned": 27150,
+      "net": 17950,
+      "return_pct": 295.1,
+      "roi_pct": 195.1,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 54,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "6d04fa92-5b40-47ad-ae20-d109bd8fe5ef",
@@ -3120,6 +6861,15 @@
     "longest_losing_rounds": 1
    },
    "largest_main_wager": 500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -1000,
+    "side_pl": -300,
+    "main_plus_side": -1300,
+    "session_pl": -1300,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 18700,
@@ -3130,7 +6880,83 @@
    },
    "side_bet_share_of_stakes_pct": 23.1,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 1,
+    "first_round": 1,
+    "last_round": 1,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 1,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 500,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 500,
+      "round": 1
+     },
+     "largest_round_total": {
+      "amount": 1300,
+      "round": 1
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 2,
+      "staked": 100,
+      "returned": 0,
+      "net": -100,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 2,
+      "staked": 100,
+      "returned": 0,
+      "net": -100,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 2,
+      "staked": 100,
+      "returned": 0,
+      "net": -100,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 1,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "388d52dc-b1d5-4a86-be44-28eba8e30940",
@@ -3177,6 +7003,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 750,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -900,
+    "side_pl": -4200,
+    "main_plus_side": -5100,
+    "session_pl": -5100,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 14900,
@@ -3197,7 +7032,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 24,
+    "first_round": 1,
+    "last_round": 24,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 24,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 750,
+      "round": 13
+     },
+     "largest_single_hand": {
+      "amount": 1500,
+      "round": 13
+     },
+     "largest_round_total": {
+      "amount": 2900,
+      "round": 16
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 58,
+      "staked": 4700,
+      "returned": 5600,
+      "net": 900,
+      "return_pct": 119.1,
+      "roi_pct": 19.1,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 58,
+      "staked": 4700,
+      "returned": 4300,
+      "net": -400,
+      "return_pct": 91.5,
+      "roi_pct": -8.5,
+      "hits": 7
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 58,
+      "staked": 4700,
+      "returned": 0,
+      "net": -4700,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 24,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "93cd7a4a-751a-414a-8dd9-d622e6fb99e1",
@@ -3237,6 +7148,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -3850,
+    "side_pl": -3350,
+    "main_plus_side": -7200,
+    "session_pl": -7200,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 12800,
@@ -3247,7 +7167,83 @@
    },
    "side_bet_share_of_stakes_pct": 28.7,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 9,
+    "first_round": 1,
+    "last_round": 9,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 9,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 4
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 4
+     },
+     "largest_round_total": {
+      "amount": 2800,
+      "round": 4
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 18,
+      "staked": 1300,
+      "returned": 0,
+      "net": -1300,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 18,
+      "staked": 1300,
+      "returned": 550,
+      "net": -750,
+      "return_pct": 42.3,
+      "roi_pct": -57.7,
+      "hits": 1
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 18,
+      "staked": 1300,
+      "returned": 0,
+      "net": -1300,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 9,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "f4dabf6b-2359-42f9-85af-f9b0d67697ec",
@@ -3294,6 +7290,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 450,
+    "side_pl": -10400,
+    "main_plus_side": -9950,
+    "session_pl": -9950,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 10050,
@@ -3350,7 +7355,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 50,
+    "first_round": 1,
+    "last_round": 50,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 50,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 5
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 6
+     },
+     "largest_round_total": {
+      "amount": 5650,
+      "round": 15
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 112,
+      "staked": 9750,
+      "returned": 6200,
+      "net": -3550,
+      "return_pct": 63.6,
+      "roi_pct": -36.4,
+      "hits": 5
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 112,
+      "staked": 9750,
+      "returned": 8100,
+      "net": -1650,
+      "return_pct": 83.1,
+      "roi_pct": -16.9,
+      "hits": 11
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 112,
+      "staked": 9750,
+      "returned": 4550,
+      "net": -5200,
+      "return_pct": 46.7,
+      "roi_pct": -53.3,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 50,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "2eaf7d9d-9008-4849-ad6e-967db19858be",
@@ -3397,6 +7478,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 800,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -2450,
+    "side_pl": -4300,
+    "main_plus_side": -6750,
+    "session_pl": -6750,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 13250,
@@ -3417,7 +7507,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 26,
+    "first_round": 1,
+    "last_round": 26,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 26,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 800,
+      "round": 19
+     },
+     "largest_single_hand": {
+      "amount": 1600,
+      "round": 21
+     },
+     "largest_round_total": {
+      "amount": 5700,
+      "round": 21
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 59,
+      "staked": 4400,
+      "returned": 4650,
+      "net": 250,
+      "return_pct": 105.7,
+      "roi_pct": 5.7,
+      "hits": 5
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 59,
+      "staked": 4400,
+      "returned": 4250,
+      "net": -150,
+      "return_pct": 96.6,
+      "roi_pct": -3.4,
+      "hits": 6
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 59,
+      "staked": 4400,
+      "returned": 0,
+      "net": -4400,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 26,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d7f8d85d-a7cc-442d-8a79-0a3c7d8febc1",
@@ -3457,6 +7623,15 @@
     "longest_losing_rounds": 1
    },
    "largest_main_wager": 500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 3250,
+    "side_pl": -1850,
+    "main_plus_side": 1400,
+    "session_pl": 1400,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 21400,
@@ -3513,7 +7688,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 9,
+    "first_round": 1,
+    "last_round": 9,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 9,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 500,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 1000,
+      "round": 4
+     },
+     "largest_round_total": {
+      "amount": 2300,
+      "round": 4
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 18,
+      "staked": 900,
+      "returned": 0,
+      "net": -900,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 18,
+      "staked": 900,
+      "returned": 850,
+      "net": -50,
+      "return_pct": 94.4,
+      "roi_pct": -5.6,
+      "hits": 2
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 18,
+      "staked": 900,
+      "returned": 0,
+      "net": -900,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 9,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "f1d1f743-3645-4c11-a54f-bf956740dc98",
@@ -3560,6 +7811,15 @@
     "longest_losing_rounds": 10
    },
    "largest_main_wager": 700,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -22350,
+    "side_pl": 5050,
+    "main_plus_side": -17300,
+    "session_pl": -17300,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 2700,
@@ -3570,7 +7830,83 @@
    },
    "side_bet_share_of_stakes_pct": 28.1,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 50,
+    "first_round": 1,
+    "last_round": 50,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 50,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 700,
+      "round": 32
+     },
+     "largest_single_hand": {
+      "amount": 1400,
+      "round": 35
+     },
+     "largest_round_total": {
+      "amount": 3700,
+      "round": 35
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 113,
+      "staked": 8450,
+      "returned": 4850,
+      "net": -3600,
+      "return_pct": 57.4,
+      "roi_pct": -42.6,
+      "hits": 7
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 113,
+      "staked": 8450,
+      "returned": 11900,
+      "net": 3450,
+      "return_pct": 140.8,
+      "roi_pct": 40.8,
+      "hits": 16
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 113,
+      "staked": 8450,
+      "returned": 13650,
+      "net": 5200,
+      "return_pct": 161.5,
+      "roi_pct": 61.5,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 50,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "790659a3-6f68-44b8-ac5b-986766bd5a79",
@@ -3617,6 +7953,15 @@
     "longest_losing_rounds": 8
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 10550,
+    "side_pl": 6150,
+    "main_plus_side": 16700,
+    "session_pl": 16700,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 36700,
@@ -3646,7 +7991,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 70,
+    "first_round": 1,
+    "last_round": 70,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 70,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 29
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 32
+     },
+     "largest_round_total": {
+      "amount": 5900,
+      "round": 37
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 162,
+      "staked": 13550,
+      "returned": 11200,
+      "net": -2350,
+      "return_pct": 82.7,
+      "roi_pct": -17.3,
+      "hits": 13
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 162,
+      "staked": 13550,
+      "returned": 12950,
+      "net": -600,
+      "return_pct": 95.6,
+      "roi_pct": -4.4,
+      "hits": 14
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 162,
+      "staked": 13550,
+      "returned": 22650,
+      "net": 9100,
+      "return_pct": 167.2,
+      "roi_pct": 67.2,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 70,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "46e76ef5-de7b-4832-b075-705aeb038fc8",
@@ -3693,6 +8114,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 1250,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -7625,
+    "side_pl": 1850,
+    "main_plus_side": -5775,
+    "session_pl": -5775,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 14225,
@@ -3731,7 +8161,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 293,
+    "first_round": 1,
+    "last_round": 293,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 293,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1250,
+      "round": 260
+     },
+     "largest_single_hand": {
+      "amount": 2100,
+      "round": 18
+     },
+     "largest_round_total": {
+      "amount": 6450,
+      "round": 221
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 660,
+      "staked": 44200,
+      "returned": 42000,
+      "net": -2200,
+      "return_pct": 95,
+      "roi_pct": -5,
+      "hits": 53
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 660,
+      "staked": 44150,
+      "returned": 45800,
+      "net": 1650,
+      "return_pct": 103.7,
+      "roi_pct": 3.7,
+      "hits": 71
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 660,
+      "staked": 43050,
+      "returned": 45450,
+      "net": 2400,
+      "return_pct": 105.6,
+      "roi_pct": 5.6,
+      "hits": 7
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 293,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "3377cbed-0624-4d0a-ae01-153c3cfa7941",
@@ -3778,6 +8284,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 1200,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -18325,
+    "side_pl": -8400,
+    "main_plus_side": -26725,
+    "session_pl": -26725,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 30000,
     "end": 3275,
@@ -3798,7 +8313,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 129,
+    "first_round": 1,
+    "last_round": 129,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 129,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1200,
+      "round": 74
+     },
+     "largest_single_hand": {
+      "amount": 2400,
+      "round": 74
+     },
+     "largest_round_total": {
+      "amount": 5600,
+      "round": 65
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 254,
+      "staked": 18900,
+      "returned": 18400,
+      "net": -500,
+      "return_pct": 97.4,
+      "roi_pct": -2.6,
+      "hits": 17
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 254,
+      "staked": 18900,
+      "returned": 16300,
+      "net": -2600,
+      "return_pct": 86.2,
+      "roi_pct": -13.8,
+      "hits": 26
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 254,
+      "staked": 18900,
+      "returned": 13600,
+      "net": -5300,
+      "return_pct": 72,
+      "roi_pct": -28,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 129,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "bed3c195-5bcf-4ac0-9cdd-3e11e18712b5",
@@ -3845,6 +8436,15 @@
     "longest_losing_rounds": 16
    },
    "largest_main_wager": 1700,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 9925,
+    "side_pl": -47750,
+    "main_plus_side": -37825,
+    "session_pl": -37825,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 50000,
     "end": 12175,
@@ -3910,7 +8510,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 1527,
+    "first_round": 1,
+    "last_round": 1527,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 1527,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1700,
+      "round": 175
+     },
+     "largest_single_hand": {
+      "amount": 3000,
+      "round": 84
+     },
+     "largest_round_total": {
+      "amount": 6100,
+      "round": 322
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 3279,
+      "staked": 244850,
+      "returned": 228400,
+      "net": -16450,
+      "return_pct": 93.3,
+      "roi_pct": -6.7,
+      "hits": 254
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 3279,
+      "staked": 245300,
+      "returned": 227750,
+      "net": -17550,
+      "return_pct": 92.8,
+      "roi_pct": -7.2,
+      "hits": 313
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 3279,
+      "staked": 245000,
+      "returned": 231250,
+      "net": -13750,
+      "return_pct": 94.4,
+      "roi_pct": -5.6,
+      "hits": 22
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 1527,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "e699ebe9-836a-4615-bec6-f9102d9a5267",
@@ -3957,6 +8633,15 @@
     "longest_losing_rounds": 9
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -1225,
+    "side_pl": -6650,
+    "main_plus_side": -7875,
+    "session_pl": -7875,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 30000,
     "end": 22125,
@@ -3977,7 +8662,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 104,
+    "first_round": 1,
+    "last_round": 104,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 104,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 39
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 40
+     },
+     "largest_round_total": {
+      "amount": 3300,
+      "round": 40
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 216,
+      "staked": 15200,
+      "returned": 15250,
+      "net": 50,
+      "return_pct": 100.3,
+      "roi_pct": 0.3,
+      "hits": 18
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 216,
+      "staked": 15200,
+      "returned": 14500,
+      "net": -700,
+      "return_pct": 95.4,
+      "roi_pct": -4.6,
+      "hits": 19
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 216,
+      "staked": 15100,
+      "returned": 9100,
+      "net": -6000,
+      "return_pct": 60.3,
+      "roi_pct": -39.7,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 104,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d328e8d8-cdf8-4285-b1e7-03d0cbf2955b",
@@ -4024,6 +8785,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 1000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -11050,
+    "side_pl": -11200,
+    "main_plus_side": -22250,
+    "session_pl": -22250,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 17750,
@@ -4044,7 +8814,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 46,
+    "first_round": 1,
+    "last_round": 46,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 46,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1000,
+      "round": 13
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 15
+     },
+     "largest_round_total": {
+      "amount": 5300,
+      "round": 21
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 99,
+      "staked": 7500,
+      "returned": 5750,
+      "net": -1750,
+      "return_pct": 76.7,
+      "roi_pct": -23.3,
+      "hits": 6
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 99,
+      "staked": 7500,
+      "returned": 5550,
+      "net": -1950,
+      "return_pct": 74,
+      "roi_pct": -26,
+      "hits": 9
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 99,
+      "staked": 7500,
+      "returned": 0,
+      "net": -7500,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 46,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "7b57f415-3488-434c-802b-b7596aa3d894",
@@ -4091,6 +8937,15 @@
     "longest_losing_rounds": 9
    },
    "largest_main_wager": 1500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -20775,
+    "side_pl": -10800,
+    "main_plus_side": -31575,
+    "session_pl": -31575,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 8425,
@@ -4101,7 +8956,83 @@
    },
    "side_bet_share_of_stakes_pct": 27.9,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 74,
+    "first_round": 1,
+    "last_round": 74,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 74,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1500,
+      "round": 73
+     },
+     "largest_single_hand": {
+      "amount": 3000,
+      "round": 73
+     },
+     "largest_round_total": {
+      "amount": 5950,
+      "round": 21
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 162,
+      "staked": 13800,
+      "returned": 11650,
+      "net": -2150,
+      "return_pct": 84.4,
+      "roi_pct": -15.6,
+      "hits": 10
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 162,
+      "staked": 13800,
+      "returned": 14400,
+      "net": 600,
+      "return_pct": 104.3,
+      "roi_pct": 4.3,
+      "hits": 17
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 162,
+      "staked": 13800,
+      "returned": 4550,
+      "net": -9250,
+      "return_pct": 33,
+      "roi_pct": -67,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 74,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "1dda37cd-83b8-48bc-abfd-d6b5ce12166b",
@@ -4141,6 +9072,15 @@
     "longest_losing_rounds": 7
    },
    "largest_main_wager": 1200,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -5150,
+    "side_pl": -3400,
+    "main_plus_side": -8550,
+    "session_pl": -8550,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 21000,
     "end": 12450,
@@ -4161,7 +9101,83 @@
      "chose": "Split",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 13,
+    "first_round": 1,
+    "last_round": 13,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 13,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1200,
+      "round": 8
+     },
+     "largest_single_hand": {
+      "amount": 1200,
+      "round": 8
+     },
+     "largest_round_total": {
+      "amount": 3900,
+      "round": 12
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 26,
+      "staked": 1900,
+      "returned": 300,
+      "net": -1600,
+      "return_pct": 15.8,
+      "roi_pct": -84.2,
+      "hits": 1
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 26,
+      "staked": 1900,
+      "returned": 2000,
+      "net": 100,
+      "return_pct": 105.3,
+      "roi_pct": 5.3,
+      "hits": 3
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 26,
+      "staked": 1900,
+      "returned": 0,
+      "net": -1900,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 13,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "f8593d3f-6b57-40a7-b37e-44d480873a8c",
@@ -4208,6 +9224,15 @@
     "longest_losing_rounds": 10
    },
    "largest_main_wager": 1300,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 12850,
+    "side_pl": -18250,
+    "main_plus_side": -5400,
+    "session_pl": -5400,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 34600,
@@ -4218,7 +9243,83 @@
    },
    "side_bet_share_of_stakes_pct": 28.6,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 213,
+    "first_round": 1,
+    "last_round": 213,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 213,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1300,
+      "round": 175
+     },
+     "largest_single_hand": {
+      "amount": 2200,
+      "round": 68
+     },
+     "largest_round_total": {
+      "amount": 8150,
+      "round": 68
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 497,
+      "staked": 37750,
+      "returned": 31800,
+      "net": -5950,
+      "return_pct": 84.2,
+      "roi_pct": -15.8,
+      "hits": 36
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 497,
+      "staked": 37750,
+      "returned": 31500,
+      "net": -6250,
+      "return_pct": 83.4,
+      "roi_pct": -16.6,
+      "hits": 43
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 497,
+      "staked": 37750,
+      "returned": 31700,
+      "net": -6050,
+      "return_pct": 84,
+      "roi_pct": -16,
+      "hits": 3
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 213,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "aa6357b8-8aa0-4dcb-a833-2546b9fb725d",
@@ -4243,6 +9344,15 @@
     "longest_losing_rounds": 0
    },
    "largest_main_wager": 0,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 0,
+    "side_pl": 0,
+    "main_plus_side": 0,
+    "session_pl": 0,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 30000,
     "end": 30000,
@@ -4253,7 +9363,83 @@
    },
    "side_bet_share_of_stakes_pct": null,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 0,
+    "first_round": null,
+    "last_round": null,
+    "books": {
+     "verdict": "NOT CHECKED",
+     "rounds_checked": 0,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 0,
+      "round": null
+     },
+     "largest_single_hand": {
+      "amount": 0,
+      "round": null
+     },
+     "largest_round_total": {
+      "amount": 0,
+      "round": null
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 0,
+      "staked": 0,
+      "returned": 0,
+      "net": 0,
+      "return_pct": null,
+      "roi_pct": null,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 0,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "46020c93-5536-49c9-8e35-5104e424c65b",
@@ -4300,6 +9486,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 1500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -4200,
+    "side_pl": -13600,
+    "main_plus_side": -17800,
+    "session_pl": -17800,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 2200,
@@ -4310,7 +9505,83 @@
    },
    "side_bet_share_of_stakes_pct": 24,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 46,
+    "first_round": 1,
+    "last_round": 46,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 46,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1500,
+      "round": 22
+     },
+     "largest_single_hand": {
+      "amount": 2000,
+      "round": 6
+     },
+     "largest_round_total": {
+      "amount": 4600,
+      "round": 45
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 95,
+      "staked": 6500,
+      "returned": 2700,
+      "net": -3800,
+      "return_pct": 41.5,
+      "roi_pct": -58.5,
+      "hits": 6
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 95,
+      "staked": 6500,
+      "returned": 3200,
+      "net": -3300,
+      "return_pct": 49.2,
+      "roi_pct": -50.8,
+      "hits": 7
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 95,
+      "staked": 6500,
+      "returned": 0,
+      "net": -6500,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 46,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "7b755d60-72e0-4337-bc28-508f4690d83d",
@@ -4357,6 +9628,15 @@
     "longest_losing_rounds": 12
    },
    "largest_main_wager": 1500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -63125,
+    "side_pl": 522600,
+    "main_plus_side": 459475,
+    "session_pl": 459475,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 20000,
     "end": 479475,
@@ -4413,7 +9693,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 1650,
+    "first_round": 1,
+    "last_round": 1650,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 1650,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1500,
+      "round": 383
+     },
+     "largest_single_hand": {
+      "amount": 3000,
+      "round": 478
+     },
+     "largest_round_total": {
+      "amount": 7900,
+      "round": 1483
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 3657,
+      "staked": 342200,
+      "returned": 409950,
+      "net": 67750,
+      "return_pct": 119.8,
+      "roi_pct": 19.8,
+      "hits": 285
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 3658,
+      "staked": 341550,
+      "returned": 450950,
+      "net": 109400,
+      "return_pct": 132,
+      "roi_pct": 32,
+      "hits": 375
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 3655,
+      "staked": 331300,
+      "returned": 676750,
+      "net": 345450,
+      "return_pct": 204.3,
+      "roi_pct": 104.3,
+      "hits": 37
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 1650,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "0017074a-2522-4415-abd6-091606e77f80",
@@ -4437,7 +9793,7 @@
      "box": 1,
      "decisions": 2080,
      "correct": 2079,
-     "accuracy_pct": 100,
+     "accuracy_pct": 99.95,
      "main_pl": 29500
     },
     {
@@ -4460,6 +9816,15 @@
     "longest_losing_rounds": 10
    },
    "largest_main_wager": 2500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -20100,
+    "side_pl": 477850,
+    "main_plus_side": 457750,
+    "session_pl": 457750,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 497750,
@@ -4525,7 +9890,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 1483,
+    "first_round": 1,
+    "last_round": 1483,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 1483,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 2500,
+      "round": 1254
+     },
+     "largest_single_hand": {
+      "amount": 4000,
+      "round": 774
+     },
+     "largest_round_total": {
+      "amount": 9500,
+      "round": 172
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 3206,
+      "staked": 415400,
+      "returned": 530450,
+      "net": 115050,
+      "return_pct": 127.7,
+      "roi_pct": 27.7,
+      "hits": 243
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 3206,
+      "staked": 414650,
+      "returned": 506950,
+      "net": 92300,
+      "return_pct": 122.3,
+      "roi_pct": 22.3,
+      "hits": 318
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 3206,
+      "staked": 392050,
+      "returned": 662550,
+      "net": 270500,
+      "return_pct": 169,
+      "roi_pct": 69,
+      "hits": 27
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 1483,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "622b6875-bdaf-40c7-b3de-c23f023bb80f",
@@ -4572,6 +10013,15 @@
     "longest_losing_rounds": 9
    },
    "largest_main_wager": 2000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 47600,
+    "side_pl": -23650,
+    "main_plus_side": 23950,
+    "session_pl": 23950,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 63950,
@@ -4601,7 +10051,83 @@
      "chose": "Hit",
      "correct_play": "Double"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 181,
+    "first_round": 1,
+    "last_round": 181,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 181,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 2000,
+      "round": 66
+     },
+     "largest_single_hand": {
+      "amount": 4000,
+      "round": 91
+     },
+     "largest_round_total": {
+      "amount": 10600,
+      "round": 19
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 373,
+      "staked": 53250,
+      "returned": 68300,
+      "net": 15050,
+      "return_pct": 128.3,
+      "roi_pct": 28.3,
+      "hits": 26
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 373,
+      "staked": 53250,
+      "returned": 49200,
+      "net": -4050,
+      "return_pct": 92.4,
+      "roi_pct": -7.6,
+      "hits": 36
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 373,
+      "staked": 52850,
+      "returned": 18200,
+      "net": -34650,
+      "return_pct": 34.4,
+      "roi_pct": -65.6,
+      "hits": 1
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 181,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "34908ecb-9069-430a-b3e7-9fa5202ea379",
@@ -4648,6 +10174,15 @@
     "longest_losing_rounds": 10
    },
    "largest_main_wager": 2500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 180200,
+    "side_pl": 322450,
+    "main_plus_side": 502650,
+    "session_pl": 502650,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 542650,
@@ -4704,7 +10239,83 @@
      "chose": "Double",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 1176,
+    "first_round": 1,
+    "last_round": 1176,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 1176,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 2500,
+      "round": 711
+     },
+     "largest_single_hand": {
+      "amount": 4200,
+      "round": 750
+     },
+     "largest_round_total": {
+      "amount": 14850,
+      "round": 914
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 2572,
+      "staked": 317750,
+      "returned": 346600,
+      "net": 28850,
+      "return_pct": 109.1,
+      "roi_pct": 9.1,
+      "hits": 191
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 2572,
+      "staked": 318300,
+      "returned": 368650,
+      "net": 50350,
+      "return_pct": 115.8,
+      "roi_pct": 15.8,
+      "hits": 244
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 2572,
+      "staked": 314900,
+      "returned": 558150,
+      "net": 243250,
+      "return_pct": 177.2,
+      "roi_pct": 77.2,
+      "hits": 20
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 1176,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "2807598d-b531-44a0-aaf3-0d0f2499be8c",
@@ -4751,6 +10362,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 2000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -15750,
+    "side_pl": -14300,
+    "main_plus_side": -30050,
+    "session_pl": -30050,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 9950,
@@ -4761,7 +10381,83 @@
    },
    "side_bet_share_of_stakes_pct": 21.9,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 27,
+    "first_round": 1,
+    "last_round": 27,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 27,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 2000,
+      "round": 11
+     },
+     "largest_single_hand": {
+      "amount": 3000,
+      "round": 7
+     },
+     "largest_round_total": {
+      "amount": 7800,
+      "round": 27
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 54,
+      "staked": 7400,
+      "returned": 600,
+      "net": -6800,
+      "return_pct": 8.1,
+      "roi_pct": -91.9,
+      "hits": 1
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 54,
+      "staked": 7400,
+      "returned": 7300,
+      "net": -100,
+      "return_pct": 98.6,
+      "roi_pct": -1.4,
+      "hits": 6
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 54,
+      "staked": 7400,
+      "returned": 0,
+      "net": -7400,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 27,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "08f208c6-a119-4056-93fd-83bd9b8a56a1",
@@ -4808,6 +10504,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 2100,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -31850,
+    "side_pl": -43700,
+    "main_plus_side": -75550,
+    "session_pl": -75550,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 82000,
     "end": 6450,
@@ -4818,7 +10523,83 @@
    },
    "side_bet_share_of_stakes_pct": 23.8,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 265,
+    "first_round": 1,
+    "last_round": 265,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 265,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 2100,
+      "round": 224
+     },
+     "largest_single_hand": {
+      "amount": 4000,
+      "round": 24
+     },
+     "largest_round_total": {
+      "amount": 13800,
+      "round": 73
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 616,
+      "staked": 92000,
+      "returned": 91200,
+      "net": -800,
+      "return_pct": 99.1,
+      "roi_pct": -0.9,
+      "hits": 37
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 616,
+      "staked": 92000,
+      "returned": 86400,
+      "net": -5600,
+      "return_pct": 93.9,
+      "roi_pct": -6.1,
+      "hits": 62
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 615,
+      "staked": 91900,
+      "returned": 54600,
+      "net": -37300,
+      "return_pct": 59.4,
+      "roi_pct": -40.6,
+      "hits": 3
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 265,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "c6138b04-dc96-4ab7-8af6-ee30fc93caa4",
@@ -4858,6 +10639,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -24100,
+    "side_pl": -9350,
+    "main_plus_side": -33450,
+    "session_pl": -33450,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 6550,
@@ -4868,7 +10658,83 @@
    },
    "side_bet_share_of_stakes_pct": 18.8,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 20,
+    "first_round": 1,
+    "last_round": 20,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 20,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 18
+     },
+     "largest_single_hand": {
+      "amount": 3000,
+      "round": 13
+     },
+     "largest_round_total": {
+      "amount": 6600,
+      "round": 18
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 39,
+      "staked": 5200,
+      "returned": 1800,
+      "net": -3400,
+      "return_pct": 34.6,
+      "roi_pct": -65.4,
+      "hits": 2
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 39,
+      "staked": 5200,
+      "returned": 4450,
+      "net": -750,
+      "return_pct": 85.6,
+      "roi_pct": -14.4,
+      "hits": 5
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 39,
+      "staked": 5200,
+      "returned": 0,
+      "net": -5200,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 20,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "3ca4a386-9cb0-43ae-a4a1-4cb03e76edf3",
@@ -4915,6 +10781,15 @@
     "longest_losing_rounds": 3
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 1500,
+    "side_pl": -12000,
+    "main_plus_side": -10500,
+    "session_pl": -10500,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 29500,
@@ -4944,7 +10819,83 @@
      "chose": "Hit",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 26,
+    "first_round": 1,
+    "last_round": 26,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 26,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 5000,
+      "round": 16
+     },
+     "largest_round_total": {
+      "amount": 13700,
+      "round": 16
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 50,
+      "staked": 8400,
+      "returned": 9200,
+      "net": 800,
+      "return_pct": 109.5,
+      "roi_pct": 9.5,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 50,
+      "staked": 8400,
+      "returned": 4000,
+      "net": -4400,
+      "return_pct": 47.6,
+      "roi_pct": -52.4,
+      "hits": 3
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 50,
+      "staked": 8400,
+      "returned": 0,
+      "net": -8400,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 26,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "66edeff4-f0a2-4966-a545-b8db1499d688",
@@ -4991,6 +10942,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -15300,
+    "side_pl": -4600,
+    "main_plus_side": -19900,
+    "session_pl": -19900,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 20100,
@@ -5001,7 +10961,83 @@
    },
    "side_bet_share_of_stakes_pct": 21,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 23,
+    "first_round": 1,
+    "last_round": 23,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 23,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 19
+     },
+     "largest_single_hand": {
+      "amount": 5000,
+      "round": 16
+     },
+     "largest_round_total": {
+      "amount": 18100,
+      "round": 16
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 53,
+      "staked": 8500,
+      "returned": 15700,
+      "net": 7200,
+      "return_pct": 184.7,
+      "roi_pct": 84.7,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 53,
+      "staked": 8500,
+      "returned": 5200,
+      "net": -3300,
+      "return_pct": 61.2,
+      "roi_pct": -38.8,
+      "hits": 4
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 53,
+      "staked": 8500,
+      "returned": 0,
+      "net": -8500,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 23,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "a3ca1f0c-9463-4978-968a-9fa290f66ba4",
@@ -5048,6 +11084,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 3500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 43950,
+    "side_pl": 76950,
+    "main_plus_side": 120900,
+    "session_pl": 120900,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 160900,
@@ -5095,7 +11140,83 @@
      "chose": "Hit",
      "correct_play": "Split"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 458,
+    "first_round": 1,
+    "last_round": 458,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 458,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3500,
+      "round": 270
+     },
+     "largest_single_hand": {
+      "amount": 4400,
+      "round": 304
+     },
+     "largest_round_total": {
+      "amount": 13800,
+      "round": 300
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 977,
+      "staked": 151150,
+      "returned": 180650,
+      "net": 29500,
+      "return_pct": 119.5,
+      "roi_pct": 19.5,
+      "hits": 71
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 977,
+      "staked": 151450,
+      "returned": 163500,
+      "net": 12050,
+      "return_pct": 108,
+      "roi_pct": 8,
+      "hits": 83
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 977,
+      "staked": 151150,
+      "returned": 186550,
+      "net": 35400,
+      "return_pct": 123.4,
+      "roi_pct": 23.4,
+      "hits": 8
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 458,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "22976cd6-8268-4784-a817-e10c5847c253",
@@ -5142,6 +11263,15 @@
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 1800,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -16950,
+    "side_pl": -22900,
+    "main_plus_side": -39850,
+    "session_pl": -39850,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 150,
@@ -5152,7 +11282,83 @@
    },
    "side_bet_share_of_stakes_pct": 24.6,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 49,
+    "first_round": 1,
+    "last_round": 49,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 49,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 1800,
+      "round": 23
+     },
+     "largest_single_hand": {
+      "amount": 3600,
+      "round": 23
+     },
+     "largest_round_total": {
+      "amount": 7800,
+      "round": 10
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 97,
+      "staked": 15200,
+      "returned": 14600,
+      "net": -600,
+      "return_pct": 96.1,
+      "roi_pct": -3.9,
+      "hits": 6
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 97,
+      "staked": 15200,
+      "returned": 8100,
+      "net": -7100,
+      "return_pct": 53.3,
+      "roi_pct": -46.7,
+      "hits": 6
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 97,
+      "staked": 15200,
+      "returned": 0,
+      "net": -15200,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 49,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "a74fc4f1-818e-4eeb-bb64-73a9ccb86bb1",
@@ -5199,6 +11405,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -13850,
+    "side_pl": 371500,
+    "main_plus_side": 357650,
+    "session_pl": 357650,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 397650,
@@ -5255,7 +11470,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 1114,
+    "first_round": 1,
+    "last_round": 1114,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 1114,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 738
+     },
+     "largest_single_hand": {
+      "amount": 5000,
+      "round": 112
+     },
+     "largest_round_total": {
+      "amount": 15000,
+      "round": 210
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 2665,
+      "staked": 468700,
+      "returned": 459900,
+      "net": -8800,
+      "return_pct": 98.1,
+      "roi_pct": -1.9,
+      "hits": 179
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 2665,
+      "staked": 468700,
+      "returned": 528800,
+      "net": 60100,
+      "return_pct": 112.8,
+      "roi_pct": 12.8,
+      "hits": 245
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 2665,
+      "staked": 468600,
+      "returned": 788800,
+      "net": 320200,
+      "return_pct": 168.3,
+      "roi_pct": 68.3,
+      "hits": 19
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 1114,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "94817d60-15e3-4c67-9faf-9e63aac16286",
@@ -5279,14 +11570,14 @@
      "box": 1,
      "decisions": 2257,
      "correct": 2256,
-     "accuracy_pct": 100,
+     "accuracy_pct": 99.96,
      "main_pl": -22550
     },
     {
      "box": 2,
      "decisions": 2199,
      "correct": 2198,
-     "accuracy_pct": 100,
+     "accuracy_pct": 99.95,
      "main_pl": -141650
     },
     {
@@ -5302,6 +11593,15 @@
     "longest_losing_rounds": 12
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -123350,
+    "side_pl": 654750,
+    "main_plus_side": 531400,
+    "session_pl": 531400,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 40000,
     "end": 571400,
@@ -5349,7 +11649,83 @@
      "chose": "Stand",
      "correct_play": "Split"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 1620,
+    "first_round": 1,
+    "last_round": 1621,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 1620,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 36
+     },
+     "largest_single_hand": {
+      "amount": 6000,
+      "round": 328
+     },
+     "largest_round_total": {
+      "amount": 13800,
+      "round": 34
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 3738,
+      "staked": 467100,
+      "returned": 603150,
+      "net": 136050,
+      "return_pct": 129.1,
+      "roi_pct": 29.1,
+      "hits": 261
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 3738,
+      "staked": 466200,
+      "returned": 627600,
+      "net": 161400,
+      "return_pct": 134.6,
+      "roi_pct": 34.6,
+      "hits": 382
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 3738,
+      "staked": 467400,
+      "returned": 825300,
+      "net": 357900,
+      "return_pct": 176.6,
+      "roi_pct": 76.6,
+      "hits": 22
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 1620,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "7a80b60d-0e70-4594-a7fc-b954eb57338c",
@@ -5396,6 +11772,15 @@
     "longest_losing_rounds": 4
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -40500,
+    "side_pl": -10300,
+    "main_plus_side": -50800,
+    "session_pl": -50800,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 9200,
@@ -5406,7 +11791,83 @@
    },
    "side_bet_share_of_stakes_pct": 18.5,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 11,
+    "first_round": 1,
+    "last_round": 11,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 11,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 3000,
+      "round": 1
+     },
+     "largest_round_total": {
+      "amount": 9300,
+      "round": 9
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 25,
+      "staked": 4200,
+      "returned": 2300,
+      "net": -1900,
+      "return_pct": 54.8,
+      "roi_pct": -45.2,
+      "hits": 3
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 25,
+      "staked": 4200,
+      "returned": 0,
+      "net": -4200,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 25,
+      "staked": 4200,
+      "returned": 0,
+      "net": -4200,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 11,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "64d88d03-42fa-4a7c-b142-9370d36a73c5",
@@ -5453,6 +11914,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 5000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -14000,
+    "side_pl": -29150,
+    "main_plus_side": -43150,
+    "session_pl": -43150,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 16850,
@@ -5463,7 +11933,83 @@
    },
    "side_bet_share_of_stakes_pct": 15.9,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 18,
+    "first_round": 1,
+    "last_round": 18,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 18,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 5000,
+      "round": 8
+     },
+     "largest_single_hand": {
+      "amount": 10000,
+      "round": 11
+     },
+     "largest_round_total": {
+      "amount": 22700,
+      "round": 11
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 54,
+      "staked": 14550,
+      "returned": 7000,
+      "net": -7550,
+      "return_pct": 48.1,
+      "roi_pct": -51.9,
+      "hits": 4
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 54,
+      "staked": 14550,
+      "returned": 7500,
+      "net": -7050,
+      "return_pct": 51.5,
+      "roi_pct": -48.5,
+      "hits": 4
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 54,
+      "staked": 14550,
+      "returned": 0,
+      "net": -14550,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 18,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "e0398adf-b062-4d85-ab1c-c6c26d8ef287",
@@ -5503,6 +12049,15 @@
     "longest_losing_rounds": 3
    },
    "largest_main_wager": 5000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -40000,
+    "side_pl": -9000,
+    "main_plus_side": -49000,
+    "session_pl": -49000,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 11000,
@@ -5513,7 +12068,83 @@
    },
    "side_bet_share_of_stakes_pct": 15.3,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 5,
+    "first_round": 1,
+    "last_round": 5,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 5,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 5000,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 10000,
+      "round": 4
+     },
+     "largest_round_total": {
+      "amount": 16800,
+      "round": 4
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 10,
+      "staked": 3000,
+      "returned": 0,
+      "net": -3000,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 10,
+      "staked": 3000,
+      "returned": 0,
+      "net": -3000,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 10,
+      "staked": 3000,
+      "returned": 0,
+      "net": -3000,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 5,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "e9bbe1df-cba5-4225-bbc8-a592198c4656",
@@ -5560,6 +12191,15 @@
     "longest_losing_rounds": 8
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -38500,
+    "side_pl": -15300,
+    "main_plus_side": -53800,
+    "session_pl": -53800,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 6200,
@@ -5570,7 +12210,83 @@
    },
    "side_bet_share_of_stakes_pct": 24.8,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 8,
+    "first_round": 1,
+    "last_round": 8,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 8,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 5
+     },
+     "largest_single_hand": {
+      "amount": 5000,
+      "round": 1
+     },
+     "largest_round_total": {
+      "amount": 10200,
+      "round": 4
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 17,
+      "staked": 5100,
+      "returned": 0,
+      "net": -5100,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 17,
+      "staked": 5100,
+      "returned": 0,
+      "net": -5100,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 17,
+      "staked": 5100,
+      "returned": 0,
+      "net": -5100,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 8,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "d7cd511b-fe49-4389-a996-7402b99195f5",
@@ -5617,6 +12333,15 @@
     "longest_losing_rounds": 3
    },
    "largest_main_wager": 3000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": -39250,
+    "side_pl": -13000,
+    "main_plus_side": -52250,
+    "session_pl": -52250,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 7750,
@@ -5627,46 +12352,122 @@
    },
    "side_bet_share_of_stakes_pct": 19.3,
    "mistakes_listed": 0,
-   "mistakes_detail": []
+   "mistakes_detail": [],
+   "checked_by_app": {
+    "rounds": 19,
+    "first_round": 1,
+    "last_round": 19,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 19,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 3000,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 6000,
+      "round": 1
+     },
+     "largest_round_total": {
+      "amount": 12250,
+      "round": 19
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 43,
+      "staked": 9350,
+      "returned": 7400,
+      "net": -1950,
+      "return_pct": 79.1,
+      "roi_pct": -20.9,
+      "hits": 2
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 43,
+      "staked": 9350,
+      "returned": 7650,
+      "net": -1700,
+      "return_pct": 81.8,
+      "roi_pct": -18.2,
+      "hits": 4
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 43,
+      "staked": 9350,
+      "returned": 0,
+      "net": -9350,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 19,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "e4c0d4a9-de3f-4e54-a256-3c96dbad5d42",
    "started_at": "2026-10-26 19:06:08",
-   "rounds": 2411,
-   "decisions": 7537,
-   "correct": 7533,
-   "mistakes": 4,
+   "rounds": 2412,
+   "decisions": 7541,
+   "correct": 7535,
+   "mistakes": 6,
    "accuracy_pct": 99.9,
    "decision_mix": {
-    "hard_hands": 6388,
-    "soft_hands": 730,
+    "hard_hands": 6391,
+    "soft_hands": 731,
     "pairs": 419,
-    "hit": 3293,
-    "stand": 3634,
+    "hit": 3295,
+    "stand": 3636,
     "double": 473,
     "split": 137
    },
    "box_performance": [
     {
      "box": 1,
-     "decisions": 3355,
+     "decisions": 3357,
      "correct": 3353,
      "accuracy_pct": 99.9,
-     "main_pl": 324700
+     "main_pl": 321200
     },
     {
      "box": 2,
-     "decisions": 3202,
-     "correct": 3200,
+     "decisions": 3203,
+     "correct": 3201,
      "accuracy_pct": 99.9,
-     "main_pl": 71750
+     "main_pl": 75250
     },
     {
      "box": 3,
-     "decisions": 980,
-     "correct": 980,
+     "decisions": 981,
+     "correct": 981,
      "accuracy_pct": 100,
-     "main_pl": 65750
+     "main_pl": 62250
     }
    ],
    "streaks": {
@@ -5674,16 +12475,25 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 4000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 458700,
+    "side_pl": 759300,
+    "main_plus_side": 1218000,
+    "session_pl": 1218000,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
-    "end": 1280700,
+    "end": 1278000,
     "highest": 1343000,
     "lowest": 38000,
     "range": 1305000,
     "max_drawdown": 161800
    },
    "side_bet_share_of_stakes_pct": 17.1,
-   "mistakes_listed": 4,
+   "mistakes_listed": 6,
    "mistakes_detail": [
     {
      "round": 1006,
@@ -5720,8 +12530,102 @@
      "dealer_card": "Q♣",
      "chose": "Stand",
      "correct_play": "Hit"
+    },
+    {
+     "round": 2412,
+     "box": 1,
+     "hand": "6♦ 5♠",
+     "hand_value": "Hard 11",
+     "dealer_card": "7♥",
+     "chose": "Hit",
+     "correct_play": "Double"
+    },
+    {
+     "round": 2412,
+     "box": 1,
+     "hand": "6♦ 5♠ 5♣",
+     "hand_value": "Hard 16",
+     "dealer_card": "7♥",
+     "chose": "Stand",
+     "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 2412,
+    "first_round": 1,
+    "last_round": 2412,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 2412,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 4000,
+      "round": 2132
+     },
+     "largest_single_hand": {
+      "amount": 8000,
+      "round": 2132
+     },
+     "largest_round_total": {
+      "amount": 29800,
+      "round": 2310
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 5423,
+      "staked": 795150,
+      "returned": 909650,
+      "net": 114500,
+      "return_pct": 114.4,
+      "roi_pct": 14.4,
+      "hits": 398
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 5423,
+      "staked": 795250,
+      "returned": 975450,
+      "net": 180200,
+      "return_pct": 122.7,
+      "roi_pct": 22.7,
+      "hits": 548
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 5423,
+      "staked": 801750,
+      "returned": 1266350,
+      "net": 464600,
+      "return_pct": 157.9,
+      "roi_pct": 57.9,
+      "hits": 32
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 2412,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "c82dedce-c08e-438c-b5c8-3e89f812646d",
@@ -5745,7 +12649,7 @@
      "box": 1,
      "decisions": 4539,
      "correct": 4537,
-     "accuracy_pct": 100,
+     "accuracy_pct": 99.96,
      "main_pl": -3600
     },
     {
@@ -5768,6 +12672,15 @@
     "longest_losing_rounds": 12
    },
    "largest_main_wager": 4000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 295350,
+    "side_pl": 1988300,
+    "main_plus_side": 2283650,
+    "session_pl": 2283650,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 2343650,
@@ -5887,7 +12800,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 3260,
+    "first_round": 1,
+    "last_round": 3260,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 3260,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 4000,
+      "round": 2423
+     },
+     "largest_single_hand": {
+      "amount": 8000,
+      "round": 2696
+     },
+     "largest_round_total": {
+      "amount": 36000,
+      "round": 2350
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 7048,
+      "staked": 961300,
+      "returned": 1334700,
+      "net": 373400,
+      "return_pct": 138.8,
+      "roi_pct": 38.8,
+      "hits": 537
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 7048,
+      "staked": 955700,
+      "returned": 1319600,
+      "net": 363900,
+      "return_pct": 138.1,
+      "roi_pct": 38.1,
+      "hits": 686
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 7041,
+      "staked": 809300,
+      "returned": 2060300,
+      "net": 1251000,
+      "return_pct": 254.6,
+      "roi_pct": 154.6,
+      "hits": 47
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 3260,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "e6bb8fea-b152-4e78-9a50-717e77ef2d53",
@@ -5934,6 +12923,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 4000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 31800,
+    "side_pl": 139600,
+    "main_plus_side": 171400,
+    "session_pl": 171400,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 231400,
@@ -5963,7 +12961,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 63,
+    "first_round": 1,
+    "last_round": 63,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 63,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 4000,
+      "round": 24
+     },
+     "largest_single_hand": {
+      "amount": 7000,
+      "round": 8
+     },
+     "largest_round_total": {
+      "amount": 21600,
+      "round": 62
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 131,
+      "staked": 19600,
+      "returned": 47900,
+      "net": 28300,
+      "return_pct": 244.4,
+      "roi_pct": 144.4,
+      "hits": 18
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 131,
+      "staked": 19600,
+      "returned": 38400,
+      "net": 18800,
+      "return_pct": 195.9,
+      "roi_pct": 95.9,
+      "hits": 12
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 131,
+      "staked": 16300,
+      "returned": 108800,
+      "net": 92500,
+      "return_pct": 667.5,
+      "roi_pct": 567.5,
+      "hits": 2
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 63,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "14e5b37c-450d-458b-85d7-2a13b493dff0",
@@ -6010,6 +13084,15 @@
     "longest_losing_rounds": 11
    },
    "largest_main_wager": 5000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 75150,
+    "side_pl": 1993550,
+    "main_plus_side": 2068700,
+    "session_pl": 2068700,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 60000,
     "end": 2128700,
@@ -6183,7 +13266,83 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 3997,
+    "first_round": 1,
+    "last_round": 3997,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 3997,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 5000,
+      "round": 3448
+     },
+     "largest_single_hand": {
+      "amount": 9000,
+      "round": 944
+     },
+     "largest_round_total": {
+      "amount": 29400,
+      "round": 1989
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 8647,
+      "staked": 1408400,
+      "returned": 1505050,
+      "net": 96650,
+      "return_pct": 106.9,
+      "roi_pct": 6.9,
+      "hits": 622
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 8647,
+      "staked": 1405800,
+      "returned": 1716550,
+      "net": 310750,
+      "return_pct": 122.1,
+      "roi_pct": 22.1,
+      "hits": 831
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 8647,
+      "staked": 1150000,
+      "returned": 2736150,
+      "net": 1586150,
+      "return_pct": 237.9,
+      "roi_pct": 137.9,
+      "hits": 70
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 3997,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "5a246517-8935-42f4-8ae4-3dcf939219dc",
@@ -6230,6 +13389,15 @@
     "longest_losing_rounds": 5
    },
    "largest_main_wager": 4500,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 13200,
+    "side_pl": -27000,
+    "main_plus_side": -13800,
+    "session_pl": -13800,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 45000,
     "end": 31200,
@@ -6250,46 +13418,122 @@
      "chose": "Stand",
      "correct_play": "Hit"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 46,
+    "first_round": 1,
+    "last_round": 46,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 46,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 4500,
+      "round": 1
+     },
+     "largest_single_hand": {
+      "amount": 9000,
+      "round": 3
+     },
+     "largest_round_total": {
+      "amount": 14700,
+      "round": 3
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 97,
+      "staked": 15400,
+      "returned": 10100,
+      "net": -5300,
+      "return_pct": 65.6,
+      "roi_pct": -34.4,
+      "hits": 8
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 97,
+      "staked": 15400,
+      "returned": 9100,
+      "net": -6300,
+      "return_pct": 59.1,
+      "roi_pct": -40.9,
+      "hits": 7
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 97,
+      "staked": 15400,
+      "returned": 0,
+      "net": -15400,
+      "return_pct": 0,
+      "roi_pct": -100,
+      "hits": 0
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 46,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   },
   {
    "session_id": "2a4cfbf7-c619-44d6-a0ed-328daa402e1b",
    "started_at": "2026-12-15 03:27:29",
-   "rounds": 197,
-   "decisions": 606,
-   "correct": 605,
+   "rounds": 225,
+   "decisions": 690,
+   "correct": 689,
    "mistakes": 1,
-   "accuracy_pct": 99.8,
+   "accuracy_pct": 99.9,
    "decision_mix": {
-    "hard_hands": 521,
-    "soft_hands": 53,
-    "pairs": 32,
-    "hit": 277,
-    "stand": 277,
-    "double": 42,
+    "hard_hands": 592,
+    "soft_hands": 61,
+    "pairs": 37,
+    "hit": 320,
+    "stand": 314,
+    "double": 46,
     "split": 10
    },
    "box_performance": [
     {
      "box": 1,
-     "decisions": 277,
-     "correct": 276,
-     "accuracy_pct": 99.6,
-     "main_pl": 32300
+     "decisions": 315,
+     "correct": 314,
+     "accuracy_pct": 99.7,
+     "main_pl": 38300
     },
     {
      "box": 2,
-     "decisions": 270,
-     "correct": 270,
+     "decisions": 311,
+     "correct": 311,
      "accuracy_pct": 100,
-     "main_pl": 8750
+     "main_pl": 19500
     },
     {
      "box": 3,
-     "decisions": 59,
-     "correct": 59,
+     "decisions": 64,
+     "correct": 64,
      "accuracy_pct": 100,
-     "main_pl": 18500
+     "main_pl": 21000
     }
    ],
    "streaks": {
@@ -6297,15 +13541,24 @@
     "longest_losing_rounds": 7
    },
    "largest_main_wager": 5000,
+   "books_balance": {
+    "verdict": "PASS",
+    "main_pl": 78800,
+    "side_pl": 83600,
+    "main_plus_side": 162400,
+    "session_pl": 162400,
+    "difference": 0,
+    "boxes_minus_main": 0
+   },
    "bankroll": {
     "start": 45000,
-    "end": 193450,
+    "end": 207400,
     "highest": 231350,
     "lowest": 700,
     "range": 230650,
     "max_drawdown": 87150
    },
-   "side_bet_share_of_stakes_pct": 16.9,
+   "side_bet_share_of_stakes_pct": 17,
    "mistakes_listed": 1,
    "mistakes_detail": [
     {
@@ -6317,7 +13570,83 @@
      "chose": "Double",
      "correct_play": "Stand"
     }
-   ]
+   ],
+   "checked_by_app": {
+    "rounds": 225,
+    "first_round": 1,
+    "last_round": 225,
+    "books": {
+     "verdict": "PASS",
+     "rounds_checked": 225,
+     "rounds_not_adding_up": 0,
+     "first_round_not_adding_up": null
+    },
+    "exposure": {
+     "largest_first_main_bet": {
+      "amount": 5000,
+      "round": 155
+     },
+     "largest_single_hand": {
+      "amount": 9000,
+      "round": 36
+     },
+     "largest_round_total": {
+      "amount": 23100,
+      "round": 134
+     }
+    },
+    "side_bets": {
+     "pairs": {
+      "label": "Pairs",
+      "bets": 497,
+      "staked": 86650,
+      "returned": 87900,
+      "net": 1250,
+      "return_pct": 101.4,
+      "roi_pct": 1.4,
+      "hits": 36
+     },
+     "trilux": {
+      "label": "Trilux",
+      "bets": 497,
+      "staked": 86550,
+      "returned": 110450,
+      "net": 23900,
+      "return_pct": 127.6,
+      "roi_pct": 27.6,
+      "hits": 53
+     },
+     "super": {
+      "label": "Trilux Super",
+      "bets": 497,
+      "staked": 86850,
+      "returned": 145300,
+      "net": 58450,
+      "return_pct": 167.3,
+      "roi_pct": 67.3,
+      "hits": 7
+     }
+    },
+    "skill_and_luck": {
+     "rounds_covered": 0,
+     "rounds_not_covered": 225,
+     "decisions": 0,
+     "mistakes": 0,
+     "mistakes_priced": 0,
+     "mistakes_cost": 0,
+     "main": {
+      "expected_with_perfect_play": 0,
+      "cost_of_mistakes": 0,
+      "luck": 0,
+      "actual": 0
+     },
+     "side_bets": {
+      "expected": 0,
+      "luck": 0,
+      "actual": 0
+     }
+    }
+   }
   }
  ]
 }
