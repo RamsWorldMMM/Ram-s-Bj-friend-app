@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.19";
+  var APP_VERSION = "Ram's BJ Friend v1.4.20";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -536,6 +536,10 @@
     }
   }
 
+  var CHECKED_MARK = '\nChecked by the app';
+  // history.js calls this once a settled round is in the running total.
+  window.BJF_REFRESH_CHECKED = function () { try { restateAccuracy(); } catch (e) { /* report stands */ } };
+
   function restateAccuracy() {
     /* global state */
     if (typeof state === 'undefined' || !state) return;
@@ -543,11 +547,26 @@
     if (stat && state.decisions) stat.textContent = accuracyText(state.correct, state.decisions);
     var report = el('analysisReport');
     if (report && report.value) {
-      report.value = report.value
+      var text = report.value;
+      // Written once: a second pass without the engine rewriting the report
+      // replaces the block instead of adding another.
+      var at = text.indexOf(CHECKED_MARK);
+      if (at !== -1) text = text.slice(0, at).replace(/\n+$/, '');
+      text = text
         .replace(/^Accuracy: .*$/m, 'Accuracy: ' + accuracyText(state.correct, state.decisions))
         .replace(/^(Box \d+): [^(\n]*\((\d+)\/(\d+)\)/gm, function (m, box, c, d) {
           return box + ': ' + accuracyText(Number(c), Number(d)) + ' (' + c + '/' + d + ')';
         });
+      // §14, §19, §20 and skill vs luck: the app's own figures, in the report
+      // Ram reads, signed in or not. Not mid-hand: the stakes are out but not
+      // booked, so the books cannot balance until the round settles.
+      try {
+        var figs = checkedFigures();
+        if (figs && state.rounds && state.phase !== 'player' && state.phase !== 'dealer') {
+          text += '\n' + window.BJFFigures.reportLines(figs, reconciliationNow(), state.rounds).join('\n');
+        }
+      } catch (e) { /* the engine's report stands without it */ }
+      report.value = text;
     }
   }
 
@@ -602,13 +621,12 @@
   }
 
   /** Structured context sent alongside the report text. */
-  function buildContext() {
-    var accuracy = accuracyText(state.correct, state.decisions);
-    var liveState = typeof window.BJF_LIVE_STATE === 'function' ? window.BJF_LIVE_STATE() : null;
-
-    // Deterministic financial reconciliation. Computed here from the same
-    // snapshot the report is built from, so the model is told the answer
-    // instead of estimating it from formatted currency strings.
+  /* Deterministic financial reconciliation, from the game's own totals: the
+     main game plus the side bets must equal what the bankroll moved, and the
+     boxes must add up to the main game. Used by the AI context AND written into
+     the session report (§14), so the verdict is the app's, never the model's. */
+  function reconciliationNow() {
+    /* global state */
     var mainPL = state.mainPL;
     var sideParts = { pairs: state.pairsPL, trilux: state.triluxPL, super: state.superPL };
     var sidePLsum = sideParts.pairs + sideParts.trilux + sideParts.super;
@@ -619,7 +637,7 @@
     var delta = Math.round((mainPL + sidePLsum - sessionPL) * 100) / 100;
     var boxDelta = Math.round((boxMainSum - mainPL) * 100) / 100;
 
-    var reconciliation = {
+    return {
       verdict: (Math.abs(delta) < 0.005 && Math.abs(boxDelta) < 0.005) ? 'PASS' : 'FAIL',
       mainPL: mainPL,
       pairsPL: sideParts.pairs,
@@ -637,9 +655,33 @@
         + 'financial_reconciliation; do not recompute it from the text report, '
         + 'and do not report a mismatch that contradicts it.',
     };
+  }
+
+  /** This session's figures the app checks itself (figures.js), or null. */
+  function checkedFigures() {
+    if (!window.BJFFigures) return null;
+    return window.BJFFigures.summary(window.BJFFigures.ledger(meta.sessionId).agg);
+  }
+
+  function buildContext() {
+    var accuracy = accuracyText(state.correct, state.decisions);
+    var liveState = typeof window.BJF_LIVE_STATE === 'function' ? window.BJF_LIVE_STATE() : null;
+    var figures = checkedFigures();
 
     return {
-      reconciliation: reconciliation,
+      reconciliation: reconciliationNow(),
+      // §19 exposure, §20 side bets per product, and skill vs luck: worked out
+      // by the app from the round log, so they are facts, not estimates.
+      checkedFigures: figures,
+      checkedFiguresNote: figures
+        ? 'Computed by the app from the round log and AUTHORITATIVE. Use them as given; do not '
+          + 'recompute. rounds is how many rounds they cover; if fewer than summary.rounds, '
+          + 'the rest were played on another device. skill_and_luck covers only rounds that '
+          + 'recorded expected values (rounds_covered); its figures are expected values for '
+          + "this game's rules, so call them expected, and say luck is the part no decision "
+          + 'controlled. Exposure gives three separate maxima; never merge them into one '
+          + '"largest wager".'
+        : null,
       rulesProfile: rulesProfile(),
       mode: (window.BJF_MODE || 'practice'),
       modeNote: (window.BJF_MODE === 'live')

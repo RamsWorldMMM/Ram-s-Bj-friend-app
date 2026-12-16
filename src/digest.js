@@ -14,6 +14,27 @@
  */
 
 import { rowsForSession, roundsOf, hasRoundLog } from './export.js';
+// The figures the app checks itself (books, exposure, side bets per product,
+// skill and luck): the same code the phone runs, so both say the same thing.
+import '../public/figures.js';
+
+const FIG = globalThis.BJFFigures;
+
+/** The session's books from the game's own totals: main + side bets must equal
+ *  what the bankroll moved (top-ups excluded), and the boxes must add up to the
+ *  main game. The same check as the phone's (cloud.js reconciliationNow). */
+function booksFromState(st) {
+  const main = Number(st.mainPL) || 0;
+  const side = (Number(st.pairsPL) || 0) + (Number(st.triluxPL) || 0) + (Number(st.superPL) || 0);
+  const session = (Number(st.bankroll) || 0) - (Number(st.start) || 0);
+  const boxes = Object.values(st.boxStats || {}).reduce((n, b) => n + (Number(b.mainPL) || 0), 0);
+  const delta = round2(main + side - session), boxDelta = round2(boxes - main);
+  return {
+    verdict: Math.abs(delta) < 0.005 && Math.abs(boxDelta) < 0.005 ? 'PASS' : 'FAIL',
+    main_pl: round2(main), side_pl: round2(side), main_plus_side: round2(main + side),
+    session_pl: round2(session), difference: delta, boxes_minus_main: boxDelta,
+  };
+}
 
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -529,7 +550,13 @@ export function stakingFrom(bets, meta = {}) {
  * not a reconstruction of it.
  */
 
-const MAX_MISTAKES_LISTED = 150;   // a bad session must not swell the file
+const MAX_MISTAKES_LISTED = 150;
+const CHECKED_NOTE = 'checked_by_app: books (every round\'s money adds up), exposure as three '
+  + 'separate maxima (largest first main bet, largest single hand once doubled or split, '
+  + 'most out in one round across every box and side bet), side bets per product (staked, '
+  + 'returned, net, return %, hits), and skill_and_luck (actual = expected with perfect play '
+  + '- cost of mistakes + luck; expected values for these rules, covering rounds_covered '
+  + 'rounds, i.e. those played from 16 Dec 2026).';   // a bad session must not swell the file
 
 function reportForSession(s) {
   let st = null;
@@ -572,6 +599,7 @@ function reportForSession(s) {
       longest_losing_rounds: Number(st.longestLossStreak) || 0,
     },
     largest_main_wager: round2(st.largestMainBet),
+    books_balance: booksFromState(st),
     bankroll: {
       start: round2(st.start), end: round2(st.bankroll),
       highest: round2(st.high), lowest: round2(st.low),
@@ -592,7 +620,10 @@ function reportForSession(s) {
 
 /** One report per session — the thing Ram used to paste, published instead. */
 export function buildReportDigest(sessions, meta = {}) {
-  const reports = sessions.map(reportForSession).filter(Boolean)
+  const reports = sessions.map((s) => {
+    const r = reportForSession(s);
+    return r && { ...r, checked_by_app: FIG.summary(FIG.aggregate(roundsOf(s))) };
+  }).filter(Boolean)
     .sort((a, b) => String(a.started_at || '').localeCompare(String(b.started_at || '')));
   const capped = reports.filter((r) => r.mistakes > r.mistakes_listed);
 
@@ -701,6 +732,10 @@ function deviationsForSession(s) {
           // The whole point: neutral means the cost is knowable, changed means
           // it never will be.
           shoe_effect: flow,
+          // A different thing: what the choice gave up ON AVERAGE against the
+          // correct play, priced by the strategy engine at the moment of the
+          // decision (money). Always defined once recorded; null before then.
+          expected_cost: typeof d.evCost === 'number' ? d.evCost : null,
 
           bankroll_available: d.bankrollAvailable ?? null,
           hand_bet: d.handBet ?? null,
@@ -986,7 +1021,7 @@ export function buildRawIndex(files, writtenPaths, meta = {}) {
  * only the session still being played ever needs rebuilding.
  */
 
-const FRAGMENT_VERSION = 3;
+const FRAGMENT_VERSION = 4;   // 4: figures (books, exposure, side bets, skill and luck)
 
 export function buildSessionFragment(s) {
   const rounds = roundsOf(s);
@@ -1024,6 +1059,7 @@ export function buildSessionFragment(s) {
     bets,
     deviations: deviationsForSession(s),
     report: reportForSession(s),
+    figures: FIG.aggregate(rounds),
     mistake_rows: rowsForSession(s)
       .filter((r) => r.decisions && r.decisions_incorrect)
       .map((r) => r.decisions),
@@ -1098,9 +1134,12 @@ export function buildAllFromFragments(sessions, frags, meta = {}) {
   const changed = deviations.filter((d) => d.shoe_effect === 'changed').length;
   const noCtx = deviations.filter((d) => d.bankroll_available === null).length;
 
-  const reports = frags.map((f) => f && f.report).filter(Boolean)
+  const reports = frags.map((f) => f && f.report
+    && { ...f.report, checked_by_app: f.figures ? FIG.summary(f.figures) : null }).filter(Boolean)
     .sort((a, b) => String(a.started_at || '').localeCompare(String(b.started_at || '')));
   const capped = reports.filter((r) => r.mistakes > r.mistakes_listed);
+  // Every session's figures as one lifetime total.
+  const lifetimeFigures = frags.reduce((acc, f) => (f && f.figures ? FIG.merge(acc, f.figures) : acc), null);
 
   return {
     summary: {
@@ -1121,6 +1160,8 @@ export function buildAllFromFragments(sessions, frags, meta = {}) {
           + 'decision, so they cannot be affected by how a hand was played.',
       ],
       lifetime: lifetime(rows),
+      checked_by_app_lifetime: lifetimeFigures ? FIG.summary(lifetimeFigures) : null,
+      checked_by_app_note: CHECKED_NOTE,
       sessions: rows,
     },
     shoes: {
@@ -1156,6 +1197,8 @@ export function buildAllFromFragments(sessions, frags, meta = {}) {
         capped.length
           ? `${capped.length} session(s) had more mistakes than the ${MAX_MISTAKES_LISTED} listed.`
           : 'Every mistake is listed in full; none were truncated.',
+        'books_balance and checked_by_app are worked out by the app and are authoritative. '
+          + CHECKED_NOTE,
       ],
       sessions: reports,
     },
@@ -1173,6 +1216,11 @@ export function buildAllFromFragments(sessions, frags, meta = {}) {
           + 'moment. That is not a mistake in judgement.',
         'Intent — deliberate or accidental — is not recorded and cannot be '
           + 'inferred from the action. Only Ram can say.',
+        'expected_cost is a different measure from shoe_effect: what the choice gave '
+          + 'up on average against the correct play, priced by the strategy engine at '
+          + 'the moment of the decision. It is an expectation, not what actually '
+          + 'happened, so it exists even where shoe_effect is "changed". null means the '
+          + 'decision predates the pricing (16 Dec 2026).',
         noCtx
           ? `${noCtx} of ${deviations.length} deviations predate the capture of `
             + 'bankroll and legality, so those fields are null — unknown, not false.'

@@ -105,6 +105,21 @@
           && hand.cards[0].r === hand.cards[1].r && bank < bet,
       });
 
+      /* What the choice was worth against the chart's play, priced now, while
+         the hand and the dealer's card are exactly as they were decided on
+         (figures.js, with the live table's advisor for this game's rules). Left
+         out if those have not loaded yet; the round says so in its totals. */
+      try {
+        if (window.BJFFigures && window.BJFAdvisor && state.dealer && state.dealer[0]) {
+          var v = window.BJFFigures.decisionValue(window.BJFAdvisor, hand.cards, state.dealer[0],
+            action, correct, bet, { splitAces: !!hand.splitAces, afterSplit: !!hand.isSplit });
+          if (v) {
+            var last = decisionCtx[r][b][decisionCtx[r][b].length - 1];
+            last.ev_cost = v.cost; last.ev_chosen = v.evChosen; last.ev_chart = v.evChart;
+          }
+        }
+      } catch (e) { /* unpriced; never let this touch the game */ }
+
       // Two rounds is all that is ever needed to match a snapshot; anything
       // older would just grow without end over a 2000-round session.
       Object.keys(decisionCtx).forEach(function (k) {
@@ -322,6 +337,11 @@
                 couldSplit: c.could_split,
                 doubleBlockedByBankroll: c.double_blocked_by_bankroll,
                 splitBlockedByBankroll: c.split_blocked_by_bankroll,
+                // In money: what this choice gave up against the chart's play
+                // (0 when it was the chart's play). Absent if it was not priced.
+                evCost: typeof c.ev_cost === 'number' ? c.ev_cost : undefined,
+                evChosen: typeof c.ev_chosen === 'number' ? c.ev_chosen : undefined,
+                evChart: typeof c.ev_chart === 'number' ? c.ev_chart : undefined,
               };
             }),
         };
@@ -333,6 +353,13 @@
     };
   }
 
+  /** The cloud session this round belongs to (cloud.js keeps it), so the
+   *  running total starts again with each new session. */
+  function figuresSession() {
+    try { return JSON.parse(localStorage.getItem('bjfCloudMeta') || '{}').sessionId || 'local'; }
+    catch (e) { return 'local'; }
+  }
+
   function captureRound() {
     var snap = snapshotRound();
     if (!snap) return;
@@ -341,6 +368,17 @@
     try {
       var resumes = typeof window.BJF_ROUND_RESUMES === 'function' ? window.BJF_ROUND_RESUMES() : 0;
       if (resumes) snap.resumedAfterReload = resumes;
+    } catch (e) { /* the round is captured either way */ }
+    // What perfect play expects from this round's bets (figures.js), and the
+    // session's running total of the figures the app checks itself.
+    try {
+      if (window.BJFFigures && window.BJFAdvisor) {
+        snap.expected = window.BJFFigures.roundExpectation(window.BJFAdvisor, snap);
+      }
+      if (window.BJFFigures) window.BJFFigures.ledgerAdd(figuresSession(), snap);
+      // settleRound writes the report BEFORE it saves, so the report's block
+      // would be a round behind: redraw it now this round is in the total.
+      if (typeof window.BJF_REFRESH_CHECKED === 'function') window.BJF_REFRESH_CHECKED();
     } catch (e) { /* the round is captured either way */ }
     // settleRound fires saveSession exactly once per round, but guard anyway.
     if (roundLog.length && roundLog[roundLog.length - 1].round === snap.round) {

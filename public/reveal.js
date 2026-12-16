@@ -1380,6 +1380,22 @@
     } catch (e) { /* the table plays the same without it */ }
   }
 
+  /* The figures the app checks itself (figures.js) and the strategy engine it
+     prices decisions with — the live table's advisor, which knows this game's
+     exact rules. Loaded here for the same reason as the others; async=false
+     keeps the two in order, since figures.js needs the advisor. */
+  function loadFigures() {
+    try {
+      ['/table/advisor.js', '/figures.js'].forEach(function (src) {
+        var id = 'bjf' + src.replace(/\W/g, '');
+        if (document.getElementById(id)) return;
+        var sc = document.createElement('script');
+        sc.id = id; sc.src = src; sc.async = false;
+        document.head.appendChild(sc);
+      });
+    } catch (e) { /* the table plays the same without it */ }
+  }
+
   /* The save warning. Loaded last on purpose: its saveSession wrapper must be
      the outermost, so it trims before every other layer saves and checks after
      they all have. */
@@ -1587,6 +1603,7 @@
 
   function boot() {
     scheduleFreshStart();
+    loadFigures();
     loadStakingPanel();
     loadWhatsNew();
     loadSaveWatch();

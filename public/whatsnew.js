@@ -30,6 +30,15 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.20',
+      date: '17 December 2026',
+      items: [
+        { kind: 'add', text: 'Your session report now ends with figures the app checks itself: whether the money adds up, round by round; your largest first bet, your largest single hand after doubles and splits, and the most you had out in one round; and for each side bet, what you staked, got back and netted.' },
+        { kind: 'add', text: 'Skill and luck: the report shows what perfect play would have expected, what your mistakes cost on average, and how much of the result was luck. It counts from the rounds you play from now on.' },
+        { kind: 'change', text: 'Gemini and ChatGPT now get the same figures, worked out by the app, instead of estimating them.' },
+      ],
+    },
+    {
       version: '1.4.19',
       date: '16 December 2026',
       items: [

@@ -148,13 +148,12 @@ Covered by 32 assertions in the browser suite.
 
 1. **§13 Accuracy display** — `4999/5000` still renders as `100.0%`. Rounding an
    imperfect score to 100% is wrong. Display string only.
-2. **§14 Reconciliation verdict in the report** — computed deterministically now,
-   but the report text still leaves the verdict to the model.
-3. **§19 Exposure split** — one "largest wager" number covers three different
-   concepts: largest initial main, largest hand exposure after doubles and
-   splits, and largest round exposure.
-4. **§20 Side-bet stake / return / ROI per product** — needs per-product stake
-   tracking. Today only net P/L per product exists.
+2. ~~**§14 Reconciliation verdict in the report**~~ — DONE v1.4.20: the session
+   report states the verdict (and checks every round), worked out by the app.
+3. ~~**§19 Exposure split**~~ — DONE v1.4.20: largest first main bet, largest
+   single hand after doubles and splits, most out in one round.
+4. ~~**§20 Side-bet stake / return / ROI per product**~~ — DONE v1.4.20: staked,
+   returned, net, return % and hits for Pairs, Trilux and Trilux Super.
 5. **§18 Report scopes** — Round / Shoe / Session / **Lifetime**. Lifetime is
    newly possible now that every session is retained.
 6. **§12 Immediate feedback as a mode** — feedback always shows after an action;
@@ -167,10 +166,8 @@ Covered by 32 assertions in the browser suite.
 
 ## Known gaps
 
-- **Offline play never reaches the server.** Rounds played signed out stay in
-  that browser only, and signing in afterwards does not upload them. Reproduced:
-  5 rounds signed out, then signed in, server still had 0 sessions. Needs an
-  outbox that queues regardless of auth state, plus a merge rule.
+- ~~**Offline play never reaches the server.**~~ FIXED v1.4.19: rounds played
+  signed out, or with no signal, go up on sign-in or when the signal returns.
 - **Live mode is hidden.** Set `SHOW_MODE_SWITCH = true` in `public/live.js` to
   bring the Practice/Live switch back. Nothing else needs changing.
 - **Vertex credential is an `authorized_user` key**, not a service account. It is

@@ -2,7 +2,7 @@
 // Kept in its own module so it can be revised without touching transport code.
 // Bump PROMPT_VERSION whenever the text below changes.
 
-export const PROMPT_VERSION = '1.0';
+export const PROMPT_VERSION = '1.1';
 
 export const SYSTEM_PROMPT = `SYSTEM PROMPT — RAM'S BJ FRIEND SESSION ANALYSIS AGENT
 Version: 1.0
@@ -340,6 +340,24 @@ If it reconciles, it is acceptable to note:
 "Financial totals reconcile."
 
 Never silently ignore a mismatch.
+
+The app now works this out itself and sends the verdict as context.reconciliation
+(and round by round in context.checkedFigures.books). Report that verdict; do not
+recompute it.
+
+APP-CHECKED FIGURES (context.checkedFigures). The app computes these from the
+round log and they are authoritative. Use them as given:
+- exposure: three separate maxima: the largest first main bet, the largest
+  single hand once doubled or split, and the most money out in one round across
+  every box and side bet. Never merge them into one "largest wager".
+- side_bets: per product, staked, returned, net, return % and hits. Base the
+  side-bet section on these.
+- skill_and_luck: the main game's expected result with perfect play, the cost of
+  mistakes, and luck, where actual = expected − cost of mistakes + luck. These
+  are expected values for this game's rules, so call them expected. Luck is the
+  part no decision controlled. Use them to answer question 8 of Section 1: was
+  the result driven by errors or by variance? They cover rounds_covered rounds
+  only; say so when that is fewer than the session's rounds.
 
 ==================================================
 10. SIDE-BET ANALYSIS
