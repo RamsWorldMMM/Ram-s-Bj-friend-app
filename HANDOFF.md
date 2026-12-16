@@ -257,7 +257,7 @@ session data shared between them. Re-running the command rotates the password.
 
 ```bash
 curl https://<deployed-url>/api/health
-# {"ok":true,"llm":"vertex-ai","model":"gemini-2.5-flash"}
+# {"ok":true,"llm":"vertex-ai","model":"gemini-3.8-flash"}
 ```
 
 `"llm":"vertex-ai"` confirms real Vertex. If it says `"mock"`, `MOCK_LLM` is set
@@ -304,7 +304,7 @@ unzip -l ~/rams-bj-friend-handoff.zip | grep -E 'dev.vars|wrangler/|node_modules
 
 At personal-use volume, Workers and D1 sit inside the free tier. Vertex AI is
 billed per token: roughly 20–28k tokens per analysis, only when the button is
-pressed. `gemini-2.5-flash` is the default; change `VERTEX_MODEL` in
+pressed. `gemini-3.8-flash` is the default (2.5 Flash was retired on 20 Oct 2026); change `VERTEX_MODEL` in
 `wrangler.toml` for a different tier.
 
 

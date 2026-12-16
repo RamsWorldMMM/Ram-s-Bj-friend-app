@@ -7,7 +7,7 @@ import {
   sessionCookie, clearCookie,
 } from './auth.js';
 import * as repo from './repo.js';
-import { analyseSession } from './vertex.js';
+import { analyseSession, DEFAULT_MODEL } from './vertex.js';
 import { rowsForSession, toCSV, caveatsFor, COLUMNS } from './export.js';
 import { ensureSchema, schemaReport } from './migrate.js';
 import { buildDigests, buildStakingDigest, buildReportDigest,
@@ -113,8 +113,8 @@ async function route(request, env, ctx, url) {
     return json({
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
-      model: env.VERTEX_MODEL || 'gemini-2.5-flash',
-      appVersion: '1.4.18',
+      model: env.VERTEX_MODEL || DEFAULT_MODEL,
+      appVersion: '1.4.19',
       schema,
     });
   }
@@ -247,7 +247,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.18' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.19' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -296,7 +296,7 @@ async function route(request, env, ctx, url) {
       const url2 = new URL(request.url);
       const backlog = url2.searchParams.get('backlog') !== '0';
       const result = await publishDigests(env, user.id, {
-        appVersion: '1.4.18',
+        appVersion: '1.4.19',
         backlog,
         // Lets the archive finish after the reply has gone, so Ram is not
         // waiting on fifteen seconds of raw-shoe writes he did not ask for.
@@ -438,7 +438,7 @@ async function analyzeHandler(request, env, user, sessionId) {
       sharedReportId,
       userId: user.id,
       status: 'error',
-      model: env.VERTEX_MODEL || 'gemini-2.5-flash',
+      model: env.VERTEX_MODEL || DEFAULT_MODEL,
       errorMessage: message,
     });
 

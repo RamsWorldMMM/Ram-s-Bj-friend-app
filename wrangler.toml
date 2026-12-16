@@ -33,20 +33,28 @@ database_name = "rams-bj-friend"
 database_id = "e0a11dec-cf72-48a9-a11c-8a01a8dcaef0"
 
 [vars]
-VERTEX_LOCATION = "us-central1"
-VERTEX_MODEL = "gemini-2.5-flash"
+# gemini-2.5-flash was retired on 20 Oct 2026 (Google's Gemini model lifecycle
+# page). gemini-3.8-flash is its listed replacement, supported until at least
+# 2 Sep 2027. Google lists it on the GLOBAL endpoint (not confirmed for
+# us-central1), so the location is "global"; src/vertex.js builds that URL.
+VERTEX_LOCATION = "global"
+VERTEX_MODEL = "gemini-3.8-flash"
 # GCP_PROJECT_ID is set here (not a secret — it's just an identifier).
 GCP_PROJECT_ID = "tryonme-20260731"     # <-- must match YOUR deployed project
 
-# Gemini 2.5 draws thinking tokens from the same budget as the answer, so
-# MAX_OUTPUT must cover both or the JSON is truncated mid-object.
+# Thinking tokens are drawn from the same budget as the answer, so MAX_OUTPUT
+# must cover both or the JSON is truncated mid-object.
 #
-# 12000 was not enough: 4096 of it went to thinking, leaving under 8000 for a
-# response schema with ten top-level sections, and a real session failed with
-# "truncated mid-JSON". Billing is per token GENERATED, not per token budgeted,
-# so headroom here costs nothing until it is used.
-# gemini-2.5-flash accepts up to 65535.
+# 12000 was not enough on Gemini 2.5: 4096 of it went to thinking, leaving under
+# 8000 for a response schema with ten top-level sections, and a real session
+# failed with "truncated mid-JSON". Billing is per token GENERATED, not per token
+# budgeted, so headroom here costs nothing until it is used.
+# gemini-3.8-flash accepts up to 65536.
 VERTEX_MAX_OUTPUT_TOKENS = "32000"
+# Gemini 3 thinks at a LEVEL: LOW, MEDIUM (Google's default) or HIGH. LOW keeps
+# the button quick; the figures are computed in code, the model only explains.
+VERTEX_THINKING_LEVEL = "LOW"
+# Used only if VERTEX_MODEL is set back to a Gemini 2.x model.
 VERTEX_THINKING_BUDGET = "4096"
 
 # Secrets — never put these in this file. Set them with:

@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.18";
+  var APP_VERSION = "Ram's BJ Friend v1.4.19";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -375,11 +375,29 @@
     return typeof state !== 'undefined' && state && (state.phase === 'player' || state.phase === 'dealer');
   }
 
+  /* Every settled round marks the game as waiting to go up, signed in or not.
+     Signed out it used to mark nothing, so signing in afterwards sent nothing:
+     rounds played signed out (no signal, or "Continue offline") stayed on the
+     phone until another round was played signed in, and the last ones of a
+     session never went up at all. Measured 11 Sep: 5 rounds, then sign-in, 0 on
+     the server. Now sign-in sends them (resumeDone). */
   function scheduleSync() {
-    if (!currentUser) return;
     syncPending = true;
+    if (!currentUser) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(flushSync, 400);
+  }
+
+  /* This phone holds rounds of its game that the server has not confirmed: the
+     round log keeps every one until the server says it has it (history.js), so
+     this survives a reload. A game with no rounds has nothing to send, and is
+     never sent just for being there: an empty copy must not become the newest
+     saved game. */
+  function hasUnsent() {
+    /* global state */
+    if (typeof state === 'undefined' || !state || !state.rounds) return false;
+    if (typeof window.BJF_ROUNDS_SINCE !== 'function' || typeof window.BJF_ACK_THROUGH !== 'function') return false;
+    return window.BJF_ROUNDS_SINCE(window.BJF_ACK_THROUGH(), 1).length > 0;
   }
 
   function settleWaiters(err) {
@@ -941,10 +959,13 @@
         && Math.abs((a.bankroll || 0) - (b.bankroll || 0)) < 0.005;
   }
 
-  /* Once the check has answered: start sending, and say so. */
+  /* Once the check has answered: start sending, and say so. Whatever this phone
+     holds that the server does not goes up now, without waiting for the next
+     round: play from before sign-in, or from before a reload. */
   function resumeDone() {
     resumeChecked = true;
     resumeDelay = 0;
+    if (hasUnsent()) syncPending = true;
     emitHealth();
     if (syncPending) flushSync();
   }
@@ -1294,12 +1315,12 @@
 
     el('cloudOfflineBtn').addEventListener('click', function () {
       el('cloudOverlay').classList.add('hidden');
-      setStatus('', 'Offline — not saving');
+      setStatus('', 'Offline: saved here, sent when you sign in');
     });
 
     el('cloudPill').addEventListener('click', function () {
       if (!currentUser) { requireLogin(); return; }
-      if (!confirm('Sign out? Local play continues, but nothing will sync.')) return;
+      if (!confirm('Sign out? Play carries on here and is sent when you sign in again.')) return;
       api(API.logout, { method: 'POST' }).then(function () {
         currentUser = null;
         resumeChecked = false;
@@ -1344,18 +1365,44 @@
     wireAuthUI();
     installHooks();
 
-    // Retry a stalled sync when connectivity returns.
-    window.addEventListener('online', function () { if (syncPending) flushSync(); });
+    // When connectivity returns: retry a stalled sync, or the sign-in check that
+    // never got through.
+    window.addEventListener('online', function () {
+      if (meUnreachable) { meDelay = 0; checkMe(); }
+      else if (syncPending) flushSync();
+    });
 
+    checkMe(true);
+  }
+
+  /* Who is signed in. Opened with no signal, the page used to say "Local only"
+     and never ask again: everything played until a reload stayed on the phone.
+     Now it keeps asking, backing off to two minutes, and asks at once when the
+     phone says it is back online. Rounds played meanwhile go up on sign-in. */
+  var meUnreachable = false;
+  var meDelay = 0;
+  var meTimer = null;
+  function checkMe(first) {
+    clearTimeout(meTimer);
     api(API.me)
-      .then(function (res) { onSignedIn(res.user, { offerRestore: true }); })
+      .then(function (res) {
+        meUnreachable = false;
+        onSignedIn(res.user, { offerRestore: true });
+      })
       .catch(function (err) {
         if (err.status === 401) {
-          el('cloudOverlay').classList.remove('hidden');
+          meUnreachable = false;
           setStatus('', 'Sign in to sync');
+          // On load, ask. Later (the signal came back mid-game), ask only between
+          // hands: the pill still says it, and a tap on it opens the sign-in.
+          if (first || !midHand()) el('cloudOverlay').classList.remove('hidden');
+          emitHealth();
         } else {
-          // No API reachable (opened as a bare file, or Worker down).
-          setStatus('', 'Local only');
+          // No API reachable: no signal, or the Worker is down.
+          meUnreachable = true;
+          setStatus('', 'Offline: saved here, sent when back online');
+          meDelay = Math.min(120000, meDelay ? meDelay * 2 : 5000);
+          meTimer = setTimeout(checkMe, meDelay);
         }
       });
   }

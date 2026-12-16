@@ -299,5 +299,5 @@ Failed Vertex calls return HTTP 502 with the reason and are written to
 
 **Cost.** D1 and Workers sit inside the free tier at personal-use volumes. Vertex
 is billed per token; each analysis is one request and only fires when you press
-the button. `gemini-2.5-flash` is the default — change `VERTEX_MODEL` in
+the button. `gemini-3.8-flash` is the default (2.5 Flash was retired on 20 Oct 2026) — change `VERTEX_MODEL` in
 `wrangler.toml` for a different tier.

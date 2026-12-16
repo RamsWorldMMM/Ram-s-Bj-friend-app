@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.19',
+      date: '16 December 2026',
+      items: [
+        { kind: 'fix', text: 'Play while signed out, or with no signal, is now saved to your account as soon as you sign in or the signal comes back. Before, those rounds stayed only on the phone until you played another round signed in, and the last rounds of a session could be left behind.' },
+        { kind: 'fix', text: '"Analyse with Gemini" now uses Google\'s newer AI model. Google retired the one it used in October, so the button may have shown an error since then.' },
+      ],
+    },
+    {
       version: '1.4.18',
       date: '12 December 2026',
       items: [

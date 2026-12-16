@@ -159,8 +159,42 @@ function buildUserPrompt({ reportText, context, previousCheckpoint }) {
  * Runs the session report through Gemini and returns structured insights.
  * Set MOCK_LLM=1 to exercise the full pipeline without GCP credentials.
  */
+/* The model when VERTEX_MODEL is not set. gemini-2.5-flash was retired on
+   20 Oct 2026 (Google's Gemini model lifecycle page); gemini-3.8-flash is listed
+   as its replacement and is supported until at least 2 Sep 2027. */
+export const DEFAULT_MODEL = 'gemini-3.8-flash';
+
+/** The generateContent URL. "global" is Google's global endpoint, which has no
+ *  region in its host name; a region (us-central1, …) has its own host. */
+export function vertexEndpoint(project, location, model) {
+  const host = location === 'global' ? 'aiplatform.googleapis.com' : `${location}-aiplatform.googleapis.com`;
+  return `https://${host}/v1/projects/${project}/locations/${location}/publishers/google/models/${model}:generateContent`;
+}
+
+/** Generation settings for the model family. Gemini 2.x takes a thinking
+ *  BUDGET in tokens and ran here at temperature 0.2; Gemini 3 takes a thinking
+ *  LEVEL (LOW / MEDIUM / HIGH; MINIMAL is refused), and Google advises leaving
+ *  its temperature at the default 1.0: lower values can make it loop. */
+export function generationConfigFor(model, env) {
+  const cfg = {
+    // Thinking tokens are drawn from this same budget, so it must cover the
+    // reasoning AND the JSON answer. Too low and the response is truncated
+    // mid-object, which fails to parse.
+    maxOutputTokens: Number(env.VERTEX_MAX_OUTPUT_TOKENS) || 12000,
+    responseMimeType: 'application/json',
+    responseSchema: RESPONSE_SCHEMA,
+  };
+  if (/^gemini-2\./.test(model)) {
+    cfg.temperature = 0.2;        // analysis should be reproducible, not creative
+    cfg.thinkingConfig = { thinkingBudget: Number(env.VERTEX_THINKING_BUDGET ?? 4096) };
+  } else {
+    cfg.thinkingConfig = { thinkingLevel: String(env.VERTEX_THINKING_LEVEL || 'LOW').toUpperCase() };
+  }
+  return cfg;
+}
+
 export async function analyseSession(env, { reportText, context, previousCheckpoint }) {
-  const model = env.VERTEX_MODEL || 'gemini-2.5-flash';
+  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
   const started = Date.now();
 
   if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
@@ -168,15 +202,13 @@ export async function analyseSession(env, { reportText, context, previousCheckpo
   }
 
   const project = env.GCP_PROJECT_ID;
-  const location = env.VERTEX_LOCATION || 'us-central1';
+  const location = env.VERTEX_LOCATION || 'global';
   if (!project || project.startsWith('REPLACE_WITH')) {
     throw new Error('GCP_PROJECT_ID is not configured');
   }
 
   const token = await getAccessToken(env);
-  const endpoint =
-    `https://${location}-aiplatform.googleapis.com/v1/projects/${project}` +
-    `/locations/${location}/publishers/google/models/${model}:generateContent`;
+  const endpoint = vertexEndpoint(project, location, model);
 
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -190,18 +222,7 @@ export async function analyseSession(env, { reportText, context, previousCheckpo
         role: 'user',
         parts: [{ text: buildUserPrompt({ reportText, context, previousCheckpoint }) }],
       }],
-      generationConfig: {
-        temperature: 0.2,          // analysis should be reproducible, not creative
-        // Gemini 2.5 thinks by default and thinking tokens are drawn from this
-        // same budget, so it must cover reasoning AND the JSON answer. Too low
-        // and the response is truncated mid-object, which fails to parse.
-        maxOutputTokens: Number(env.VERTEX_MAX_OUTPUT_TOKENS) || 12000,
-        thinkingConfig: {
-          thinkingBudget: Number(env.VERTEX_THINKING_BUDGET ?? 4096),
-        },
-        responseMimeType: 'application/json',
-        responseSchema: RESPONSE_SCHEMA,
-      },
+      generationConfig: generationConfigFor(model, env),
     }),
   });
 
@@ -220,7 +241,7 @@ export async function analyseSession(env, { reportText, context, previousCheckpo
       throw new Error(
         `Vertex AI hit the token ceiling before answering (thinking used `
         + `${usage.thoughtsTokenCount ?? '?'} tokens). Raise VERTEX_MAX_OUTPUT_TOKENS `
-        + 'or lower VERTEX_THINKING_BUDGET.'
+        + 'or lower the thinking (VERTEX_THINKING_LEVEL, or VERTEX_THINKING_BUDGET on Gemini 2).'
       );
     }
     throw new Error(`Vertex AI returned no analysis (${finish || 'no candidates returned'})`);
