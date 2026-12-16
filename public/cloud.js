@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.20";
+  var APP_VERSION = "Ram's BJ Friend v1.4.21";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -127,6 +127,15 @@
 
   function injectStyles() {
     var css = ''
+      // Report scopes (§18) and the AI coach's follow-ups / lifetime review.
+      + '.bjf-scope-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px;font-size:.8rem}'
+      + '.bjf-scope-bar span{color:var(--muted);margin-right:2px}'
+      + '.bjf-scope-bar button[aria-pressed="true"]{background:var(--accent,#0b5d3b);color:#fff;border-color:transparent}'
+      + '.ai-buttons{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}'
+      + '.ai-scope{font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:6px}'
+      + '.ai-followups{margin-top:16px;border-top:1px solid rgba(0,0,0,.08);padding-top:10px}'
+      + '.ai-qa{margin:8px 0;font-size:.88rem}.ai-qa .q{font-weight:700}.ai-qa .a{white-space:pre-wrap;margin-top:3px}'
+      + '.ai-ask{display:flex;gap:6px;margin-top:8px}.ai-ask input{flex:1;min-width:0;padding:6px 8px;font-size:.9rem}'
       // "Use app live": see injectUI. Its own class, so the phone rule that
       // shrinks .cloud-pill to a dot leaves it readable.
       + '.live-cta{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 6px 5px 11px;'
@@ -255,7 +264,8 @@
       '<div class="section-heading">' +
         '<div><h2>Gemini session analysis</h2>' +
         '<p>Generated automatically by Gemini on Vertex AI and saved with the session.</p></div>' +
-        '<button id="aiRefreshBtn" class="secondary small">Reload latest</button>' +
+        '<div class="ai-buttons"><button id="aiLifetimeBtn" class="secondary small" type="button">Analyse every session</button>' +
+        '<button id="aiRefreshBtn" class="secondary small">Reload latest</button></div>' +
       '</div>' +
       '<div id="aiContent" class="muted" style="margin-top:12px">' +
         'Press “Analyse with Gemini” above after playing some rounds.</div>';
@@ -561,9 +571,9 @@
       // Ram reads, signed in or not. Not mid-hand: the stakes are out but not
       // booked, so the books cannot balance until the round settles.
       try {
-        var figs = checkedFigures();
-        if (figs && state.rounds && state.phase !== 'player' && state.phase !== 'dealer') {
-          text += '\n' + window.BJFFigures.reportLines(figs, reconciliationNow(), state.rounds).join('\n');
+        if (state.rounds && state.phase !== 'player' && state.phase !== 'dealer') {
+          var lines = scopedBlock();
+          if (lines) text += '\n' + lines.join('\n');
         }
       } catch (e) { /* the engine's report stands without it */ }
       report.value = text;
@@ -663,13 +673,114 @@
     return window.BJFFigures.summary(window.BJFFigures.ledger(meta.sessionId).agg);
   }
 
+  /* §18 REPORT SCOPES. The checked block can show this round, this shoe, this
+     session or every session. Round and shoe come from the round log on this
+     phone (a shoe is ~25 rounds, always still on it); the session from its
+     running total; the lifetime from the server, which holds every session.
+     The analysis sent to Gemini always uses the session. */
+  var SCOPE_KEY = 'bjfFiguresScope';
+  var figScope = (function () { try { return localStorage.getItem(SCOPE_KEY) || 'session'; } catch (e) { return 'session'; } }());
+  var lifetimeFigs = null;      // { at, sessions, figures } once fetched
+  var lifetimeBusy = false;
+
+  function scopedBlock() {
+    var F = window.BJFFigures;
+    if (!F) return null;
+    var log = typeof window.BJF_ROUND_LOG === 'function' ? window.BJF_ROUND_LOG() : [];
+    var last = log.length ? log[log.length - 1] : null;
+    if (figScope === 'round') {
+      return F.reportLines(F.summary(F.aggregate(last ? [last] : [])), null, 0,
+        'Checked by the app — this round' + (last ? ' (round ' + last.round + ')' : ''));
+    }
+    if (figScope === 'shoe') {
+      var shoeRounds = last ? log.filter(function (r) { return r.shoeNumber === last.shoeNumber; }) : [];
+      return F.reportLines(F.summary(F.aggregate(shoeRounds)), null, 0,
+        'Checked by the app — this shoe' + (last ? ' (shoe ' + last.shoeNumber + ', ' + shoeRounds.length + ' rounds)' : ''));
+    }
+    if (figScope === 'lifetime') {
+      if (!currentUser) return ['', 'Checked by the app — every session', 'Sign in to see the figures for every session.'];
+      if (!lifetimeFigs) {
+        loadLifetimeFigures();
+        return ['', 'Checked by the app — every session', 'Loading…'];
+      }
+      if (!lifetimeFigs.figures) return ['', 'Checked by the app — every session', 'No sessions stored yet.'];
+      return F.reportLines(lifetimeFigs.figures, null, 0, 'Checked by the app — every session ('
+        + lifetimeFigs.sessions + ' sessions, as of ' + lifetimeFigs.at.toLocaleTimeString() + ')');
+    }
+    var figs = checkedFigures();
+    return figs ? F.reportLines(figs, reconciliationNow(), state.rounds, 'Checked by the app — this session') : null;
+  }
+
+  function loadLifetimeFigures() {
+    if (lifetimeBusy || !currentUser) return;
+    lifetimeBusy = true;
+    api('/api/figures/lifetime').then(function (res) {
+      lifetimeFigs = { at: new Date(), sessions: res.sessions, figures: res.figures };
+    }).catch(function () {
+      lifetimeFigs = { at: new Date(), sessions: 0, figures: null };
+    }).then(function () { lifetimeBusy = false; restateAccuracy(); });
+  }
+
+  function setScope(scope) {
+    figScope = scope;
+    try { localStorage.setItem(SCOPE_KEY, scope); } catch (e) { /* this load only */ }
+    if (scope === 'lifetime') lifetimeFigs = null;     // fresh each time it is chosen
+    renderScopeButtons();
+    restateAccuracy();
+  }
+
+  function renderScopeButtons() {
+    var bar = el('bjfScopeBar');
+    if (!bar) return;
+    Array.prototype.forEach.call(bar.querySelectorAll('button[data-scope]'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-scope') === figScope ? 'true' : 'false');
+    });
+  }
+
+  function injectScopeBar() {
+    var report = el('analysisReport');
+    if (!report || el('bjfScopeBar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'bjfScopeBar';
+    bar.className = 'bjf-scope-bar';
+    bar.innerHTML = '<span>Checked figures for:</span>'
+      + [['round', 'This round'], ['shoe', 'This shoe'], ['session', 'This session'], ['lifetime', 'Every session']]
+        .map(function (x) { return '<button type="button" class="secondary small" data-scope="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-scope]');
+      if (b) setScope(b.getAttribute('data-scope'));
+    });
+    report.parentNode.insertBefore(bar, report);
+    renderScopeButtons();
+  }
+
   function buildContext() {
     var accuracy = accuracyText(state.correct, state.decisions);
     var liveState = typeof window.BJF_LIVE_STATE === 'function' ? window.BJF_LIVE_STATE() : null;
     var figures = checkedFigures();
 
+    // Each mistake with what it gave up on average, from the round log on this
+    // phone, so "which mistake cost the most?" has an answer.
+    var mistakeCosts = [];
+    try {
+      var rl = typeof window.BJF_ROUND_LOG === 'function' ? window.BJF_ROUND_LOG() : [];
+      rl.forEach(function (r) {
+        (r.boxes || []).forEach(function (bx) {
+          (bx.decisions || []).forEach(function (d) {
+            if (d.correct === false) {
+              mistakeCosts.push({ round: r.round, box: bx.number, hand: (d.hand || []).join(' '), dealer: d.dealerFirst,
+                chose: d.chosen, correct_play: d.recommended,
+                expected_cost: typeof d.evCost === 'number' ? d.evCost : null });
+            }
+          });
+        });
+      });
+    } catch (e) { mistakeCosts = []; }
+
     return {
       reconciliation: reconciliationNow(),
+      // Most recent first, capped; expected_cost is in money (null = not priced).
+      mistakeCosts: mistakeCosts.slice(-150).reverse(),
       // §19 exposure, §20 side bets per product, and skill vs luck: worked out
       // by the app from the round log, so they are facts, not estimates.
       checkedFigures: figures,
@@ -737,9 +848,14 @@
         + 'committed but not yet settled, so the figures cannot reconcile.');
       return;
     }
-    // Guarantee the text report and the JSON context come from the same instant.
+    // Guarantee the text report and the JSON context come from the same instant,
+    // and that the checked block in it is the session's, whatever is on screen.
+    var shownScope = figScope;
+    figScope = 'session';
     if (typeof window.refreshAnalysis === 'function') window.refreshAnalysis();
     report = el('analysisReport') ? el('analysisReport').value : report;
+    figScope = shownScope;
+    restateAccuracy();
 
     if (btn) { btn.disabled = true; btn.textContent = 'Analysing…'; }
     renderMessage('Sending this session to Gemini on Vertex AI…');
@@ -862,8 +978,75 @@
     if (analysis.created_at) bits.push(fmtDate(analysis.created_at));
     if (bits.length) html += '<div class="ai-meta">' + escapeHTML(bits.join(' · ')) + '</div>';
 
+    // Follow-up questions, for a session analysis that is stored.
+    if (analysis.id && !analysis.lifetime) {
+      html += '<div class="ai-followups"><strong style="font-size:.9rem">Ask Gemini about this analysis</strong>'
+        + '<div id="aiFollowList"></div>'
+        + '<form id="aiAskForm" class="ai-ask"><input id="aiAskInput" type="text" maxlength="1000" '
+        + 'placeholder="e.g. Which mistake cost me the most?" autocomplete="off">'
+        + '<button type="submit" class="secondary small">Ask</button></form></div>';
+    }
+
     box.className = '';
-    box.innerHTML = html;
+    box.innerHTML = (analysis.lifetime
+      ? '<div class="ai-scope">Every session: ' + escapeHTML(String(analysis.sessions || '?')) + ' sessions, '
+        + escapeHTML(String(analysis.rounds || '?')) + ' rounds</div>' : '') + html;
+    if (analysis.id && !analysis.lifetime) wireFollowups(analysis.id);
+  }
+
+  function renderFollowups(list) {
+    var box = el('aiFollowList');
+    if (!box) return;
+    box.innerHTML = (list || []).map(function (f) {
+      return '<div class="ai-qa"><div class="q">' + escapeHTML(f.question) + '</div>'
+        + '<div class="a">' + (f.status === 'complete' ? escapeHTML(f.answer || '')
+          : f.status === 'pending' ? '<span class="muted">Thinking…</span>'
+          : '<span class="muted">Could not answer: ' + escapeHTML(f.error_message || 'error') + '</span>')
+        + '</div></div>';
+    }).join('');
+  }
+
+  function wireFollowups(analysisId) {
+    var list = [];
+    if (currentUser) {
+      // Earlier questions go in FRONT of any asked meanwhile: replacing the list
+      // dropped a question asked before this arrived, and its answer with it.
+      api('/api/analyses/' + analysisId + '/followups').then(function (res) {
+        Array.prototype.unshift.apply(list, res.followups || []); renderFollowups(list);
+      }).catch(function () { /* none shown */ });
+    }
+    var form = el('aiAskForm');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!currentUser) { requireLogin(); return; }
+      var input = el('aiAskInput'), q = (input.value || '').trim();
+      if (!q) return;
+      input.value = '';
+      var pending = { question: q, status: 'pending' };
+      list.push(pending); renderFollowups(list);
+      api('/api/analyses/' + analysisId + '/ask', { method: 'POST', body: JSON.stringify({ question: q }) })
+        .then(function (res) { pending.status = 'complete'; pending.answer = res.followup.answer; })
+        .catch(function (err) { pending.status = 'error'; pending.error_message = err.message; })
+        .then(function () { renderFollowups(list); });
+    });
+  }
+
+  /* A Gemini review of every session at once (§18 Lifetime). */
+  function runLifetimeAnalysis() {
+    if (!currentUser) { requireLogin(); return; }
+    var btn = el('aiLifetimeBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Analysing…'; }
+    renderMessage('Sending every session to Gemini… this takes up to a minute.');
+    syncNow().catch(function () { /* the server reviews what it holds */ })
+      .then(function () { return api('/api/analyses/lifetime', { method: 'POST' }); })
+      .then(function (res) {
+        var a = res.analysis;
+        renderAnalysis({ json: a.analysis_json, text: a.analysis_text, model: a.model,
+          lifetime: true, sessions: a.sessions, rounds: a.rounds });
+      })
+      .catch(function (err) { renderMessage('The lifetime analysis failed: ' + err.message); })
+      .then(function () { if (btn) { btn.disabled = false; btn.textContent = 'Analyse every session'; } });
   }
 
   // ----------------------------------------------------------------- history
@@ -932,6 +1115,7 @@
       } else {
         var a = complete[0];
         renderAnalysis({
+          id: a.id,
           json: a.analysis_json,
           text: a.analysis_text,
           model: a.model,
@@ -1374,6 +1558,7 @@
       });
     });
 
+    el('aiLifetimeBtn').addEventListener('click', runLifetimeAnalysis);
     el('aiRefreshBtn').addEventListener('click', function () {
       if (!currentUser) { requireLogin(); return; }
       viewSession(meta.sessionId);
@@ -1401,6 +1586,7 @@
     bootRounds = (typeof state !== 'undefined' && state && state.rounds) || 0;
     injectStyles();
     injectUI();
+    injectScopeBar();
     stampBuild();
     injectCapitalControl();
     injectPublishControl();

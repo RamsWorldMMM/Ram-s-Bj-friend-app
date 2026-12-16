@@ -7,12 +7,12 @@ import {
   sessionCookie, clearCookie,
 } from './auth.js';
 import * as repo from './repo.js';
-import { analyseSession, DEFAULT_MODEL } from './vertex.js';
+import { analyseSession, analyseLifetime, answerFollowUp, DEFAULT_MODEL } from './vertex.js';
 import { rowsForSession, toCSV, caveatsFor, COLUMNS } from './export.js';
 import { ensureSchema, schemaReport } from './migrate.js';
 import { buildDigests, buildStakingDigest, buildReportDigest,
-         buildDeviationDigest } from './digest.js';
-import { publishDigests } from './publish.js';
+         buildDeviationDigest, lifetimeViewFromFragments } from './digest.js';
+import { publishDigests, currentFragments } from './publish.js';
 
 // The live table's phone ↔ screen relay (a Durable Object class must be exported
 // from the main module).
@@ -114,7 +114,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.20',
+      appVersion: '1.4.21',
       schema,
     });
   }
@@ -247,7 +247,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.20' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.21' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -296,7 +296,7 @@ async function route(request, env, ctx, url) {
       const url2 = new URL(request.url);
       const backlog = url2.searchParams.get('backlog') !== '0';
       const result = await publishDigests(env, user.id, {
-        appVersion: '1.4.20',
+        appVersion: '1.4.21',
         backlog,
         // Lets the archive finish after the reply has gone, so Ram is not
         // waiting on fifteen seconds of raw-shoe writes he did not ask for.
@@ -330,6 +330,81 @@ async function route(request, env, ctx, url) {
   if (path === '/api/sessions' && method === 'GET') {
     const { results } = await repo.listSessions(env.DB, user.id);
     return json({ sessions: results ?? [] });
+  }
+
+  // ---- lifetime (§18) and the AI coach's follow-ups (v1.4.21) -------------
+
+  // Every session's figures as one total, for the report's Lifetime scope.
+  if (path === '/api/figures/lifetime' && method === 'GET') {
+    const { sessions, frags } = await currentFragments(env, user.id);
+    const view = lifetimeViewFromFragments(sessions, frags);
+    return json({ sessions: sessions.length, figures: view.checked_by_app_lifetime });
+  }
+
+  if (path === '/api/analyses/lifetime/latest' && method === 'GET') {
+    const row = await repo.latestLifetimeAnalysis(env.DB, user.id);
+    return json({ analysis: row ? { ...row, analysis_json: row.analysis_json ? JSON.parse(row.analysis_json) : null } : null });
+  }
+
+  // A Gemini review of every session at once.
+  if (path === '/api/analyses/lifetime' && method === 'POST') {
+    const { sessions, frags } = await currentFragments(env, user.id);
+    if (!sessions.length) return error('No sessions to review yet.', 400);
+    const view = lifetimeViewFromFragments(sessions, frags);
+    const L = view.lifetime;
+    const summaryText = `${sessions.length} sessions, ${L.rounds} rounds, ${L.decisions} decisions, `
+      + `accuracy ${L.accuracy_pct}%, total P/L £${L.total_pl}, main P/L £${L.main_pl}, side-bet P/L £${L.side_pl}.`;
+    const id = crypto.randomUUID();
+    try {
+      const result = await analyseLifetime(env, { summaryText, context: view });
+      await repo.saveLifetimeAnalysis(env.DB, {
+        id, userId: user.id, status: 'complete', model: result.model, promptVersion: result.promptVersion,
+        sessions: sessions.length, rounds: L.rounds, analysisText: result.text, analysisJson: result.json,
+        promptTokens: result.promptTokens, candidateTokens: result.candidateTokens,
+        totalTokens: result.totalTokens, latencyMs: result.latencyMs,
+      });
+      return json({ analysis: { id, status: 'complete', model: result.model, sessions: sessions.length,
+        rounds: L.rounds, analysis_text: result.text, analysis_json: result.json } });
+    } catch (err) {
+      const message = String(err && err.message || err).slice(0, 2000);
+      await repo.saveLifetimeAnalysis(env.DB, { id, userId: user.id, status: 'error', errorMessage: message,
+        sessions: sessions.length, rounds: L.rounds });
+      return error('The lifetime analysis failed: ' + message, 502);
+    }
+  }
+
+  // Follow-up questions on an analysis: the earlier ones, and a new one.
+  const askMatch = path.match(/^\/api\/analyses\/([A-Za-z0-9_-]+)\/(ask|followups)$/);
+  if (askMatch) {
+    const analysisId = askMatch[1];
+    const a = await repo.analysisForFollowUp(env.DB, user.id, analysisId);
+    if (!a) return error('Analysis not found', 404);
+    if (askMatch[2] === 'followups' && method === 'GET') {
+      return json({ followups: await repo.listFollowups(env.DB, user.id, analysisId) });
+    }
+    if (askMatch[2] === 'ask' && method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const question = String(body.question || '').trim().slice(0, 1000);
+      if (!question) return error('Ask a question first.', 400);
+      const history = (await repo.listFollowups(env.DB, user.id, analysisId))
+        .filter((f) => f.status === 'complete').slice(-6);
+      const id = crypto.randomUUID();
+      try {
+        const r = await answerFollowUp(env, {
+          reportText: a.report_text,
+          context: a.context_json ? JSON.parse(a.context_json) : {},
+          analysis: a.analysis_json ? JSON.parse(a.analysis_json) : { text: a.analysis_text },
+          history, question,
+        });
+        await repo.saveFollowup(env.DB, { id, analysisId, userId: user.id, question, answer: r.text,
+          status: 'complete', model: r.model, totalTokens: r.totalTokens, latencyMs: r.latencyMs });
+        return json({ followup: { id, question, answer: r.text, status: 'complete' } });
+      } catch (err) {
+        const message = String(err && err.message || err).slice(0, 2000);
+        await repo.saveFollowup(env.DB, { id, analysisId, userId: user.id, question, status: 'error', errorMessage: message });
+        return error('Could not answer: ' + message, 502);
+      }
+    }
   }
 
   if (path === '/api/analyses' && method === 'GET') {

@@ -193,48 +193,45 @@ export function generationConfigFor(model, env) {
   return cfg;
 }
 
-export async function analyseSession(env, { reportText, context, previousCheckpoint }) {
+/** One generateContent call: the model, endpoint and Google sign-in shared by
+ *  every use here. Returns the raw reply, its text and token counts. */
+async function callGemini(env, { systemText, userText, generationConfig }) {
   const model = env.VERTEX_MODEL || DEFAULT_MODEL;
-  const started = Date.now();
-
-  if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
-    return mockAnalysis(model, started, context, previousCheckpoint);
-  }
-
   const project = env.GCP_PROJECT_ID;
   const location = env.VERTEX_LOCATION || 'global';
   if (!project || project.startsWith('REPLACE_WITH')) {
     throw new Error('GCP_PROJECT_ID is not configured');
   }
-
   const token = await getAccessToken(env);
-  const endpoint = vertexEndpoint(project, location, model);
-
-  const res = await fetch(endpoint, {
+  const res = await fetch(vertexEndpoint(project, location, model), {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{
-        role: 'user',
-        parts: [{ text: buildUserPrompt({ reportText, context, previousCheckpoint }) }],
-      }],
-      generationConfig: generationConfigFor(model, env),
+      systemInstruction: { parts: [{ text: systemText }] },
+      contents: [{ role: 'user', parts: [{ text: userText }] }],
+      generationConfig,
     }),
   });
-
   if (!res.ok) {
     throw new Error(`Vertex AI request failed (${res.status}): ${await res.text()}`);
   }
-
   const data = await res.json();
   const candidate = data.candidates?.[0];
-  const finish = candidate?.finishReason;
-  const text = candidate?.content?.parts?.map((p) => p.text).join('') ?? '';
-  const usage = data.usageMetadata || {};
+  return {
+    model,
+    finish: candidate?.finishReason,
+    // Thought-signature parts carry no text; join() treats them as empty.
+    text: candidate?.content?.parts?.map((p) => p.text).join('') ?? '',
+    usage: data.usageMetadata || {},
+  };
+}
+
+/** The structured analysis: JSON to RESPONSE_SCHEMA, with the errors that say
+ *  which setting to change when the token ceiling cuts it short. */
+async function structuredAnalysis(env, systemText, userText, started) {
+  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
+  const r = await callGemini(env, { systemText, userText, generationConfig: generationConfigFor(model, env) });
+  const { text, finish, usage } = r;
 
   if (!text) {
     if (finish === 'MAX_TOKENS') {
@@ -259,7 +256,7 @@ export async function analyseSession(env, { reportText, context, previousCheckpo
     );
   }
   return {
-    model,
+    model: r.model,
     promptVersion: PROMPT_VERSION,
     json: parsed,
     text: renderAnalysis(parsed),
@@ -270,7 +267,87 @@ export async function analyseSession(env, { reportText, context, previousCheckpo
   };
 }
 
-/** Flattens the structured analysis into the Section 18 layout. */
+export async function analyseSession(env, { reportText, context, previousCheckpoint }) {
+  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
+  const started = Date.now();
+  if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
+    return mockAnalysis(model, started, context, previousCheckpoint);
+  }
+  return structuredAnalysis(env, SYSTEM_PROMPT,
+    buildUserPrompt({ reportText, context, previousCheckpoint }), started);
+}
+
+/* ------------------------------------------------------------ lifetime --- */
+
+const LIFETIME_RULES = `
+
+==================================================
+LIFETIME REVIEW (this request)
+==================================================
+
+This request is NOT one session. It is a review of every session Ram has
+recorded, given as per-session rows, lifetime totals, the app-checked lifetime
+figures and his recurring mistake patterns. Fill the same output structure, but
+answer across sessions:
+- trends over time (is accuracy improving? which mistakes persist or have gone?),
+- what drives the lifetime result: main game, side bets, mistakes or luck (use
+  checked_by_app_lifetime.skill_and_luck, which covers only the rounds that
+  recorded expected values, and say how many those are),
+- which habit, if fixed, is worth the most.
+Where a field is about "this session", answer it for the lifetime instead and
+say so. Never invent per-round detail that the summary does not contain.`;
+
+/** A review of every session at once: the same output as a session analysis. */
+export async function analyseLifetime(env, { summaryText, context }) {
+  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
+  const started = Date.now();
+  if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
+    return mockAnalysis(model, started, context, null);
+  }
+  const userText = 'LIFETIME SUMMARY\n' + summaryText
+    + '\n\nLIFETIME CONTEXT (JSON, computed by the app; authoritative)\n' + JSON.stringify(context);
+  return structuredAnalysis(env, SYSTEM_PROMPT + LIFETIME_RULES, userText, started);
+}
+
+/* ---------------------------------------------------------- follow-ups --- */
+
+const FOLLOW_UP_RULES = `
+
+==================================================
+FOLLOW-UP QUESTION (this request)
+==================================================
+
+You already wrote the analysis given below for this session. Ram is now asking
+a follow-up question about it. Answer that question directly:
+- in plain, simple English, short sentences, at most about 200 words;
+- using only the session data, the app-checked figures and your analysis;
+  use the app-checked figures as given and never recompute them;
+- if the data cannot answer the question, say so and say what is missing;
+- follow the responsible-coaching rules above.
+Answer in plain text, not JSON.`;
+
+/** An answer to a question about an analysis already given. Plain text. */
+export async function answerFollowUp(env, { reportText, context, analysis, history, question }) {
+  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
+  const started = Date.now();
+  if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
+    return { model: 'mock', text: `Mock answer to: ${question}`, totalTokens: 0, latencyMs: Date.now() - started };
+  }
+  const earlier = (history || []).map((h, i) => `Q${i + 1}: ${h.question}\nA${i + 1}: ${h.answer}`).join('\n\n');
+  const userText = 'SESSION REPORT\n' + (reportText || '(none)')
+    + '\n\nSESSION CONTEXT (JSON)\n' + JSON.stringify(context || {})
+    + '\n\nYOUR ANALYSIS (JSON)\n' + JSON.stringify(analysis || {})
+    + (earlier ? '\n\nEARLIER QUESTIONS AND YOUR ANSWERS\n' + earlier : '')
+    + '\n\nQUESTION\n' + question;
+  const cfg = generationConfigFor(model, env);
+  delete cfg.responseSchema;
+  cfg.responseMimeType = 'text/plain';
+  cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, 8000);
+  const r = await callGemini(env, { systemText: SYSTEM_PROMPT + FOLLOW_UP_RULES, userText, generationConfig: cfg });
+  if (!r.text) throw new Error(`Vertex AI returned no answer (${r.finish || 'no candidates returned'})`);
+  return { model: r.model, text: r.text.trim(), totalTokens: r.usage.totalTokenCount ?? null, latencyMs: Date.now() - started };
+}
+
 export function renderAnalysis(a) {
   const lines = ['SESSION ASSESSMENT', ''];
   if (a.session_assessment) lines.push(a.session_assessment, '');

@@ -154,8 +154,9 @@ Covered by 32 assertions in the browser suite.
    single hand after doubles and splits, most out in one round.
 4. ~~**§20 Side-bet stake / return / ROI per product**~~ — DONE v1.4.20: staked,
    returned, net, return % and hits for Pairs, Trilux and Trilux Super.
-5. **§18 Report scopes** — Round / Shoe / Session / **Lifetime**. Lifetime is
-   newly possible now that every session is retained.
+5. ~~**§18 Report scopes**~~ — DONE v1.4.21: Round / Shoe / Session / Every
+   session for the checked figures, plus a Gemini review of every session and
+   follow-up questions on an analysis.
 6. **§12 Immediate feedback as a mode** — feedback always shows after an action;
    the brief wants it opt-in.
 7. **§23b Shoe replay** — the initial shoe order is still not captured, so rounds

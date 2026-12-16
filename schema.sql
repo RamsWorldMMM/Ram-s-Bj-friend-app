@@ -160,3 +160,39 @@ CREATE TABLE IF NOT EXISTS ai_analyses (
 
 CREATE INDEX IF NOT EXISTS idx_analyses_session ON ai_analyses(session_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analyses_user ON ai_analyses(user_id, created_at DESC);
+
+-- Follow-up questions on an analysis, and analyses of every session at once
+-- (v1.4.21). src/migrate.js creates these on a database made before them.
+CREATE TABLE IF NOT EXISTS ai_followups (
+  id            TEXT PRIMARY KEY,
+  analysis_id   TEXT NOT NULL,
+  user_id       TEXT NOT NULL,
+  question      TEXT NOT NULL,
+  answer        TEXT,
+  status        TEXT NOT NULL DEFAULT 'pending',
+  model         TEXT,
+  error_message TEXT,
+  total_tokens  INTEGER,
+  latency_ms    INTEGER,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS ai_lifetime_analyses (
+  id               TEXT PRIMARY KEY,
+  user_id          TEXT NOT NULL,
+  status           TEXT NOT NULL DEFAULT 'pending',
+  model            TEXT,
+  prompt_version   TEXT,
+  sessions         INTEGER,
+  rounds           INTEGER,
+  analysis_text    TEXT,
+  analysis_json    TEXT,
+  error_message    TEXT,
+  prompt_tokens    INTEGER,
+  candidate_tokens INTEGER,
+  total_tokens     INTEGER,
+  latency_ms       INTEGER,
+  created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_followups_analysis ON ai_followups(analysis_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_lifetime_user ON ai_lifetime_analyses(user_id, created_at);

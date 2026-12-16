@@ -281,10 +281,10 @@
   /** Lines for the session report. `recon` is the session-level check worked
    *  out from the game's own totals (cloud.js); `rounds` is the session's
    *  round count, to say what the running total covers. */
-  function reportLines(sum, recon, rounds) {
+  function reportLines(sum, recon, rounds, title) {
     var L = [];
     L.push('');
-    L.push('Checked by the app');
+    L.push(title || 'Checked by the app');
     if (recon) {
       L.push('Books balance: ' + recon.verdict + ' — main ' + money(recon.mainPL) + ' + side bets '
         + money(recon.sidePLTotal) + ' = ' + money(recon.mainPlusSide) + ' against session '
@@ -295,7 +295,7 @@
         + (sum.books.rounds_not_adding_up ? ', ' + sum.books.rounds_not_adding_up + ' not adding up (first: round '
           + sum.books.first_round_not_adding_up + ')' : ', every one adds up'));
     }
-    if (!sum.rounds) { L.push('(No rounds recorded on this phone for this session yet.)'); return L; }
+    if (!sum.rounds) { L.push('(No rounds recorded for this yet.)'); return L; }
     var cover = rounds && sum.rounds < rounds
       ? ' (rounds ' + sum.first_round + '–' + sum.last_round + ', the ' + sum.rounds + ' played on this phone)' : '';
     var e = sum.exposure;

@@ -668,3 +668,52 @@ export function listAnalyses(db, userId, limit = 50) {
     LIMIT ?
   `).bind(userId, limit).all();
 }
+
+/* ------------------------------------------------ follow-ups and lifetime --- */
+
+/** An analysis of this user's, with the report and context it was made from. */
+export async function analysisForFollowUp(db, userId, analysisId) {
+  return db.prepare(`
+    SELECT a.id, a.session_id, a.analysis_json, a.analysis_text, a.status,
+           r.report_text, r.context_json
+    FROM ai_analyses a LEFT JOIN shared_reports r ON r.id = a.shared_report_id
+    WHERE a.id = ? AND a.user_id = ?
+  `).bind(analysisId, userId).first();
+}
+
+export async function listFollowups(db, userId, analysisId) {
+  const { results } = await db.prepare(`
+    SELECT id, question, answer, status, error_message, created_at FROM ai_followups
+    WHERE analysis_id = ? AND user_id = ? ORDER BY created_at, rowid
+  `).bind(analysisId, userId).all();
+  return results || [];
+}
+
+export async function saveFollowup(db, row) {
+  await db.prepare(`
+    INSERT INTO ai_followups (id, analysis_id, user_id, question, answer, status, model,
+                              error_message, total_tokens, latency_ms)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(row.id, row.analysisId, row.userId, row.question, row.answer ?? null, row.status,
+          row.model ?? null, row.errorMessage ?? null, row.totalTokens ?? null, row.latencyMs ?? null).run();
+}
+
+export async function saveLifetimeAnalysis(db, row) {
+  await db.prepare(`
+    INSERT INTO ai_lifetime_analyses (id, user_id, status, model, prompt_version, sessions, rounds,
+      analysis_text, analysis_json, error_message, prompt_tokens, candidate_tokens, total_tokens, latency_ms)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(row.id, row.userId, row.status, row.model ?? null, row.promptVersion ?? null,
+          row.sessions ?? null, row.rounds ?? null, row.analysisText ?? null,
+          row.analysisJson ? JSON.stringify(row.analysisJson) : null, row.errorMessage ?? null,
+          row.promptTokens ?? null, row.candidateTokens ?? null, row.totalTokens ?? null,
+          row.latencyMs ?? null).run();
+}
+
+export async function latestLifetimeAnalysis(db, userId) {
+  return db.prepare(`
+    SELECT id, status, model, sessions, rounds, analysis_text, analysis_json, error_message, created_at
+    FROM ai_lifetime_analyses WHERE user_id = ? AND status = 'complete'
+    ORDER BY created_at DESC, rowid DESC LIMIT 1
+  `).bind(userId).first();
+}

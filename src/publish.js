@@ -144,27 +144,16 @@ async function putFile(token, owner, name, path, branch, text, message, compare 
 }
 
 /**
- * Rebuilds the digests from stored play and commits any that changed.
- * Unchanged files are skipped so the history stays meaningful rather than
- * filling with identical commits.
+ * Every session of this user with its cached fragment brought up to date: the
+ * stale ones (in practice the session still being played; on a cold cache,
+ * all of them) rebuilt a few at a time and written back. Shared by the
+ * publish and by the lifetime figures, which need the same thing.
  */
-export async function publishDigests(env, userId, opts = {}) {
-  const token = env.GITHUB_TOKEN;
-  if (!token) throw new Error('GITHUB_TOKEN is not configured on this Worker.');
-
-  const owner = env.GITHUB_OWNER || 'RamsWorldMMM';
-  const name = env.GITHUB_REPO || 'Ram-s-Bj-friend-app';
-  const branch = env.GITHUB_BRANCH || 'main';
-
-  const t = [];
-  const mark = (label, from) => { t.push([label, Math.round(Date.now() - from)]); return Date.now(); };
-  let t0 = Date.now();
-
+export async function currentFragments(env, userId) {
   /* Pull the rows WITHOUT the 30 MB of round logs, then rebuild only the
    * sessions whose cached fragment is out of date — in practice the one still
    * being played, and on the very first run all of them. */
   const sessions = await repo.exportSessionsLean(env.DB, userId);
-  t0 = mark('d1-lean', t0);
 
   /* Parse each cached fragment ONCE. fragmentIsCurrent parsed all 64 to read a
    * version field and fragmentOf parsed all 64 again to use them — 2.2 MB of
@@ -227,7 +216,28 @@ export async function publishDigests(env, userId, opts = {}) {
       await repo.saveFragments(env.DB, userId, rebuilt);
     } catch { /* the figures are already built; the cache is an optimisation */ }
   }
-  t0 = mark('fragments:' + stale.length, t0);
+  return { sessions, frags, rebuiltCount: stale.length };
+}
+
+/**
+ * Rebuilds the digests from stored play and commits any that changed.
+ * Unchanged files are skipped so the history stays meaningful rather than
+ * filling with identical commits.
+ */
+export async function publishDigests(env, userId, opts = {}) {
+  const token = env.GITHUB_TOKEN;
+  if (!token) throw new Error('GITHUB_TOKEN is not configured on this Worker.');
+
+  const owner = env.GITHUB_OWNER || 'RamsWorldMMM';
+  const name = env.GITHUB_REPO || 'Ram-s-Bj-friend-app';
+  const branch = env.GITHUB_BRANCH || 'main';
+
+  const t = [];
+  const mark = (label, from) => { t.push([label, Math.round(Date.now() - from)]); return Date.now(); };
+  let t0 = Date.now();
+
+  const { sessions, frags, rebuiltCount } = await currentFragments(env, userId);
+  t0 = mark('fragments:' + rebuiltCount, t0);
   const generatedAt = new Date().toISOString();
   const built = buildAllFromFragments(sessions, frags, {
     generatedAt, appVersion: opts.appVersion,

@@ -30,6 +30,15 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.21',
+      date: '17 December 2026',
+      items: [
+        { kind: 'add', text: 'Above your session report you can choose what the checked figures cover: this round, this shoe, this session, or every session you have played (every session needs you signed in).' },
+        { kind: 'add', text: 'Ask Gemini about its analysis: type a question under it, such as "Which mistake cost me the most?", and it answers from your session.' },
+        { kind: 'add', text: '"Analyse every session", in the Gemini panel, reviews all your sessions together: how you are trending, which habits persist, and what drives your overall result.' },
+      ],
+    },
+    {
       version: '1.4.20',
       date: '17 December 2026',
       items: [

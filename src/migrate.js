@@ -50,6 +50,39 @@ const REQUIRED_TABLES = [
       stored_at  TEXT    NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (session_id, round)
     )`],
+  /* Follow-up questions on an analysis, and analyses of every session at
+     once (v1.4.21). Separate tables: a lifetime analysis has no one session,
+     and ai_analyses.session_id must name one. */
+  ['ai_followups', `CREATE TABLE IF NOT EXISTS ai_followups (
+      id            TEXT PRIMARY KEY,
+      analysis_id   TEXT NOT NULL,
+      user_id       TEXT NOT NULL,
+      question      TEXT NOT NULL,
+      answer        TEXT,
+      status        TEXT NOT NULL DEFAULT 'pending',
+      model         TEXT,
+      error_message TEXT,
+      total_tokens  INTEGER,
+      latency_ms    INTEGER,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    )`],
+  ['ai_lifetime_analyses', `CREATE TABLE IF NOT EXISTS ai_lifetime_analyses (
+      id               TEXT PRIMARY KEY,
+      user_id          TEXT NOT NULL,
+      status           TEXT NOT NULL DEFAULT 'pending',
+      model            TEXT,
+      prompt_version   TEXT,
+      sessions         INTEGER,
+      rounds           INTEGER,
+      analysis_text    TEXT,
+      analysis_json    TEXT,
+      error_message    TEXT,
+      prompt_tokens    INTEGER,
+      candidate_tokens INTEGER,
+      total_tokens     INTEGER,
+      latency_ms       INTEGER,
+      created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+    )`],
 ];
 
 let settled = false;          // per-isolate: reconcile once, not per request

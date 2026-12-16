@@ -1250,6 +1250,21 @@ export function buildAllFromFragments(sessions, frags, meta = {}) {
  * no round logs at all. Bodies are built only for the shoes actually going up,
  * from blobs loaded for just those sessions.
  */
+/** Every session at once, from the cached fragments, for the lifetime figures
+ *  and the lifetime analysis. Leaner than buildAllFromFragments: no staking
+ *  statistics (the permutation test is the costly part), no shoe list. */
+export function lifetimeViewFromFragments(sessions, frags) {
+  const rows = sessionRows(sessions);
+  const figures = frags.reduce((acc, f) => (f && f.figures ? FIG.merge(acc, f.figures) : acc), null);
+  return {
+    lifetime: lifetime(rows),
+    checked_by_app_lifetime: figures ? FIG.summary(figures) : null,
+    checked_by_app_note: CHECKED_NOTE,
+    sessions: rows,
+    mistake_patterns: mistakePatternsFrom(frags.flatMap((f) => (f && f.mistake_rows) || [])).slice(0, 40),
+  };
+}
+
 export function shoeIndexFromFragments(sessions, frags) {
   const live = sessions.reduce((newest, s) => (
     !newest || String(s.updated_at || '') > String(newest.updated_at || '') ? s : newest
