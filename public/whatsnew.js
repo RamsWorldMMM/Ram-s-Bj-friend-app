@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.28',
+      date: '17 December 2026',
+      items: [
+        { kind: 'change', text: 'The app now updates itself. When a new version is out it reloads on its own the next time you come back to it, between rounds and never in the middle of a hand, after saving your play. You no longer need to refresh.' },
+      ],
+    },
+    {
       version: '1.4.27',
       date: '17 December 2026',
       items: [

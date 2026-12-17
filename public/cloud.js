@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.27";
+  var APP_VERSION = "Ram's BJ Friend v1.4.28";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -1709,7 +1709,88 @@
       else if (syncPending) flushSync();
     });
 
+    watchForUpdates();
     checkMe(true);
+  }
+
+  /* ------------------------------------------------ ALWAYS THE LATEST (v1.4.28)
+   * Ram keeps the game open in a tab for days. On 17 Dec his phone was still
+   * running 1.4.17 while 1.4.21 was live, so every fix since sat unused until
+   * he happened to refresh. Now, whenever the page comes back into view (he
+   * switches back to it, unlocks the phone), when the signal returns, and every
+   * fifteen minutes while he is looking at it, it asks the server which version
+   * is live. If that is newer, the page reloads itself:
+   *   - only between rounds, never with a hand in play;
+   *   - never while he is typing, or while a sync, a send or an analysis runs;
+   *   - after sending any rounds the server does not have yet (they are kept
+   *     on the phone anyway, so a reload loses nothing).
+   * If the reloaded page is somehow still behind, it does not try again for
+   * that version: no reload loops. "What's new" then says what changed. */
+  var UPDATE_EVERY_MS = 15 * 60 * 1000;
+  var updateAskedAt = 0, updateWanted = null, reloadTimer = null;
+
+  function versionOf(v) {
+    var m = String(v || '').match(/(\d+)\.(\d+)\.(\d+)/);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  }
+  function isNewer(a, b) {
+    a = versionOf(a); b = versionOf(b);
+    if (!a || !b) return false;
+    for (var i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] > b[i];
+    return false;
+  }
+  function busyForReload() {
+    if (midHand()) return true;
+    if (syncInFlight) return true;
+    var f = document.activeElement;
+    if (f && (f.tagName === 'TEXTAREA' || f.tagName === 'INPUT' || f.isContentEditable) && f.value) return true;
+    return ['shareReportBtn', 'publishDataBtn', 'aiLifetimeBtn'].some(function (id) {
+      var b = el(id); return !!(b && b.disabled);
+    });
+  }
+  function checkForUpdate(force) {
+    var now = Date.now();
+    if (!force && now - updateAskedAt < 60000) return;
+    updateAskedAt = now;
+    fetch('/api/health', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (h) {
+        if (!h || !isNewer(h.appVersion, APP_VERSION)) return;
+        var tried = null;
+        try { tried = sessionStorage.getItem('bjfReloadedFor'); } catch (e) { tried = null; }
+        if (tried === h.appVersion) return;            // reloaded for it once already
+        updateWanted = h.appVersion;
+        reloadWhenSafe();
+      })
+      .catch(function () { /* no signal: asked again when it returns */ });
+  }
+  function reloadWhenSafe() {
+    clearTimeout(reloadTimer);
+    if (!updateWanted) return;
+    if (busyForReload()) { reloadTimer = setTimeout(reloadWhenSafe, 2000); return; }
+    try { sessionStorage.setItem('bjfReloadedFor', updateWanted); } catch (e) { /* no storage */ }
+    var go = function () { window.location.reload(); };
+    if (currentUser && hasUnsent()) {
+      Promise.race([
+        syncNow().catch(function () {}),
+        new Promise(function (r) { setTimeout(r, 4000); }),
+      ]).then(go);
+    } else {
+      go();
+    }
+  }
+  function watchForUpdates() {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') checkForUpdate(false);
+    });
+    // Back from the browser's page cache (back button, app switch on iPhone).
+    window.addEventListener('pageshow', function (e) { if (e.persisted) checkForUpdate(true); });
+    window.addEventListener('online', function () { checkForUpdate(true); });
+    setInterval(function () { if (document.visibilityState === 'visible') checkForUpdate(true); }, UPDATE_EVERY_MS);
+    // Once just after opening too: a page the browser served from its own
+    // store, with yesterday's scripts, is caught here.
+    setTimeout(function () { checkForUpdate(true); }, 5000);
+    window.BJF_CHECK_UPDATE = function () { checkForUpdate(true); };   // for the tests
   }
 
   /* Who is signed in. Opened with no signal, the page used to say "Local only"
