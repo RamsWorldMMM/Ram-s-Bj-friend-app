@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.23',
+      date: '17 December 2026',
+      items: [
+        { kind: 'add', text: 'Live table: under each hand there is now "I doubled" and "I split". The camera cannot tell a double from a hit, so tap it when you do: the move is then graded, and a doubled hand counts at twice the stake. A tap just after the card lands still counts; tap again to undo.' },
+      ],
+    },
+    {
       version: '1.4.22',
       date: '17 December 2026',
       items: [

@@ -4,10 +4,14 @@
  *   - another card lands in his box            → he HIT
  *   - the dealer starts drawing (2nd card)     → every hand still live STOOD
  *   - the round is cleared with a hand open    → it STOOD
- * Two are left out for now, by agreement (3 Dec): a DOUBLE looks exactly like a
- * hit followed by a stand (one more card, then nothing), and a SPLIT turns one
- * hand into two that the zone cannot tell apart. Both are still ADVISED; they are
- * just not graded. A hand where a split may have happened is not followed further.
+ * Two the cards cannot give away: a DOUBLE looks exactly like a hit followed by
+ * a stand (one more card, then nothing), and a SPLIT turns one hand into two that
+ * the zone cannot tell apart. So he says so: a "Doubled" or "Split" tap for the
+ * box is a mark in the round, in time order with the cards (round.marks). With a
+ * mark the decision is graded, and a doubled box settles at twice the stake. A
+ * tap a moment AFTER the card landed still counts: it re-labels the move just
+ * read. Without a mark they stay ungraded, as before. After a split the box is
+ * still not followed further: its hands cannot be told apart.
  *
  * analyseRound() replays the round's cards in the order they were seen. At each
  * moment it knows the exact shoe (everything seen before, nothing after), so the
@@ -29,6 +33,12 @@
     ['D', 'B1', 'B2'].forEach(function (z) {
       (round[z] || []).forEach(function (c, i) { ev.push({ zone: z, code: c.code, seq: c.seq != null ? c.seq : c.t || i }); });
     });
+    // His "Doubled" / "Split" taps, in the same sequence as the cards.
+    (round.marks || []).forEach(function (m) {
+      if ((m.box === 'B1' || m.box === 'B2') && (m.action === 'D' || m.action === 'P')) {
+        ev.push({ zone: m.box, mark: m.action, seq: m.seq });
+      }
+    });
     return ev.sort(function (a, b) { return a.seq - b.seq; });
   }
 
@@ -42,6 +52,7 @@
     var hands = { D: [], B1: [], B2: [] };
     var pending = {};            // box -> decision waiting for his action
     var untracked = {};          // box -> true once a split may have happened
+    var doubled = {};            // box -> true once he said he doubled
     var decisions = [];
     var dealerDrew = false;
 
@@ -58,17 +69,32 @@
       // card means either a double (no choice left) or a hit then a stand.
       if (prev && prev.action === 'H?') {
         if (action === 'H') prev.action = 'H';
-        else action = 'S?';
+        else if (action === 'S') action = 'S?';
       }
       if (action === 'H' && p.best === 'D') action = 'H?';      // or a double: cannot tell yet
       if (action === 'H' && p.best === 'P') { action = 'P?'; untracked[box] = true; }   // or a split
       p.action = action;
       decisions.push(p);
     }
+    /* His tap. Before the card: it is his decision. After it (one card since
+       the move was read): it re-labels that move. */
+    function mark(box, action) {
+      var prev = lastOf(box), p = pending[box];
+      // Doubles and splits are only ever made on two cards.
+      var afterCard = prev && prev.cards.length === 2 && hands[box].length === 3
+        && (action === 'D' ? (prev.action === 'H?' || prev.action === 'H')
+                           : (prev.action === 'P?' || prev.action === 'H'));
+      if (afterCard) prev.action = action;               // the card that just came was his double / split card
+      else if (p && p.cards.length === 2) resolve(box, action);
+      else return;                                       // matches no move: ignored
+      delete pending[box];
+      if (action === 'D') doubled[box] = true;
+      else untracked[box] = true;
+    }
     function refresh() {
       var up = hands.D[0];
       BOXES.forEach(function (b) {
-        if (untracked[b] || dealerDrew || !up) return;
+        if (untracked[b] || doubled[b] || dealerDrew || !up) return;
         var cards = hands[b];
         if (cards.length < 2) return;
         var hs = A.handState(cards);
@@ -81,6 +107,7 @@
     }
 
     ev.forEach(function (e) {
+      if (e.mark) { mark(e.zone, e.mark); refresh(); return; }
       A.removeCard(shoe, e.code);
       if (e.zone === 'D') {
         hands.D.push(e.code);
@@ -98,20 +125,20 @@
 
     // Grade what can be graded.
     decisions.forEach(function (d) {
-      d.graded = d.action === 'H' || d.action === 'S';
+      d.graded = d.action === 'H' || d.action === 'S' || d.action === 'D' || d.action === 'P';
       if (!d.graded) return;
       d.correct = d.action === d.best;
       var got = d.evs[d.action];
       d.cost = d.correct || got === undefined ? 0 : d.evs[d.best] - got;   // per unit staked
     });
 
-    var results = closed ? settle(A, hands, untracked, decisions) : null;
+    var results = closed ? settle(A, hands, untracked, decisions, doubled) : null;
     return { hands: hands, pending: pending, decisions: decisions, untracked: untracked,
-             dealerDrew: dealerDrew, results: results };
+             doubled: doubled, dealerDrew: dealerDrew, results: results };
   }
 
   /* The engine's own settlement (index.html settleHand), per box, per unit. */
-  function settle(A, hands, untracked, decisions) {
+  function settle(A, hands, untracked, decisions, doubled) {
     var out = {};
     var d = hands.D, dt = A.handState(d), dealerBJ = d.length === 2 && dt.total === 21;
     BOXES.forEach(function (b) {
@@ -130,7 +157,8 @@
       else if (hs.total > dt.total) r = { result: 'won', units: 1 };
       else if (hs.total < dt.total) r = { result: 'lost', units: -1 };
       else r = { result: 'push', units: 0 };
-      if (maybeDouble && r.units !== null) r.maybeDouble = true;   // stake may have been doubled
+      if (doubled && doubled[b] && r.units !== null) { r.units *= 2; r.doubled = true; }   // he said so
+      else if (maybeDouble && r.units !== null) r.maybeDouble = true;   // stake may have been doubled
       out[b] = r;
     });
     return out;

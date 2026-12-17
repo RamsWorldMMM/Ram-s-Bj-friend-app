@@ -33,7 +33,7 @@
   var LABEL = { D: 'Dealer', B1: 'Box 1', B2: 'Box 2' };
   var ACTION = { H: 'HIT', S: 'STAND', D: 'DOUBLE', P: 'SPLIT' };
   var ACTION_WORD = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split' };
-  var DID = { H: 'Hit', S: 'Stood', 'H?': 'Hit or doubled', 'S?': 'Stood (or had doubled)', 'P?': 'Hit or split' };
+  var DID = { H: 'Hit', S: 'Stood', D: 'Doubled', P: 'Split', 'H?': 'Hit or doubled', 'S?': 'Stood (or had doubled)', 'P?': 'Hit or split' };
   var SUIT_SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
   var DEFAULT_RECTS = {
     D: { x: 0.30, y: 0.02, w: 0.40, h: 0.42 },
@@ -46,7 +46,8 @@
 
   // ------------------------------------------------------------------ state
 
-  function emptyRound() { return { D: [], B1: [], B2: [] }; }
+  // marks: his "Doubled" / "Split" taps, in sequence with the cards (session.js).
+  function emptyRound() { return { D: [], B1: [], B2: [], marks: [] }; }
   function fresh() {
     return { v: 1, settings: { unit: 100, maxUnits: 8, decks: 6, stake: 100 },
              rects: JSON.parse(JSON.stringify(DEFAULT_RECTS)),
@@ -274,8 +275,38 @@
     var h = 0; A.CODES.forEach(function (c, i) { h = (h * 31 + st.shoe.counts[c] * (i + 1)) | 0; }); return h;
   }
 
+  /* "Doubled" / "Split": the moves the cards cannot show. Offered on a hand of
+     two cards, and just after its next card (a tap a moment late still counts);
+     a second tap undoes it. */
+  function markOf(z) {
+    var m = (st.round.marks || []).filter(function (x) { return x.box === z; });
+    return m.length ? m[m.length - 1].action : null;
+  }
+  function markButtons(z, cards, an) {
+    var on = markOf(z);
+    var last = null;
+    an.decisions.forEach(function (d) { if (d.box === z) last = d; });
+    var justAfter = cards.length === 3 && last && last.cards.length === 2;
+    var pair = cards.length >= 2 && A.rankOf(cards[0]) === A.rankOf(cards[1]);
+    var canD = on === 'D' || (cards.length === 2 && an.pending[z]) || (justAfter && (last.action === 'H?' || last.action === 'H'));
+    var canP = on === 'P' || (pair && ((cards.length === 2 && an.pending[z]) || (justAfter && (last.action === 'P?' || last.action === 'H'))));
+    if (!canD && !canP) return '';
+    var b = function (a, word) {
+      return '<button type="button" class="btn small' + (on === a ? ' on' : '') + '" data-mark="' + z + ':' + a + '">'
+        + (on === a ? '✓ ' + word + ' (undo)' : 'I ' + word.toLowerCase()) + '</button>';
+    };
+    return '<div class="marks">' + (canD ? b('D', 'Doubled') : '') + (canP ? b('P', 'Split') : '') + '</div>';
+  }
+  function toggleMark(z, action) {
+    var marks = st.round.marks || (st.round.marks = []);
+    var had = markOf(z) === action;
+    st.round.marks = marks.filter(function (x) { return x.box !== z; });
+    if (!had) st.round.marks.push({ box: z, action: action, t: Date.now(), seq: ++st.seq });
+    save(); render();
+  }
+
   function didLine(d) {
-    if (!d.graded) return '<div class="did">· ' + DID[d.action] + ' on ' + handName(d) + ' — not graded yet (doubles and splits)</div>';
+    if (!d.graded) return '<div class="did">· ' + DID[d.action] + ' on ' + handName(d) + ' — not graded: tap Doubled or Split if you did</div>';
     if (d.correct) return '<div class="did good">✓ ' + DID[d.action] + ' on ' + handName(d) + '</div>';
     return '<div class="did bad">✗ ' + DID[d.action] + ' on ' + handName(d) + ' — ' + ACTION_WORD[d.best]
       + ' was better (' + money(d.cost * st.settings.stake) + ' expected)</div>';
@@ -335,7 +366,11 @@
         + '</span><span class="note">' + (hs.hard > 21 ? 'bust' : (hs.soft ? 'soft ' : '') + hs.total) + '</span></div>';
       var log = an.decisions.filter(function (d) { return d.box === z; }).map(didLine).join('');
       var p = an.pending[z], body;
-      if (an.untracked[z]) body = '<div class="note">Split? This box is not followed further this round — its cards still count.</div>';
+      var marked = markOf(z);
+      if (an.untracked[z]) body = '<div class="note">' + (marked === 'P'
+        ? 'Split — the two hands are not followed further this round; their cards still count.'
+        : 'Split? This box is not followed further this round — its cards still count. Tap Split if you did.') + '</div>';
+      else if (an.doubled[z] && cards.length === 2) body = '<div class="act D">DOUBLED</div><div class="note">One card to come.</div>';
       else if (p) {
         var evs = Object.keys(p.evs).sort(function (a, b) { return p.evs[b] - p.evs[a]; }).map(function (a) {
           return '<span class="' + (a === p.best ? 'top' : '') + '">' + ACTION_WORD[a] + ' ' + signed(p.evs[a] * 100, 1) + '</span>';
@@ -353,7 +388,7 @@
       else if (cards.length < 2) body = '<div class="note">Dealing…</div>';
       else if (!up) body = '<div class="note">Waiting for the dealer\'s card.</div>';
       else body = '<div class="note">Done — dealer to play.</div>';
-      html += '<div class="hand' + (p ? ' best' : '') + '">' + head + body + log + '</div>';
+      html += '<div class="hand' + (p ? ' best' : '') + '">' + head + body + markButtons(z, cards, an) + log + '</div>';
       mm.boxes.push(moveTile(z, cards, hs, p, an.untracked[z], up));
     });
     if (!html) html = '<div class="note">Dealing…</div>';
@@ -512,8 +547,8 @@
       + '</div>';
     html += '<div class="note" style="margin-top:8px">Hands: ' + s.won + ' won · ' + s.lost + ' lost · ' + s.push + ' pushed · '
       + s.blackjack + ' blackjack' + (s.blackjack === 1 ? '' : 's')
-      + '. P/L at ' + money(st.settings.stake) + ' a box' + (s.approx || s.ungraded ? '; doubles and splits are not counted yet' : '') + '.'
-      + (s.ungraded ? ' ' + s.ungraded + ' move' + (s.ungraded > 1 ? 's' : '') + ' not graded.' : '') + '</div>';
+      + '. P/L at ' + money(st.settings.stake) + ' a box' + (s.approx || s.ungraded ? '; a double or split not tapped is not counted' : '') + '.'
+      + (s.ungraded ? ' ' + s.ungraded + ' move' + (s.ungraded > 1 ? 's' : '') + ' not graded (a double or split not tapped).' : '') + '</div>';
     if (s.mistakes.length) {
       html += '<div class="mist">' + s.mistakes.slice(-8).reverse().map(function (m) {
         return '<div>Round ' + m.round + ' · ' + LABEL[m.box] + ' · ' + handName(m) + ': ' + DID[m.did].toLowerCase()
@@ -529,9 +564,9 @@
     var lines = ["RAM'S BJ FRIEND — LIVE TABLE SESSION",
       'Started: ' + new Date(st.session.started).toLocaleString('en-GB'),
       'Rounds: ' + s.rounds + ' · Hands: ' + s.hands + ' (' + s.won + ' won, ' + s.lost + ' lost, ' + s.push + ' pushed, ' + s.blackjack + ' blackjacks)',
-      'P/L at ' + money(st.settings.stake) + ' a box: ' + smoney(s.pl) + (s.approx ? ' (doubles and splits not counted)' : ''),
+      'P/L at ' + money(st.settings.stake) + ' a box: ' + smoney(s.pl) + (s.approx ? ' (a double or split not tapped is not counted)' : ''),
       'Moves graded: ' + s.decisions + ' · right: ' + s.correct + (s.accuracy === null ? '' : ' (' + (s.accuracy * 100).toFixed(1) + '%)')
-        + (s.ungraded ? ' · not graded (doubles/splits): ' + s.ungraded : ''),
+        + (s.ungraded ? ' · not graded (a double or split not tapped): ' + s.ungraded : ''),
       'Expected cost of mistakes: ' + money(s.cost),
       'Advice: best play for the exact cards left in the shoe (6 decks, ENHC, S17).',
       '', 'MISTAKES'];
@@ -715,6 +750,14 @@
   });
 
   // ------------------------------------------------------------- controls
+
+  // "I doubled" / "I split" under a hand (markButtons).
+  $('advice').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-mark]');
+    if (!b) return;
+    var parts = b.getAttribute('data-mark').split(':');
+    if ((parts[0] === 'B1' || parts[0] === 'B2') && (parts[1] === 'D' || parts[1] === 'P')) toggleMark(parts[0], parts[1]);
+  });
 
   $('nextRoundBtn').addEventListener('click', function () {
     if (st.role === 'camera') {
@@ -962,6 +1005,8 @@
                       vision: function () { return vision; }, closeRound: closeRound,
                       link: function () { return { state: linkState, outbox: link ? link.outbox.length : 0 }; },
                       summary: sessionSummary, report: report,
+                      // For tests: a card entered by hand, as the pad does.
+                      addCard: function (zone, code) { return addCard(zone, code, 'hand'); },
                       moves: function () { return moveModel; },
                       layout: function () { return { auto: st.settings.autoZones, found: !!st.autoFound, searching: searching, rects: st.rects }; } };
 

@@ -23,6 +23,16 @@ function play(deal, closed = true) {
   deal.forEach(([z, c], i) => { round[z].push({ code: c, seq: i }); A.removeCard(shoe, c); });
   return { a: S.analyseRound(A, round, shoe, closed), round, shoe };
 }
+/* The same, with his taps: ['mark', 'B1', 'D'] in the sequence where he tapped. */
+function playMarked(deal, closed = true) {
+  const round = { D: [], B1: [], B2: [], marks: [] };
+  const shoe = A.newShoe(6);
+  deal.forEach((x, i) => {
+    if (x[0] === 'mark') round.marks.push({ box: x[1], action: x[2], seq: i });
+    else { round[x[0]].push({ code: x[1], seq: i }); A.removeCard(shoe, x[1]); }
+  });
+  return { a: S.analyseRound(A, round, shoe, closed), round, shoe };
+}
 const dec = (a, box) => a.decisions.filter((d) => d.box === box);
 const brief = (a) => JSON.stringify(a.decisions.map((d) => `${d.box}:${d.total}:${d.action}/${d.best}${d.graded ? (d.correct ? '✓' : '✗') : '·'}`));
 
@@ -118,6 +128,61 @@ console.log('\nSESSION — the report');
   ok('3 graded decisions, 2 right: 66.7%', s.decisions === 3 && s.correct === 2 && Math.abs(s.accuracy - 2 / 3) < 1e-9);
   ok('the mistake is listed: round 2, stood on 16 vs K, Hit was best, cost in £', s.mistakes.length === 1
     && s.mistakes[0].round === 2 && s.mistakes[0].total === 16 && s.mistakes[0].best === 'H' && s.mistakes[0].cost > 0, JSON.stringify(s.mistakes));
+}
+
+console.log('\nSESSION — doubles and splits, from his taps');
+{
+  // 11 vs 6: he taps Doubled, one card comes, the dealer draws and busts.
+  const { a } = playMarked([['B1', '6S'], ['D', '6C'], ['B1', '5H'], ['mark', 'B1', 'D'], ['B1', '2D'], ['D', '10H'], ['D', '9D']]);
+  const d = dec(a, 'B1');
+  ok('11 vs 6, tapped Doubled: one decision, Double, graded right', d.length === 1 && d[0].action === 'D' && d[0].graded && d[0].correct, brief(a));
+  ok('…and it wins TWO units', a.results.B1.result === 'won' && a.results.B1.units === 2 && a.results.B1.doubled === true, JSON.stringify(a.results));
+}
+{
+  // The same, but the tap comes a moment after the card landed.
+  const { a } = playMarked([['B1', '6S'], ['D', '6C'], ['B1', '5H'], ['B1', '2D'], ['mark', 'B1', 'D'], ['D', '10H'], ['D', '9D']]);
+  const d = dec(a, 'B1');
+  ok('tapped Doubled after the card: the move read is re-labelled Double', d.length === 1 && d[0].action === 'D' && d[0].correct, brief(a));
+  ok('…not "maybe doubled": two units', a.results.B1.units === 2 && !a.results.B1.maybeDouble, JSON.stringify(a.results));
+}
+{
+  // ENHC: 11 vs a ten is a Hit. Doubling it is a mistake.
+  const { a } = playMarked([['B1', '7S'], ['D', 'KC'], ['B1', '4H'], ['mark', 'B1', 'D'], ['B1', '9D'], ['D', '8H']]);
+  const d = dec(a, 'B1');
+  ok('11 vs K under ENHC, doubled: graded a mistake, with a cost', d[0].action === 'D' && d[0].best === 'H' && d[0].correct === false && d[0].cost > 0, brief(a));
+  ok('…20 beats 18: two units won', a.results.B1.units === 2);
+}
+{
+  // ENHC full loss: a doubled hand loses both units to a dealer blackjack.
+  const { a } = playMarked([['B1', '6S'], ['D', 'AC'], ['B1', '5H'], ['mark', 'B1', 'D'], ['B1', '9D'], ['D', 'KD']]);
+  ok('doubled, then the dealer has blackjack: −2 units (ENHC full loss)', a.results.B1.result === 'lost' && a.results.B1.units === -2, JSON.stringify(a.results));
+}
+{
+  const { a } = playMarked([['B1', '8S'], ['D', '6C'], ['B1', '8H'], ['mark', 'B1', 'P'], ['B1', '3D'], ['B1', '10C'], ['D', '10H'], ['D', '4D']]);
+  const d = dec(a, 'B1');
+  ok('8,8 vs 6, tapped Split: graded right', d.length === 1 && d[0].action === 'P' && d[0].graded && d[0].correct, brief(a));
+  ok('…the two hands are not followed further', a.untracked.B1 === true && a.results.B1.result === 'untracked');
+}
+{
+  const { a } = playMarked([['B1', '8S'], ['D', '6C'], ['B1', '8H'], ['B1', '3D'], ['mark', 'B1', 'P'], ['B1', '10C'], ['D', '10H'], ['D', '4D']]);
+  ok('tapped Split after a card landed: re-labelled Split, graded', dec(a, 'B1')[0].action === 'P' && dec(a, 'B1')[0].graded, brief(a));
+}
+{
+  // A tap that matches nothing: two hits in (four cards), no double was possible.
+  const plain = play([['B1', '10S'], ['D', 'KC'], ['B1', '2H'], ['B1', '5D'], ['B1', '2C'], ['D', '8C']]).a;
+  const { a } = playMarked([['B1', '10S'], ['D', 'KC'], ['B1', '2H'], ['B1', '5D'], ['B1', '2C'], ['mark', 'B1', 'D'], ['D', '8C']]);
+  ok('a tap that matches no move is ignored', brief(a) === brief(plain) && a.results.B1.units === plain.results.B1.units, brief(a) + ' vs ' + brief(plain));
+}
+{
+  // 12 v K, one card then nothing: that is what a double looks like, so a tap says it was.
+  const { a } = playMarked([['B1', '10S'], ['D', 'KC'], ['B1', '2H'], ['B1', '5D'], ['mark', 'B1', 'D'], ['D', '8C']]);
+  ok('12 v K, one card, then tapped Doubled: the move is a Double (a mistake)', dec(a, 'B1').length === 1
+    && dec(a, 'B1')[0].action === 'D' && dec(a, 'B1')[0].correct === false && a.results.B1.units === -2, brief(a) + JSON.stringify(a.results));
+}
+{
+  // Old stored rounds have no marks at all.
+  const { a } = play([['B1', '6S'], ['D', '6C'], ['B1', '5H'], ['B1', '2D'], ['D', '10H'], ['D', '4D']]);
+  ok('a round with no taps reads exactly as before (Hit or doubled, ungraded)', dec(a, 'B1')[0].action === 'H?' && !dec(a, 'B1')[0].graded);
 }
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
