@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.25";
+  var APP_VERSION = "Ram's BJ Friend v1.4.26";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -159,6 +159,14 @@
       + '@media (prefers-reduced-motion:reduce){.live-cta.is-new,.live-cta.is-new .live-light::after{animation:none}}'
       + '@media (max-width:560px){.live-cta{font-size:.72rem;padding:4px 5px 4px 9px;gap:5px}'
       + '.live-beta{padding:2px 5px}}'
+      // "MBS practice": the separate Marina Bay Sands rules page (/mbs/). Gold,
+      // so it is not mistaken for the live table.
+      + '.mbs-cta{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;'
+      + 'background:#f6efd8;color:#4a3a00;text-decoration:none;font-weight:700;font-size:.78rem;line-height:1;'
+      + 'white-space:nowrap;border:1px solid #c9a227}'
+      + '.mbs-cta:visited{color:#4a3a00}.mbs-cta:hover{filter:brightness(1.04)}'
+      + '.mbs-cta .mbs-new{font-size:.6rem;font-weight:800;letter-spacing:.08em;background:#c9a227;color:#fff;padding:3px 6px;border-radius:999px}'
+      + '@media (max-width:560px){.mbs-cta{font-size:.72rem;padding:4px 9px}}'
       + '.cloud-pill{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.76rem;'
       + 'display:inline-flex;align-items:center;gap:7px;background:#fff;white-space:nowrap}'
       + '.cloud-dot{width:8px;height:8px;border-radius:50%;background:#b9c4be;flex:0 0 8px}'
@@ -236,6 +244,18 @@
         + '<span class="live-beta" title="Still being built">BETA</span>';
       try { if (!localStorage.getItem('bjfLiveVisited')) live.classList.add('is-new'); } catch (e) { /* no storage */ }
       header.appendChild(live);
+
+      // MBS practice (v1.4.26): Marina Bay Sands rules, its own page and its own
+      // storage. This game, its chart and its history are not touched by it.
+      var mbs = document.createElement('a');
+      mbs.className = 'mbs-cta';
+      mbs.id = 'mbsLink';
+      mbs.href = '/mbs/';
+      mbs.title = 'Practise to Marina Bay Sands rules: 8 decks, surrender, original bet only, Pair and Lucky 8';
+      var mbsNew = true;
+      try { mbsNew = !localStorage.getItem('bjfMbsVisited'); } catch (e) { /* no storage */ }
+      mbs.innerHTML = 'MBS practice' + (mbsNew ? ' <span class="mbs-new">NEW</span>' : '');
+      header.appendChild(mbs);
     }
 
     // Login overlay.

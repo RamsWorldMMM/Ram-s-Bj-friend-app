@@ -30,6 +30,15 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.26',
+      date: '17 December 2026',
+      items: [
+        { kind: 'add', text: 'MBS practice: a separate page for Marina Bay Sands rules (button at the top). 8 decks, dealer stands on soft 17, early surrender except against an Ace, and a dealer blackjack takes only your original bet. Graded against your MBS card.' },
+        { kind: 'add', text: 'It has a quick drill (one hand at a time, by hard, soft, pairs, surrender, what is different at MBS, and your missed hands), a full table with one to three boxes, Pair and Lucky 8 at MBS pays, the MBS chart, and your stats.' },
+        { kind: 'add', text: 'MBS practice can be installed on your phone and works without a signal. This game, its chart and your history here are unchanged.' },
+      ],
+    },
+    {
       version: '1.4.25',
       date: '17 December 2026',
       items: [

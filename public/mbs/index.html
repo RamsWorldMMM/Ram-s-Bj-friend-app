@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MBS practice — Ram's BJ Friend</title>
+  <meta name="description" content="Blackjack practice to Marina Bay Sands Blackjack Lucky 8 rules: drills, full table with Pair and Lucky 8, and Ram's MBS chart.">
+  <meta name="theme-color" content="#073A26">
+  <link rel="manifest" href="/mbs/manifest.webmanifest">
+  <link rel="icon" href="/mbs/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/mbs/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MBS practice">
+  <link rel="stylesheet" href="/mbs/mbs.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <a class="back" href="/">← Practice game</a>
+      <button type="button" class="install" id="installBtn" hidden>Install</button>
+    </div>
+    <h1>MBS practice</h1>
+    <div class="rules-line">8 decks · dealer stands on soft 17 · blackjack 3:2 · original bet only · surrender except v Ace</div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="drill">Drill</button>
+    <button type="button" role="tab" data-tab="table">Table</button>
+    <button type="button" role="tab" data-tab="chart">Chart</button>
+    <button type="button" role="tab" data-tab="stats">Stats</button>
+  </nav>
+  <main>
+    <section id="tab-drill" role="tabpanel"></section>
+    <section id="tab-table" role="tabpanel" hidden></section>
+    <section id="tab-chart" role="tabpanel" hidden></section>
+    <section id="tab-stats" role="tabpanel" hidden></section>
+  </main>
+  <noscript><p class="warn">This page needs JavaScript.</p></noscript>
+  <script src="/mbs/rules.js"></script>
+  <script src="/mbs/drill.js"></script>
+  <script src="/mbs/app.js"></script>
+</body>
+</html>
