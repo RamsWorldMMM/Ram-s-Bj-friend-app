@@ -16,7 +16,10 @@ import {
 import * as repo from './repo.js';
 import { releaseRounds } from './export.js';
 
-const API = 'https://api.github.com';
+/* GitHub's API. GITHUB_API points it elsewhere: the browser test runs the real
+   button against a fake GitHub on the same machine, so nothing reaches Ram's
+   repository (tests/e2e/publish.e2e.mjs). */
+let API = 'https://api.github.com';
 
 /** UTF-8 → base64, chunked: the card suits and £ signs are multi-byte, and
  *  spreading a large byte array into String.fromCharCode blows the stack. */
@@ -143,6 +146,70 @@ async function putFile(token, owner, name, path, branch, text, message, compare 
   throw new Error(`GitHub write failed for ${path}: ${lastStatus} ${lastBody}`);
 }
 
+/* ALL THE CHANGED DIGESTS IN ONE COMMIT (v1.4.27).
+ *
+ * The contents API makes one commit per file and wants a fresh read before each
+ * write, so a send that changed four digests made eight round trips one after
+ * another: 7-10 s, measured from the commit times on 17 Dec (04:46:40, :43, :45,
+ * :47). The Git Data API writes them together: a tree holding the new contents
+ * on top of the branch's tree, a commit of it, and the branch moved to that
+ * commit — three calls however many files changed, and one commit in the
+ * history instead of four.
+ *
+ * Moving the branch is refused (422, "not a fast forward") when anything else
+ * committed in between — the archive drain from the last send, a second tab, a
+ * shoe-end send. Then the branch is read again and the three calls are made on
+ * top of it: the same race the 409 retry handles for single files.
+ *
+ * Anything else that goes wrong falls back to the file-by-file writes, so the
+ * worst case is the old speed, never a failed send. */
+function refPath(branch) { return branch.split('/').map(encodeURIComponent).join('/'); }
+
+async function branchHead(token, owner, name, branch) {
+  const res = await fetch(`${API}/repos/${owner}/${name}/branches/${refPath(branch)}`, { headers: headers(token) });
+  if (!res.ok) throw new Error(`GitHub branch read failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+  const b = await res.json();
+  const commit = b && b.commit && b.commit.sha;
+  const tree = b && b.commit && b.commit.commit && b.commit.commit.tree && b.commit.commit.tree.sha;
+  if (!commit || !tree) throw new Error('GitHub branch read failed: no commit or tree in the reply');
+  return { commit, tree };
+}
+
+async function gitCall(token, method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: { ...headers(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { json = null; }
+  return { ok: res.ok, status: res.status, json, text };
+}
+
+class BranchMoved extends Error {}
+
+export async function commitFiles(token, owner, name, branch, files, message, head = null) {
+  const git = `${API}/repos/${owner}/${name}/git`;
+  let last = '';
+  for (let attempt = 1; attempt <= PUT_ATTEMPTS; attempt += 1) {
+    const h = attempt === 1 && head ? head : await branchHead(token, owner, name, branch);
+    const tree = await gitCall(token, 'POST', `${git}/trees`, {
+      base_tree: h.tree,
+      tree: files.map(([path, text]) => ({ path, mode: '100644', type: 'blob', content: text })),
+    });
+    if (!tree.ok || !tree.json || !tree.json.sha) throw new Error(`GitHub tree failed: ${tree.status} ${tree.text.slice(0, 200)}`);
+    const commit = await gitCall(token, 'POST', `${git}/commits`, { message, tree: tree.json.sha, parents: [h.commit] });
+    if (!commit.ok || !commit.json || !commit.json.sha) throw new Error(`GitHub commit failed: ${commit.status} ${commit.text.slice(0, 200)}`);
+    const ref = await gitCall(token, 'PATCH', `${git}/refs/heads/${refPath(branch)}`, { sha: commit.json.sha, force: false });
+    if (ref.ok) return { commit: commit.json.sha.slice(0, 7), retried: attempt > 1 ? attempt : undefined };
+    last = `${ref.status} ${ref.text.slice(0, 200)}`;
+    // Only "the branch moved" is worth another go; a refusal on rights is not.
+    if (ref.status !== 422 && ref.status !== 409) break;
+  }
+  throw new BranchMoved(`GitHub branch update failed: ${last}`);
+}
+
 /**
  * Every session of this user with its cached fragment brought up to date: the
  * stale ones (in practice the session still being played; on a cold cache,
@@ -227,6 +294,7 @@ export async function currentFragments(env, userId) {
 export async function publishDigests(env, userId, opts = {}) {
   const token = env.GITHUB_TOKEN;
   if (!token) throw new Error('GITHUB_TOKEN is not configured on this Worker.');
+  API = env.GITHUB_API || 'https://api.github.com';
 
   const owner = env.GITHUB_OWNER || 'RamsWorldMMM';
   const name = env.GITHUB_REPO || 'Ram-s-Bj-friend-app';
@@ -259,28 +327,57 @@ export async function publishDigests(env, userId, opts = {}) {
 
   const rounds = built.summary.lifetime.rounds;
   const message = `Publish gameplay data — ${sessions.length} session(s), ${rounds} rounds`;
+  // The files are built: everything from here is GitHub. The caller may reply
+  // now and let the rest finish behind the reply (v1.4.27).
+  if (typeof opts.onBuilt === 'function') {
+    try { opts.onBuilt({ publishedAt: generatedAt, sessions: sessions.length, rounds }); } catch { /* the caller's */ }
+  }
 
-  /* Read every digest at once, then write only what changed, one at a time.
-   *
-   * Reads are independent, so doing them in sequence spent seven round trips of
-   * latency for no reason. Writes stay sequential on purpose: they all commit to
-   * the same branch, and concurrent commits to one ref conflict with each other
-   * — which is the very thing being fixed here. */
+  /* Read every digest, and the branch, at once; then write only what changed,
+   * all in one commit (commitFiles). */
   t0 = Date.now();                             // everything below is network
   const bodies = files.map(([path, obj]) => [path, JSON.stringify(obj, null, 1) + '\n']);
-  const existing = await Promise.all(
-    bodies.map(([path]) => currentFile(token, owner, name, path, branch)
-      .catch(() => ({ sha: null, text: null }))),
-  );
+  // The archive's index is needed further down; the commit never touches it,
+  // so it is read now, with the rest, rather than as a round trip of its own.
+  const prevIndex = currentFile(token, owner, name, 'data/rounds/index.json', branch)
+    .catch(() => ({ sha: null, text: null }));
+  const [existing, head] = await Promise.all([
+    Promise.all(bodies.map(([path]) => currentFile(token, owner, name, path, branch)
+      .catch(() => ({ sha: null, text: null })))),
+    branchHead(token, owner, name, branch).catch(() => null),
+  ]);
 
   const written = [];
+  const changed = [];
+  let fellBack = false;
+  let commitAttempts = 0;
   for (let i = 0; i < bodies.length; i += 1) {
     const [path, text] = bodies[i];
     if (sameIgnoringTimestamp(existing[i].text, text)) {
       written.push({ path, bytes: text.length, skipped: true });
-      continue;
+    } else {
+      written.push(null);
+      changed.push(i);
     }
-    written.push(await putFile(token, owner, name, path, branch, text, message));
+  }
+  if (changed.length) {
+    let one = null;
+    try {
+      one = await commitFiles(token, owner, name, branch, changed.map((i) => bodies[i]), message, head);
+      commitAttempts = one.retried || 1;
+    } catch (err) {
+      fellBack = true;
+      // The branch kept moving under us, or the Git Data API refused: write
+      // the files one at a time instead, as before.
+      console.error('One-commit publish fell back to file-by-file:', err && err.message);
+      one = null;
+    }
+    for (const i of changed) {
+      const [path, text] = bodies[i];
+      written[i] = one
+        ? { path, bytes: text.length, created: !existing[i].sha, commit: one.commit, retried: one.retried, together: changed.length }
+        : await putFile(token, owner, name, path, branch, text, message);
+    }
   }
 
   /* The raw record, split by shoe. Capped per publish because the contents API
@@ -326,13 +423,17 @@ export async function publishDigests(env, userId, opts = {}) {
   const defer = typeof opts.waitUntil === 'function' ? opts.waitUntil : null;
   // No deferral offered means a drain is already running elsewhere; skip the
   // archive this time rather than doing it inline and making Ram wait.
-  const canDrain = withBacklog && (defer !== null || opts.waitUntil === undefined);
+  // After a fall-back to file-by-file writes the subrequests already spent are
+  // not known closely enough to start an archive drain: it waits for the next.
+  const canDrain = withBacklog && !fellBack && (defer !== null || opts.waitUntil === undefined);
 
   const SUBREQUEST_LIMIT = 50;
   // auth, two PRAGMAs on a cold isolate, exportSessions, then a read and a
   // possible write for each digest. The index costs a read before the loop and
   // a write after it, so both are accounted for here rather than hoped for.
-  const SPENT_BEFORE_SHOES = 4 + (files.length * 2) + 1;
+  // Two D1 writes for the publish log; the digests, the branch and the index
+  // read together; three calls per attempt at the one commit.
+  const SPENT_BEFORE_SHOES = 4 + 2 + files.length + 2 + 3 * Math.max(1, commitAttempts);
   const RESERVED_FOR_INDEX_WRITE = 1;
   let budget = SUBREQUEST_LIMIT - SPENT_BEFORE_SHOES - RESERVED_FOR_INDEX_WRITE;
 
@@ -368,7 +469,7 @@ export async function publishDigests(env, userId, opts = {}) {
    * queue. */
   let previouslyPublished = [];
   try {
-    const prev = await currentFile(token, owner, name, 'data/rounds/index.json', branch);
+    const prev = await prevIndex;
     if (prev.text) {
       previouslyPublished = (JSON.parse(prev.text).shoes || [])
         .filter((x) => x.published).map((x) => x.file);

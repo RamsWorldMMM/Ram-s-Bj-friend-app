@@ -114,5 +114,98 @@ eq('shoes.json: the shoe runs through round 15',
 eq('summary and staking agree on how much play there is',
    summary && staking && staking.combined.bets_placed === 3 * summary.sessions[0].rounds, true);
 
+eq('…and when GitHub will not take one commit, it falls back to file by file', written.size >= 6, true);
+
+/* ------------------------------------------- one commit (v1.4.27) */
+/* A fake GitHub with the Git Data API: files on a branch, a head that moves,
+   and a branch update refused (422) when it is not a fast forward. */
+function fakeGitHub() {
+  const gh = { files: new Map(), head: 'c0', tree: 't0', n: 0, calls: [], commits: [], trees: new Map(), commitsById: new Map(), moveOnce: false };
+  gh.fetch = async (url, init = {}) => {
+    const u = String(url);
+    if (!u.startsWith('https://api.github.com/')) return realFetch(url, init);
+    const method = init.method || 'GET';
+    const rest = u.replace(/^https:\/\/api\.github\.com\/repos\/o\/n\//, '').split('?')[0];
+    gh.calls.push(method + ' ' + rest);
+    const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
+    if (method === 'GET' && rest.startsWith('contents/')) {
+      const path = decodeURI(rest.slice('contents/'.length));
+      if (!gh.files.has(path)) return json({ message: 'Not Found' }, 404);
+      return json({ sha: 's-' + path, encoding: 'base64', content: Buffer.from(gh.files.get(path), 'utf8').toString('base64') });
+    }
+    if (method === 'GET' && rest === 'branches/main') return json({ commit: { sha: gh.head, commit: { tree: { sha: gh.tree } } } });
+    if (method === 'POST' && rest === 'git/trees') {
+      const body = JSON.parse(init.body);
+      const id = 't' + (++gh.n);
+      gh.trees.set(id, body);
+      return json({ sha: id }, 201);
+    }
+    if (method === 'POST' && rest === 'git/commits') {
+      const body = JSON.parse(init.body);
+      const id = 'c' + (++gh.n) + 'abcdef';
+      gh.commitsById.set(id, body);
+      return json({ sha: id }, 201);
+    }
+    if (method === 'PATCH' && rest === 'git/refs/heads/main') {
+      const body = JSON.parse(init.body);
+      const c = gh.commitsById.get(body.sha);
+      if (gh.moveOnce) {               // someone else committed first
+        gh.moveOnce = false; gh.head = 'c-other'; gh.tree = 't-other';
+      }
+      if (!c || c.parents[0] !== gh.head || body.force) return json({ message: 'Update is not a fast forward' }, 422);
+      for (const e of gh.trees.get(c.tree).tree) gh.files.set(e.path, e.content);
+      gh.head = body.sha; gh.tree = c.tree;
+      gh.commits.push({ sha: body.sha, message: c.message, paths: gh.trees.get(c.tree).tree.map((e) => e.path) });
+      return json({ object: { sha: body.sha } });
+    }
+    if (method === 'PUT' && rest.startsWith('contents/')) {
+      const path = decodeURI(rest.slice('contents/'.length));
+      const body = JSON.parse(init.body);
+      gh.files.set(path, Buffer.from(body.content, 'base64').toString('utf8'));
+      gh.commits.push({ sha: 'put' + (++gh.n), message: body.message, paths: [path] });
+      return json({ content: { sha: 'x' }, commit: { sha: 'put' + gh.n + 'abcdef' } }, 201);
+    }
+    return json({ message: 'Not Found' }, 404);
+  };
+  return gh;
+}
+const env = { DB: db, GITHUB_TOKEN: 'test', GITHUB_OWNER: 'o', GITHUB_REPO: 'n' };
+let callsWhenBuilt = null;
+const send = async (gh) => {
+  globalThis.fetch = gh.fetch;
+  gh.calls.length = 0;
+  callsWhenBuilt = null;
+  try {
+    return await publishDigests(env, USER, { backlog: false, appVersion: 'test', onBuilt: () => { callsWhenBuilt = gh.calls.length; } });
+  } finally { globalThis.fetch = realFetch; }
+};
+
+console.log('\nPUBLISH — every changed file in one commit');
+const gh = fakeGitHub();
+let o = await send(gh);
+eq('first send: all six files in ONE commit, no file-by-file writes',
+   [gh.commits.length, gh.commits[0] && gh.commits[0].paths.length, gh.calls.filter((c) => c.startsWith('PUT')).length], [1, 6, 0]);
+eq('…after the reads, three calls: tree, commit, branch', gh.calls.filter((c) => !c.startsWith('GET')), ['POST git/trees', 'POST git/commits', 'PATCH git/refs/heads/main']);
+eq('…every read first, together: six files, the branch and the archive index',
+   [gh.calls.indexOf('POST git/trees'), gh.calls.slice(0, 8).every((c) => c.startsWith('GET')), gh.calls.slice(8).some((c) => c.startsWith('GET'))], [8, true, false]);
+eq('…every file reported, each in that one commit', o.files.map((f) => [f.path.replace('data/', ''), f.together, Boolean(f.commit)]),
+   ['summary.json', 'shoes.json', 'mistakes.json', 'staking.json', 'reports.json', 'deviations.json'].map((p) => [p, 6, true]));
+eq('…and the files are what ChatGPT reads: all 15 rounds', JSON.parse(gh.files.get('data/summary.json')).sessions[0].rounds, 15);
+eq('"built" is signalled before GitHub is touched, so the reply need not wait for it', callsWhenBuilt, 0);
+
+o = await send(gh);
+eq('a second send with no new play: nothing written, no commit', [gh.commits.length, gh.calls.filter((c) => !c.startsWith('GET')).length, o.files.every((f) => f.skipped)], [1, 0, true]);
+
+await repo.syncSession(db, USER, {
+  sessionId: S, deviceId: 'phone', appVersion: 't', mode: 'practice', state: state(17),
+  shoe: [], lastBets: [], newRounds: [16, 17].map(round),
+});
+gh.moveOnce = true;
+o = await send(gh);
+eq('new play while another commit lands first: refused once, retried on top of it',
+   [gh.commits.length, o.files.find((f) => !f.skipped).retried], [2, 2]);
+eq('…and the files now hold all 17 rounds', JSON.parse(gh.files.get('data/summary.json')).sessions[0].rounds, 17);
+eq('…on top of the other commit, not over it', gh.commitsById.get(gh.head).parents[0], 'c-other');
+
 console.log(`\n${fail === 0 ? '✓ ALL PASS' : '✗ FAILURES'} — ${pass} passed, ${fail} failed\n`);
 process.exit(fail === 0 ? 0 : 1);

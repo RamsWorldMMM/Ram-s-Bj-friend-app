@@ -716,20 +716,41 @@
         say('Data sent ✓  ' + clock + ' · ' + what, 'good');
         stampPublishNote('Sent automatically at ' + clock
           + '. ChatGPT can now read ' + what + '.');
+        // v1.4.27: the reply comes before GitHub has the files. If GitHub then
+        // refuses, say so — never silent.
+        if (b.pending && b.id) confirmOnGitHub(b.id, failedSend);
       })
-      .catch(function (err) {
-        // Never silent. A publish that stopped working while the record looked
-        // complete is the failure that matters here.
-        // Server messages already end in a full stop; appending another gave
-        // "...that account's record.. Your play is safe".
-        var why = String(err && err.message ? err.message : 'unknown')
-          .replace(/\.\s*$/, '');
-        toast('Could not send', why, true);
-        say('Could not send: ' + why
-          + '. Your play is safe — use Send now when you are ready.', 'bad');
-        stampPublishNote('Last send failed: ' + why
-          + '. Your play is safe here — press Send now to try again.');
-      });
+      .catch(function (err) { failedSend(err && err.message ? err.message : 'unknown'); });
+  }
+
+  // Never silent. A publish that stopped working while the record looked
+  // complete is the failure that matters here.
+  function failedSend(message) {
+    // Server messages already end in a full stop; appending another gave
+    // "...that account's record.. Your play is safe".
+    var why = String(message || 'unknown').replace(/\.\s*$/, '');
+    toast('Could not send', why, true);
+    say('Could not send: ' + why
+      + '. Your play is safe — use Send now when you are ready.', 'bad');
+    stampPublishNote('Last send failed: ' + why
+      + '. Your play is safe here — press Send now to try again.');
+  }
+
+  /* Asks how a send that replied early ended on GitHub (v1.4.27): quietly when
+     it landed, out loud when it did not. */
+  function confirmOnGitHub(id, onFail) {
+    var tries = 0;
+    var tick = function () {
+      tries += 1;
+      fetch('/api/publish/status?id=' + encodeURIComponent(id), { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (st) {
+          if (st.status === 'error') onFail('GitHub did not take it: ' + (st.error || 'unknown error'));
+          else if (st.status !== 'done' && tries < 30) setTimeout(tick, 1000);
+        })
+        .catch(function () { if (tries < 30) setTimeout(tick, 1500); });
+    };
+    setTimeout(tick, 1200);
   }
 
   /* Asked once, in his words, and only at a real shoe end — not on a first load

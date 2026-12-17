@@ -717,3 +717,19 @@ export async function latestLifetimeAnalysis(db, userId) {
     ORDER BY created_at DESC, rowid DESC LIMIT 1
   `).bind(userId).first();
 }
+
+/* ---------------------------------------------------- publish log (v1.4.27) */
+export async function startPublish(db, { id, userId, sessions, rounds }) {
+  await db.prepare(`INSERT INTO publish_log (id, user_id, status, sessions, rounds) VALUES (?, ?, 'running', ?, ?)`)
+    .bind(id, userId, sessions ?? null, rounds ?? null).run();
+}
+export async function finishPublish(db, id, { status, filesWritten, commit, error }) {
+  await db.prepare(`UPDATE publish_log SET status = ?, files_written = ?, commit_sha = ?, error_message = ?,
+      finished_at = datetime('now') WHERE id = ?`)
+    .bind(status, filesWritten ?? null, commit ?? null, error ?? null, id).run();
+}
+export async function getPublish(db, userId, id) {
+  return db.prepare(`SELECT id, status, sessions, rounds, files_written, commit_sha, error_message, started_at, finished_at
+      FROM publish_log WHERE id = ? AND user_id = ?`).bind(id, userId).first();
+}
+

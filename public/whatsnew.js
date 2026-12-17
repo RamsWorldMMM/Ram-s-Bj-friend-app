@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.27',
+      date: '17 December 2026',
+      items: [
+        { kind: 'change', text: '"Submit to ChatGPT" answers at once: it says "Sent" as soon as your play is ready, saves it to GitHub behind that in a few seconds, then says "On GitHub at …" — or plainly if it could not.' },
+      ],
+    },
+    {
       version: '1.4.26',
       date: '17 December 2026',
       items: [

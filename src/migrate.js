@@ -53,6 +53,21 @@ const REQUIRED_TABLES = [
   /* Follow-up questions on an analysis, and analyses of every session at
      once (v1.4.21). Separate tables: a lifetime analysis has no one session,
      and ai_analyses.session_id must name one. */
+  /* Each "Submit to ChatGPT" (v1.4.27): the button replies once the files are
+     built and GitHub is written behind it; this is how the page learns that
+     the write landed, or why it did not. */
+  ['publish_log', `CREATE TABLE IF NOT EXISTS publish_log (
+      id            TEXT PRIMARY KEY,
+      user_id       TEXT NOT NULL,
+      status        TEXT NOT NULL DEFAULT 'running',
+      sessions      INTEGER,
+      rounds        INTEGER,
+      files_written INTEGER,
+      commit_sha    TEXT,
+      error_message TEXT,
+      started_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      finished_at   TEXT
+    )`],
   ['ai_followups', `CREATE TABLE IF NOT EXISTS ai_followups (
       id            TEXT PRIMARY KEY,
       analysis_id   TEXT NOT NULL,

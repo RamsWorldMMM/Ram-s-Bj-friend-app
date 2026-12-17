@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.26";
+  var APP_VERSION = "Ram's BJ Friend v1.4.27";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -1569,11 +1569,17 @@
       say('Sending your play to ChatGPT…');
       api('/api/publish', { method: 'POST' })
         .then(function (r) {
-          var when = new Date(r.publishedAt);
-          say('Sent at ' + when.toLocaleTimeString() + '. ChatGPT '
-            + 'can now read ' + r.rounds + ' rounds from '
-            + r.sessions + ' session' + (r.sessions === 1 ? '' : 's')
-            + ' — ask it to review your play.');
+          var what = r.rounds + ' rounds from ' + r.sessions + ' session' + (r.sessions === 1 ? '' : 's');
+          if (!r.pending) {
+            say('Sent at ' + new Date(r.publishedAt).toLocaleTimeString() + '. ChatGPT '
+              + 'can now read ' + what + ' — ask it to review your play.');
+            return;
+          }
+          /* v1.4.27: the server replies as soon as the files are built and
+             writes them to GitHub behind the reply. Say so, then say when it
+             has landed — or plainly that it has not. */
+          say('Sent — ChatGPT can read ' + what + ' in a few seconds.');
+          if (r.id) watchPublish(r.id, what, say);
         })
         .catch(function (err) {
           // Server messages already end in a full stop; appending another gave
@@ -1588,6 +1594,30 @@
           btn.textContent = 'Submit to ChatGPT';
         });
     });
+  }
+
+  /* Follows a send that replied early until GitHub has it (v1.4.27). */
+  function watchPublish(id, what, say) {
+    var tries = 0;
+    var tick = function () {
+      tries += 1;
+      api('/api/publish/status?id=' + encodeURIComponent(id))
+        .then(function (st) {
+          if (st.status === 'done') {
+            say('On GitHub at ' + new Date().toLocaleTimeString() + '. ChatGPT can now read '
+              + what + ' — ask it to review your play.');
+          } else if (st.status === 'error') {
+            say('Could not save to GitHub: ' + String(st.error || 'unknown error').replace(/\.\s*$/, '')
+              + '. Your play is still saved here — press Submit again.');
+          } else if (tries < 30) {
+            setTimeout(tick, 1000);
+          } else {
+            say('Still saving to GitHub. It usually finishes on its own — press Submit again if ChatGPT cannot see it.');
+          }
+        })
+        .catch(function () { if (tries < 30) setTimeout(tick, 1500); });
+    };
+    setTimeout(tick, 1200);
   }
 
   function wireAuthUI() {

@@ -114,7 +114,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.26',
+      appVersion: '1.4.27',
       schema,
     });
   }
@@ -247,7 +247,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.26' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.27' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -290,33 +290,88 @@ async function route(request, env, ctx, url) {
       }, { status: 409 });
     }
     publishStartedAt = Date.now();
-    try {
-      /* ?backlog=0 is the automatic send: digests only, so Ram is not waiting
-         half a minute between shoes. Send now does the archive too. */
-      const url2 = new URL(request.url);
-      const backlog = url2.searchParams.get('backlog') !== '0';
-      const result = await publishDigests(env, user.id, {
-        appVersion: '1.4.26',
-        backlog,
-        // Lets the archive finish after the reply has gone, so Ram is not
-        // waiting on fifteen seconds of raw-shoe writes he did not ask for.
-        // Never more than one drain at a time, and never while another is
-        // still going — the queue is recorded, so skipping one simply means it
-        // happens on the next press instead of fighting for the same CPU.
-        waitUntil: (drainStartedAt && (Date.now() - drainStartedAt) < PUBLISH_LOCK_MS)
-          ? null
-          : (pr) => {
-            drainStartedAt = Date.now();
-            ctx.waitUntil(pr.finally(() => { drainStartedAt = 0; }));
-          },
-      });
-      return json(result);
-    } catch (err) {
+    /* ?backlog=0 is the automatic send: digests only, so Ram is not waiting
+       half a minute between shoes. Send now does the archive too. */
+    const url2 = new URL(request.url);
+    const backlog = url2.searchParams.get('backlog') !== '0';
+    /* REPLY WHEN THE FILES ARE BUILT (v1.4.27).
+     *
+     * Building them takes a fraction of a second; writing them to GitHub takes
+     * a few more, all of it GitHub's. So the reply goes as soon as they are
+     * built, the write finishes behind it, and publish_log records how it
+     * ended: the page asks /api/publish/status and says "On GitHub at …", or
+     * why not. ?wait=1 keeps the old behaviour: reply when GitHub is done. */
+    const waitForGitHub = url2.searchParams.get('wait') === '1';
+    let built;
+    const builtSignal = new Promise((resolve) => { built = resolve; });
+    const job = publishDigests(env, user.id, {
+      appVersion: '1.4.27',
+      backlog,
+      onBuilt: (info) => built(info),
+      // Lets the archive finish after the reply has gone, so Ram is not
+      // waiting on fifteen seconds of raw-shoe writes he did not ask for.
+      // Never more than one drain at a time, and never while another is
+      // still going — the queue is recorded, so skipping one simply means it
+      // happens on the next press instead of fighting for the same CPU.
+      waitUntil: (drainStartedAt && (Date.now() - drainStartedAt) < PUBLISH_LOCK_MS)
+        ? null
+        : (pr) => {
+          drainStartedAt = Date.now();
+          ctx.waitUntil(pr.finally(() => { drainStartedAt = 0; }));
+        },
+    });
+    const release = () => { publishStartedAt = 0; };   // however it ended
+    const failed = (err) => {
       console.error('Publish failed:', err?.stack || err);
       return json({ ok: false, error: err?.message || 'Publish failed' }, { status: 502 });
-    } finally {
-      publishStartedAt = 0;                     // released however it ended
+    };
+    if (waitForGitHub) {
+      try { return json(await job); } catch (err) { return failed(err); } finally { release(); }
     }
+    let first;
+    try {
+      first = await Promise.race([builtSignal.then((info) => ({ info })), job.then((done) => ({ done }))]);
+    } catch (err) {
+      release();
+      return failed(err);
+    }
+    if (first.done) { release(); return json(first.done); }
+    const id = crypto.randomUUID();
+    let logged = true;
+    try { await repo.startPublish(env.DB, { id, userId: user.id, sessions: first.info.sessions, rounds: first.info.rounds }); }
+    catch (err) { logged = false; console.error('publish_log start failed:', err?.message || err); }
+    ctx.waitUntil(job.then(async (r) => {
+      const changed = (r.files || []).filter((f) => !f.skipped);
+      if (logged) {
+        await repo.finishPublish(env.DB, id, {
+          status: 'done', filesWritten: changed.length,
+          commit: changed.map((f) => f.commit).filter(Boolean)[0] || null,
+        });
+      }
+    }, async (err) => {
+      console.error('Publish failed:', err?.stack || err);
+      if (logged) await repo.finishPublish(env.DB, id, { status: 'error', error: String(err?.message || err).slice(0, 300) });
+    }).catch((e) => console.error('publish_log finish failed:', e?.message || e)).finally(release));
+    return json({
+      ok: true,
+      pending: true,
+      id: logged ? id : null,
+      publishedAt: first.info.publishedAt,
+      sessions: first.info.sessions,
+      rounds: first.info.rounds,
+    });
+  }
+
+  // How a send that replied early ended on GitHub (v1.4.27).
+  if (path === '/api/publish/status' && method === 'GET') {
+    const id = new URL(request.url).searchParams.get('id') || '';
+    const row = id ? await repo.getPublish(env.DB, user.id, id) : null;
+    if (!row) return error('No such send.', 404);
+    return json({
+      id: row.id, status: row.status, sessions: row.sessions, rounds: row.rounds,
+      filesWritten: row.files_written, commit: row.commit_sha, error: row.error_message,
+      startedAt: row.started_at, finishedAt: row.finished_at,
+    });
   }
 
   // The side-bet staking verdict across every session, not just the device in
