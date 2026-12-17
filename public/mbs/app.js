@@ -484,7 +484,6 @@
   });
 
   // ------------------------------------------------------------------ start
-  try { localStorage.setItem('bjfMbsVisited', '1'); } catch (e) { /* no storage */ }
   showTab(S.ui.tab || 'drill');
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

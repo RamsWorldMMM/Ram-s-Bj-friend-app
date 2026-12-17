@@ -15,7 +15,9 @@ button { font: inherit; cursor: pointer; }
 .top-row { display: flex; justify-content: space-between; align-items: center; }
 .back { color: #DCEBE3; text-decoration: none; font-size: 14px; }
 .install { background: var(--gold); color: #1d1600; border: 0; border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 600; }
-.top h1 { margin: 6px 0 2px; font-size: 22px; letter-spacing: .2px; }
+.top h1 { margin: 6px 0 2px; font-size: 22px; letter-spacing: .2px; display: flex; align-items: center; gap: 8px; }
+.beta { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #2e2200; padding: 3px 7px; border-radius: 999px;
+  background: repeating-linear-gradient(135deg, #ffd23f 0 5px, #f0b400 5px 10px); border: 1px solid rgba(0,0,0,.18); }
 .rules-line { font-size: 12px; color: #BFD8CB; }
 
 .tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--green); }

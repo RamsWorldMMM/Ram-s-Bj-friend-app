@@ -33,6 +33,7 @@ console.log('\nMBS PRACTICE — the drill');
 await page.goto('/mbs');
 await page.waitForFunction(() => !!window.BJF_MBS && !!document.querySelector('#tab-drill .actions'), null, { timeout: 15000 });
 ok('/mbs opens the page, signed out, no account needed', page.url().endsWith('/mbs/') && await page.title() === "MBS practice — Ram's BJ Friend", page.url());
+ok('the page title is marked BETA', (await page.textContent('.top h1 .beta')) === 'BETA');
 ok('four tabs: Drill, Table, Chart, Stats', (await page.$$eval('.tabs button', (b) => b.map((x) => x.textContent).join())) === 'Drill,Table,Chart,Stats');
 
 const recNow = () => page.evaluate(() => {
@@ -163,7 +164,7 @@ p2.on('pageerror', (e) => errs2.push(String(e)));
 await p2.goto('/');
 await p2.waitForSelector('#mbsLink', { timeout: 15000 });
 ok('"MBS practice" in the header goes to /mbs/', (await p2.getAttribute('#mbsLink', 'href')) === '/mbs/');
-ok('no NEW tag once MBS practice has been opened', !(await p2.$('#mbsLink .mbs-new')));
+ok('…marked BETA, like "Use app live"', (await p2.textContent('#mbsLink .live-beta')) === 'BETA');
 const sw2 = await p2.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/')) && (await navigator.serviceWorker.getRegistration('/')).scope.endsWith('/mbs/'));
 ok('the practice game is not under the offline helper', !(await p2.evaluate(() => !!navigator.serviceWorker.controller)) && !sw2);
 ok('no page errors on the practice game', errs2.length === 0, errs2.join(' | '));

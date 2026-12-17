@@ -161,12 +161,11 @@
       + '.live-beta{padding:2px 5px}}'
       // "MBS practice": the separate Marina Bay Sands rules page (/mbs/). Gold,
       // so it is not mistaken for the live table.
-      + '.mbs-cta{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;'
+      + '.mbs-cta{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 6px 5px 11px;'
       + 'background:#f6efd8;color:#4a3a00;text-decoration:none;font-weight:700;font-size:.78rem;line-height:1;'
       + 'white-space:nowrap;border:1px solid #c9a227}'
       + '.mbs-cta:visited{color:#4a3a00}.mbs-cta:hover{filter:brightness(1.04)}'
-      + '.mbs-cta .mbs-new{font-size:.6rem;font-weight:800;letter-spacing:.08em;background:#c9a227;color:#fff;padding:3px 6px;border-radius:999px}'
-      + '@media (max-width:560px){.mbs-cta{font-size:.72rem;padding:4px 9px}}'
+      + '@media (max-width:560px){.mbs-cta{font-size:.72rem;padding:4px 5px 4px 9px;gap:5px}}'
       + '.cloud-pill{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.76rem;'
       + 'display:inline-flex;align-items:center;gap:7px;background:#fff;white-space:nowrap}'
       + '.cloud-dot{width:8px;height:8px;border-radius:50%;background:#b9c4be;flex:0 0 8px}'
@@ -252,9 +251,10 @@
       mbs.id = 'mbsLink';
       mbs.href = '/mbs/';
       mbs.title = 'Practise to Marina Bay Sands rules: 8 decks, surrender, original bet only, Pair and Lucky 8';
-      var mbsNew = true;
-      try { mbsNew = !localStorage.getItem('bjfMbsVisited'); } catch (e) { /* no storage */ }
-      mbs.innerHTML = 'MBS practice' + (mbsNew ? ' <span class="mbs-new">NEW</span>' : '');
+      mbs.title = 'New — still being built. ' + mbs.title;
+      // Still being built: the same striped BETA tag as "Use app live".
+      mbs.innerHTML = '<span class="mbs-label">MBS practice</span>'
+        + '<span class="live-beta" title="Still being built">BETA</span>';
       header.appendChild(mbs);
     }
 
