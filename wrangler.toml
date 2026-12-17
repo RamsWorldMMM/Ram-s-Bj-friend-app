@@ -37,8 +37,15 @@ database_id = "e0a11dec-cf72-48a9-a11c-8a01a8dcaef0"
 # page). gemini-3.8-flash is its listed replacement, supported until at least
 # 2 Sep 2027. Google lists it on the GLOBAL endpoint (not confirmed for
 # us-central1), so the location is "global"; src/vertex.js builds that URL.
+# Since v1.4.25 the quick coach runs on gemini-3.5-flash-lite, the other listed
+# replacement: on the same facts it answered in 2.1-2.4 s every time, where 3.8
+# Flash took 3.5 s on a good run and 15-17 s when Google queued it (17 Dec 2026).
 VERTEX_LOCATION = "global"
-VERTEX_MODEL = "gemini-3.8-flash"
+VERTEX_MODEL = "gemini-3.5-flash-lite"
+# Asked as well when VERTEX_MODEL has not answered within VERTEX_HEDGE_MS, or
+# fails; the first good answer is used ("" turns the backup off). Since v1.4.25.
+VERTEX_FALLBACK_MODEL = "gemini-3.8-flash"
+VERTEX_HEDGE_MS = "5000"
 # GCP_PROJECT_ID is set here (not a secret — it's just an identifier).
 GCP_PROJECT_ID = "tryonme-20260731"     # <-- must match YOUR deployed project
 

@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.25',
+      date: '17 December 2026',
+      items: [
+        { kind: 'change', text: '"Analyse with Gemini" is faster again: about 2 seconds for the analysis and for each follow-up question. If Gemini is ever slow or busy, a second model is asked at the same time and the first good answer is shown.' },
+        { kind: 'change', text: 'The analysis now always says when you raised your main bet after a loss, or a side bet straight after it hit, and how many times.' },
+      ],
+    },
+    {
       version: '1.4.24',
       date: '17 December 2026',
       items: [

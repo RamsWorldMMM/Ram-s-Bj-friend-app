@@ -161,9 +161,15 @@ function buildUserPrompt({ reportText, context, previousCheckpoint }) {
  * Set MOCK_LLM=1 to exercise the full pipeline without GCP credentials.
  */
 /* The model when VERTEX_MODEL is not set. gemini-2.5-flash was retired on
-   20 Oct 2026 (Google's Gemini model lifecycle page); gemini-3.8-flash is listed
-   as its replacement and is supported until at least 2 Sep 2027. */
-export const DEFAULT_MODEL = 'gemini-3.8-flash';
+   20 Oct 2026 (Google's Gemini model lifecycle page); the listed replacements
+   are gemini-3.8-flash and gemini-3.5-flash-lite. Since v1.4.25 the quick coach
+   runs on Flash-Lite: timed 17 Dec 2026 on the same facts, Flash-Lite answered
+   in 2.1-2.4 s every time, while 3.8 Flash took 3.5 s on a good run and 15-17 s
+   when Google queued it. 3.8 Flash stays as the backup (FALLBACK_MODEL). */
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+export const FALLBACK_MODEL = 'gemini-3.8-flash';
+/* How long to wait for the first answer before asking the backup as well. */
+export const DEFAULT_HEDGE_MS = 5000;
 
 /** The generateContent URL. "global" is Google's global endpoint, which has no
  *  region in its host name; a region (us-central1, …) has its own host. */
@@ -194,71 +200,132 @@ export function generationConfigFor(model, env) {
   return cfg;
 }
 
-/** One generateContent call: the model, endpoint and Google sign-in shared by
- *  every use here. Returns the raw reply, its text and token counts. */
-async function callGemini(env, { systemText, userText, generationConfig }) {
-  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
+/** The first good answer from a list of attempts. The first starts at once;
+ *  the next starts when the one before has not answered within `hedgeMs`, or
+ *  straight away when it fails. The first success wins and the others are
+ *  cancelled; only if every attempt fails is the error thrown, naming each.
+ *  `attempt(model, signal)` returns a promise. */
+export function firstAnswer(attempt, models, hedgeMs) {
+  return new Promise((resolve, reject) => {
+    const controllers = [];
+    const errors = [];
+    let launched = 0, settled = false, timer = null;
+    const finish = (fn, v) => {
+      settled = true;
+      clearTimeout(timer);
+      controllers.forEach((c) => c.abort());
+      fn(v);
+    };
+    const launch = () => {
+      if (settled || launched >= models.length) return;
+      const i = launched++;
+      const ac = new AbortController();
+      controllers[i] = ac;
+      clearTimeout(timer);
+      if (launched < models.length) timer = setTimeout(launch, hedgeMs);
+      Promise.resolve().then(() => attempt(models[i], ac.signal)).then((r) => {
+        if (settled) return;
+        controllers[i] = new AbortController();      // the winner is not cancelled
+        finish(resolve, r);
+      }, (e) => {
+        if (settled) return;
+        errors[i] = e;
+        if (launched < models.length) { launch(); return; }   // a failure asks the next now
+        if (errors.filter(Boolean).length === launched) {
+          const err = new Error(errors.map((x, j) => (j ? `then ${models[j]}: ` : '') + (x?.message || x)).join(' | '));
+          err.cause = errors[0];
+          finish(reject, err);
+        }
+      });
+    };
+    launch();
+  });
+}
+
+/** One question to Gemini: the model, endpoint and Google sign-in shared by
+ *  every use here. It goes to VERTEX_MODEL; if no good answer has come within
+ *  VERTEX_HEDGE_MS, or the first model fails, the same question also goes to
+ *  VERTEX_FALLBACK_MODEL and whichever answers well first is used. `shape(cfg)`
+ *  adjusts the model's settings (generationConfigFor) for this use; `accept(r)`
+ *  checks an answer and throws if it is no good, so a bad answer also falls
+ *  back. Returns the model that answered, its text and token counts. */
+async function callGemini(env, { systemText, userText, shape, accept }) {
+  const primary = env.VERTEX_MODEL || DEFAULT_MODEL;
+  const fallback = env.VERTEX_FALLBACK_MODEL ?? FALLBACK_MODEL;   // "" turns the backup off
+  const hedgeMs = Number(env.VERTEX_HEDGE_MS) || DEFAULT_HEDGE_MS;
   const project = env.GCP_PROJECT_ID;
   const location = env.VERTEX_LOCATION || 'global';
   if (!project || project.startsWith('REPLACE_WITH')) {
     throw new Error('GCP_PROJECT_ID is not configured');
   }
   const token = await getAccessToken(env);
-  const res = await fetch(vertexEndpoint(project, location, model), {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemText }] },
-      contents: [{ role: 'user', parts: [{ text: userText }] }],
-      generationConfig,
-    }),
-  });
-  if (!res.ok) {
-    throw new Error(`Vertex AI request failed (${res.status}): ${await res.text()}`);
-  }
-  const data = await res.json();
-  const candidate = data.candidates?.[0];
-  return {
-    model,
-    finish: candidate?.finishReason,
-    // Thought-signature parts carry no text; join() treats them as empty.
-    text: candidate?.content?.parts?.map((p) => p.text).join('') ?? '',
-    usage: data.usageMetadata || {},
+
+  const ask = async (model, signal) => {
+    const generationConfig = generationConfigFor(model, env);
+    if (shape) shape(generationConfig);
+    const res = await fetch(vertexEndpoint(project, location, model), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        generationConfig,
+      }),
+      signal,
+    });
+    if (!res.ok) {
+      throw new Error(`Vertex AI request failed (${res.status}, ${model}): ${await res.text()}`);
+    }
+    const data = await res.json();
+    const candidate = data.candidates?.[0];
+    const r = {
+      model,
+      finish: candidate?.finishReason,
+      // Thought-signature parts carry no text; join() treats them as empty.
+      text: candidate?.content?.parts?.map((p) => p.text).join('') ?? '',
+      usage: data.usageMetadata || {},
+    };
+    if (accept) r.accepted = accept(r);
+    return r;
   };
+  const models = fallback && fallback !== primary ? [primary, fallback] : [primary];
+  return firstAnswer(ask, models, hedgeMs);
 }
 
 /** The structured analysis: JSON to RESPONSE_SCHEMA, with the errors that say
  *  which setting to change when the token ceiling cuts it short. */
 async function structuredAnalysis(env, systemText, userText, started, opts = {}) {
-  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
-  const cfg = generationConfigFor(model, env);
-  if (opts.schema) cfg.responseSchema = opts.schema;
-  if (opts.maxTokens) cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, opts.maxTokens);
-  const r = await callGemini(env, { systemText, userText, generationConfig: cfg });
-  const { text, finish, usage } = r;
-
-  if (!text) {
-    if (finish === 'MAX_TOKENS') {
+  const shape = (cfg) => {
+    if (opts.schema) cfg.responseSchema = opts.schema;
+    if (opts.maxTokens) cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, opts.maxTokens);
+  };
+  // Checked inside the attempt, so an empty or broken answer from one model
+  // lets the other answer instead.
+  const accept = ({ text, finish, usage }) => {
+    if (!text) {
+      if (finish === 'MAX_TOKENS') {
+        throw new Error(
+          `Vertex AI hit the token ceiling before answering (thinking used `
+          + `${usage.thoughtsTokenCount ?? '?'} tokens). Raise VERTEX_MAX_OUTPUT_TOKENS `
+          + 'or lower the thinking (VERTEX_THINKING_LEVEL, or VERTEX_THINKING_BUDGET on Gemini 2).'
+        );
+      }
+      throw new Error(`Vertex AI returned no analysis (${finish || 'no candidates returned'})`);
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      // A truncated response is the usual cause, and it is fixable by config.
       throw new Error(
-        `Vertex AI hit the token ceiling before answering (thinking used `
-        + `${usage.thoughtsTokenCount ?? '?'} tokens). Raise VERTEX_MAX_OUTPUT_TOKENS `
-        + 'or lower the thinking (VERTEX_THINKING_LEVEL, or VERTEX_THINKING_BUDGET on Gemini 2).'
+        finish === 'MAX_TOKENS'
+          ? 'Vertex AI response was truncated mid-JSON. Raise VERTEX_MAX_OUTPUT_TOKENS.'
+          : `Vertex AI returned malformed JSON (finishReason: ${finish || 'unknown'})`
       );
     }
-    throw new Error(`Vertex AI returned no analysis (${finish || 'no candidates returned'})`);
-  }
-
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    // A truncated response is the usual cause, and it is fixable by config.
-    throw new Error(
-      finish === 'MAX_TOKENS'
-        ? 'Vertex AI response was truncated mid-JSON. Raise VERTEX_MAX_OUTPUT_TOKENS.'
-        : `Vertex AI returned malformed JSON (finishReason: ${finish || 'unknown'})`
-    );
-  }
+  };
+  const r = await callGemini(env, { systemText, userText, shape, accept });
+  const { usage } = r;
+  const parsed = r.accepted;
   return {
     model: r.model,
     promptVersion: opts.version || PROMPT_VERSION,
@@ -275,8 +342,8 @@ async function structuredAnalysis(env, systemText, userText, started, opts = {})
    compact facts the phone sends: the app has already worked out the books, the
    exposure, the side bets, where the mistakes are and his behaviour, so Gemini
    reads ~2,000 tokens instead of ~37,000 and writes ~450 instead of ~4,500:
-   about 5 s instead of 21-29 s. The long brief (prompt.js) is kept for the
-   record and for analyses made before. */
+   about 5 s instead of 21-29 s, and about 2 s on Flash-Lite (v1.4.25). The
+   long brief (prompt.js) is kept for the record and for analyses made before. */
 const QUICK = { schema: FAST_SCHEMA, version: FAST_PROMPT_VERSION, maxTokens: 4000 };
 
 export async function analyseSession(env, { reportText, context, previousCheckpoint }) {
@@ -347,7 +414,6 @@ Answer in plain text, not JSON.`;
 
 /** An answer to a question about an analysis already given. Plain text. */
 export async function answerFollowUp(env, { reportText, context, analysis, history, question }) {
-  const model = env.VERTEX_MODEL || DEFAULT_MODEL;
   const started = Date.now();
   if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
     return { model: 'mock', text: `Mock answer to: ${question}`, totalTokens: 0, latencyMs: Date.now() - started };
@@ -358,13 +424,15 @@ export async function answerFollowUp(env, { reportText, context, analysis, histo
     + '\n\nYOUR ANALYSIS (JSON)\n' + JSON.stringify(analysis || {})
     + (earlier ? '\n\nEARLIER QUESTIONS AND YOUR ANSWERS\n' + earlier : '')
     + '\n\nQUESTION\n' + question;
-  const cfg = generationConfigFor(model, env);
-  delete cfg.responseSchema;
-  cfg.responseMimeType = 'text/plain';
-  cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, 8000);
-  cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, 2000);
-  const r = await callGemini(env, { systemText: FAST_PROMPT + FOLLOW_UP_RULES, userText, generationConfig: cfg });
-  if (!r.text) throw new Error(`Vertex AI returned no answer (${r.finish || 'no candidates returned'})`);
+  const shape = (cfg) => {
+    delete cfg.responseSchema;
+    cfg.responseMimeType = 'text/plain';
+    cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, 2000);
+  };
+  const accept = (r) => {
+    if (!r.text) throw new Error(`Vertex AI returned no answer (${r.finish || 'no candidates returned'})`);
+  };
+  const r = await callGemini(env, { systemText: FAST_PROMPT + FOLLOW_UP_RULES, userText, shape, accept });
   return { model: r.model, text: r.text.trim(), totalTokens: r.usage.totalTokenCount ?? null, latencyMs: Date.now() - started };
 }
 
