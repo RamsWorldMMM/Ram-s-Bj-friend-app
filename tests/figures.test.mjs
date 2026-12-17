@@ -120,6 +120,79 @@ const R = (n, o) => ({
   ok('a round\'s expectation: stake × the edge, per product', Math.abs(exp.main - 400 * b.mainEdge) < 1e-5 && Math.abs(exp.pairs - 100 * b.side.pairs) < 1e-5);
 }
 
+console.log('\nFIGURES — where the mistakes are, and whether to raise a side bet');
+{
+  ok('situations are named the way he would say them', F.handLabel(['A♠', '7♥']) === 'Soft 18' && F.handLabel(['8♠', '8♥']) === 'Pair 8s'
+    && F.handLabel(['10♠', '6♥']) === 'Hard 16' && F.handLabel(['A♠', '7♥', '9♦']) === 'Hard 17');
+  const D = (hand, up, chose, correct, evCost) => ({ hand, dealerFirst: up, chosen: chose, recommended: correct, correct: chose === correct, evCost });
+  const rounds = [
+    R(1, { before: 0, after: 0, expected: { main: -2.7, pairs: -5.84, trilux: 0, super: 0 }, boxes: [{ main: 400, pairs: 100, pairsNet: -100,
+      decisions: [D(['A♠', '7♥'], '9♣', 'Stand', 'Hit', 18), D(['10♠', '6♥'], 'K♦', 'Hit', 'Hit', 0)] }] }),
+    R(2, { before: 0, after: 0, expected: { main: -2.7, pairs: -5.84, trilux: 0, super: 0 }, boxes: [{ main: 400, pairs: 100, pairsNet: 1100,
+      decisions: [D(['A♦', '7♣'], '9♥', 'Stand', 'Hit', 18), D(['8♠', '8♥'], 'Q♦', 'Hit', 'Hit', 0)] }] }),
+    R(3, { before: 0, after: 0, expected: { main: -2.7, pairs: -5.84, trilux: 0, super: 0 }, boxes: [{ main: 400, pairs: 100, pairsNet: -100,
+      decisions: [D(['A♥', '7♦'], '9♠', 'Hit', 'Hit', 0), D(['10♣', '6♦'], 'K♣', 'Stand', 'Hit', 2)] }] }),
+  ];
+  rounds[1].sideEvAtDeal = { pairs: 0.012, trilux: -0.06, super: -0.11 };
+  rounds[2].sideEvAtDeal = { pairs: -0.06, trilux: -0.06, super: -0.11 };
+  const s = F.summary(F.aggregate(rounds));
+  const top = s.leaks[0];
+  ok('the costliest leak: Soft 18 v 9, stood instead of hitting, 2 of 3 wrong, £36', top.situation === 'Soft 18 v 9'
+    && top.usually_chose === 'Stand' && top.correct_play === 'Hit' && top.wrong === 2 && top.decisions === 3 && top.expected_cost === 36, JSON.stringify(top));
+  ok('…the next: Hard 16 v 10', s.leaks[1].situation === 'Hard 16 v 10' && s.leaks[1].wrong === 1, JSON.stringify(s.leaks));
+  ok('a pair against a ten-card: "Pair 8s v 10", never wrong, not a leak', !s.leaks.some((x) => x.situation === 'Pair 8s v 10'));
+  ok('most often wrong (seen at least 3 times): Soft 18 v 9 at 66.7%', s.most_often_wrong[0].situation === 'Soft 18 v 9' && s.most_often_wrong[0].wrong_pct === 66.7, JSON.stringify(s.most_often_wrong));
+  const p = s.side_bets.pairs;
+  ok('Pairs from the engine: loses £5.84 per extra £100', p.edge_pct === -5.84 && p.loss_per_extra_100 === 5.84, JSON.stringify(p));
+  ok('…his £900 up is luck against −£17.52 expected', p.net === 900 && p.expected === -17.52 && p.luck === 917.52, JSON.stringify(p));
+  ok('…the shoe made it worth betting in 1 of the 2 rounds it was checked', p.worth_it_rounds === 1 && p.rounds_checked_at_deal === 2);
+  ok('…verdict: do not raise it for profit, with the figures', /^Do not raise it for profit: on average every £100 more on Pairs loses £5\.84\./.test(p.verdict)
+    && /luck/.test(p.verdict) && /1 of 2 rounds/.test(p.verdict), p.verdict);
+  const lines = F.reportLines(s, null, 0);
+  ok('the report says where the mistakes are and whether to raise side bets', lines.some((l) => /Where the mistakes are/.test(l))
+    && lines.some((l) => /Soft 18 v 9: Stand instead of Hit — 2 of 3 wrong/.test(l)) && lines.some((l) => /Side bets — should you raise them\?/.test(l)), lines.join(' | '));
+  const merged = F.summary(F.merge(F.aggregate(rounds.slice(0, 1)), F.aggregate(rounds.slice(1))));
+  ok('sessions merged keep the situations and the side-bet figures', merged.leaks[0].situation === 'Soft 18 v 9' && merged.leaks[0].wrong === 2
+    && merged.side_bets.pairs.luck === 917.52 && merged.side_bets.pairs.worth_it_rounds === 1, JSON.stringify(merged.leaks[0]));
+  // A running total from before this release still counts on.
+  store.set('bjfFiguresLedger', JSON.stringify({ sessionId: 'old', agg: { v: 1, rounds: 1, firstRound: 1, lastRound: 1,
+    exposure: { initialMain: { amount: 400, round: 1 }, hand: { amount: 400, round: 1 }, round: { amount: 400, round: 1 } },
+    side: { pairs: { bets: 1, staked: 100, net: -100, hits: 0 }, trilux: { bets: 0, staked: 0, net: 0, hits: 0 }, super: { bets: 0, staked: 0, net: 0, hits: 0 } },
+    books: { checked: 1, mismatched: 0, firstMismatch: null },
+    skill: { rounds: 0, decisions: 0, priced: 0, mistakes: 0, pricedMistakes: 0, mistakesCost: 0, expectedMain: 0, expectedSide: 0, actualMain: 0, actualSide: 0 } } }));
+  F.ledgerAdd('old', rounds[1]);
+  const up = F.ledger('old').agg;
+  ok('an older running total is upgraded, not lost: 2 rounds, £200 on Pairs', up.v === 2 && up.rounds === 2 && up.side.pairs.staked === 200, JSON.stringify(up.side.pairs));
+}
+{
+  const v = F.sideValueAtDeal(A, Object.fromEntries(A.CODES.map((c) => [c, 6])));
+  const b = F.baseline(A);
+  ok('side bets valued for a full shoe at the deal = the full-shoe values', Math.abs(v.pairs - b.side.pairs) < 1e-6 && Math.abs(v.super - b.side.super) < 1e-6, JSON.stringify(v));
+}
+
+console.log('\nFIGURES — behaviour, for the quick coach');
+{
+  const D = (chose, correct) => ({ hand: ['10♠', '6♥'], dealerFirst: 'K♦', chosen: chose, recommended: correct, correct: chose === correct });
+  const mk = (n, net, main, ts, decs, pairsNet = 0, pairs = 0) => ({ round: n, ts, net, boxes: [{ wager: { main, pairs }, side: { pairs: { stake: pairs, net: pairsNet } }, decisions: decs }] });
+  const t = 1797400000000;
+  const rs = [
+    mk(1, -400, 400, t, [D('Hit', 'Hit')]),                       // lost -> raised next
+    mk(2, -800, 800, t + 60e3, [D('Stand', 'Hit')], 1100, 100),   // lost -> raised; Pairs hit -> raised next
+    mk(3, 400, 1200, t + 120e3, [D('Hit', 'Hit')], -200, 200),    // won -> lowered
+    mk(4, -400, 400, t + 180e3, [D('Double', 'Hit'), D('Stand', 'Double')]),
+    mk(5, 0, 400, t + 240e3, [D('Stand', 'Stand')]),
+    mk(6, 400, 400, t + 300e3, [D('Stand', 'Hit')]),
+  ];
+  const b = F.behaviour(rs);
+  ok('pace: 6 rounds in 5 minutes', b.rounds === 6 && b.minutes === 5 && b.rounds_per_hour === 72, JSON.stringify(b));
+  ok('chasing: after a loss the bet went up twice, down none', b.main_bet_after_a_loss.raised === 2 && b.main_bet_after_a_loss.lowered === 1 - 1
+    && b.main_bet_after_a_win.lowered === 1, JSON.stringify(b.main_bet_after_a_loss) + JSON.stringify(b.main_bet_after_a_win));
+  ok('a Pairs hit followed by a bigger Pairs bet is counted', b.side_bet_hits_followed === 1 && b.side_bets_raised_straight_after_a_hit === 1);
+  ok('mistakes: 3 too cautious (stand for hit, stand for double), 1 too aggressive (double for hit)', b.mistakes_too_cautious === 3 && b.mistakes_too_aggressive === 1, JSON.stringify(b));
+  ok('accuracy early, middle, late', JSON.stringify(b.accuracy_early_middle_late) === JSON.stringify([50, 33.3, 50]), JSON.stringify(b.accuracy_early_middle_late));
+  ok('nothing played: no behaviour', F.behaviour([]) === null);
+}
+
 console.log('\nFIGURES — in the ChatGPT summary (src/digest.js)');
 {
   const { buildSessionFragment, buildAllFromFragments, buildDeviationDigest } = await import('../src/digest.js');

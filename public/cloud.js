@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.23";
+  var APP_VERSION = "Ram's BJ Friend v1.4.24";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -136,6 +136,8 @@
       + '.ai-followups{margin-top:16px;border-top:1px solid rgba(0,0,0,.08);padding-top:10px}'
       + '.ai-qa{margin:8px 0;font-size:.88rem}.ai-qa .q{font-weight:700}.ai-qa .a{white-space:pre-wrap;margin-top:3px}'
       + '.ai-ask{display:flex;gap:6px;margin-top:8px}.ai-ask input{flex:1;min-width:0;padding:6px 8px;font-size:.9rem}'
+      + '.ai-ask-q{margin:10px 0;padding:10px 12px;border-radius:10px;background:rgba(11,93,59,.06);font-size:.9rem}'
+      + '.ai-ask-q strong{display:block;margin-bottom:4px}.ai-side{margin-top:4px}'
       // "Use app live": see injectUI. Its own class, so the phone rule that
       // shrinks .cloud-pill to a dot leaves it readable.
       + '.live-cta{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 6px 5px 11px;'
@@ -816,80 +818,53 @@
     renderScopeButtons();
   }
 
-  function buildContext() {
-    var accuracy = accuracyText(state.correct, state.decisions);
-    var liveState = typeof window.BJF_LIVE_STATE === 'function' ? window.BJF_LIVE_STATE() : null;
-    var figures = checkedFigures();
+  /* What the quick coach is sent (v1.4.24): the facts the app has worked out,
+     compact (~2 KB where the raw event log, round history and every mistake
+     came to ~40 KB). Gemini reads this and answers in about five seconds. */
+  function compactFigures(f) {
+    var side = {};
+    ['pairs', 'trilux', 'super'].forEach(function (p) {
+      var x = f.side_bets[p];
+      if (!x || !x.bets) return;
+      side[p] = { label: x.label, bets: x.bets, staked: x.staked, net: x.net, loss_per_extra_100: x.loss_per_extra_100,
+                  luck: x.luck, worth_it_rounds: x.worth_it_rounds, rounds_checked_at_deal: x.rounds_checked_at_deal,
+                  verdict: x.verdict };
+    });
+    return { rounds: f.rounds, books: f.books, exposure: f.exposure, side_bets: side, leaks: f.leaks,
+             most_often_wrong: f.most_often_wrong, skill_and_luck: f.skill_and_luck };
+  }
 
-    // Each mistake with what it gave up on average, from the round log on this
-    // phone, so "which mistake cost the most?" has an answer.
-    var mistakeCosts = [];
-    try {
-      var rl = typeof window.BJF_ROUND_LOG === 'function' ? window.BJF_ROUND_LOG() : [];
-      rl.forEach(function (r) {
-        (r.boxes || []).forEach(function (bx) {
-          (bx.decisions || []).forEach(function (d) {
-            if (d.correct === false) {
-              mistakeCosts.push({ round: r.round, box: bx.number, hand: (d.hand || []).join(' '), dealer: d.dealerFirst,
-                chose: d.chosen, correct_play: d.recommended,
-                expected_cost: typeof d.evCost === 'number' ? d.evCost : null });
-            }
-          });
+  function buildContext() {
+    /* global state */
+    var figs = checkedFigures();
+    var rl = typeof window.BJF_ROUND_LOG === 'function' ? window.BJF_ROUND_LOG() : [];
+    var recon = reconciliationNow();
+    // The costliest mistakes on this phone, each with what it gave up on average.
+    var costly = [];
+    rl.forEach(function (r) {
+      (r.boxes || []).forEach(function (bx) {
+        (bx.decisions || []).forEach(function (d) {
+          if (d.correct === false && typeof d.evCost === 'number') {
+            costly.push({ round: r.round, hand: (d.hand || []).join(' '), dealer: d.dealerFirst, chose: d.chosen,
+                          correct_play: d.recommended, expected_cost: d.evCost });
+          }
         });
       });
-    } catch (e) { mistakeCosts = []; }
-
+    });
+    costly.sort(function (a, b) { return b.expected_cost - a.expected_cost; });
     return {
-      reconciliation: reconciliationNow(),
-      // Most recent first, capped; expected_cost is in money (null = not priced).
-      mistakeCosts: mistakeCosts.slice(-150).reverse(),
-      // §19 exposure, §20 side bets per product, and skill vs luck: worked out
-      // by the app from the round log, so they are facts, not estimates.
-      checkedFigures: figures,
-      checkedFiguresNote: figures
-        ? 'Computed by the app from the round log and AUTHORITATIVE. Use them as given; do not '
-          + 'recompute. rounds is how many rounds they cover; if fewer than summary.rounds, '
-          + 'the rest were played on another device. skill_and_luck covers only rounds that '
-          + 'recorded expected values (rounds_covered); its figures are expected values for '
-          + "this game's rules, so call them expected, and say luck is the part no decision "
-          + 'controlled. Exposure gives three separate maxima; never merge them into one '
-          + '"largest wager".'
-        : null,
-      rulesProfile: rulesProfile(),
       mode: (window.BJF_MODE || 'practice'),
-      modeNote: (window.BJF_MODE === 'live')
-        ? 'LIVE TABLE session. The chart play was displayed before every decision, '
-          + 'so these decisions are ASSISTED. Do not report this accuracy as evidence '
-          + 'of unaided strategy knowledge; compare it only with other live sessions.'
-        : 'PRACTICE session. No hints were shown; accuracy reflects unaided knowledge.',
-      liveTelemetry: liveState,
       summary: {
-        rounds: state.rounds,
-        decisions: state.decisions,
-        correct: state.correct,
-        mistakes: state.mistakes.length,
-        accuracy: accuracy,
-        startBankroll: state.start,
-        bankroll: state.bankroll,
-        sessionPL: state.bankroll - state.start,
-        mainPL: state.mainPL,
-        sidePL: state.pairsPL + state.triluxPL + state.superPL,
-        maxDrawdown: state.maxDrawdown,
-        highBankroll: state.high,
-        lowBankroll: state.low,
-        totalMainStaked: state.totalMainStaked,
-        totalSideStaked: state.totalSideStaked,
-        longestWinStreak: state.longestWinStreak,
-        longestLossStreak: state.longestLossStreak,
+        rounds: state.rounds, decisions: state.decisions, correct: state.correct, mistakes: state.mistakes.length,
+        accuracy: accuracyText(state.correct, state.decisions),
+        start_bankroll: state.start, bankroll: state.bankroll, session_pl: state.bankroll - state.start,
+        main_pl: state.mainPL, side_pl: state.pairsPL + state.triluxPL + state.superPL, max_drawdown: state.maxDrawdown,
       },
-      decisionMix: state.decisionMix,
-      boxStats: state.boxStats,
-      roundHistory: state.roundHistory,
-      mistakes: state.mistakes,
-      // Raw per-decision events take precedence over aggregates (Section 20).
-      // Capped so a very long session cannot blow the request size.
-      eventLog: (state.eventLog || []).slice(-400),
-      eventLogTruncated: (state.eventLog || []).length > 400,
+      books: { verdict: recon.verdict, main_pl: recon.mainPL, side_pl: recon.sidePLTotal, session_pl: recon.sessionPL },
+      figures: figs ? compactFigures(figs) : null,
+      behaviour: window.BJFFigures ? window.BJFFigures.behaviour(rl) : null,
+      costliest_mistakes: costly.slice(0, 10),
+      decision_mix: state.decisionMix,
     };
   }
 
@@ -981,11 +956,12 @@
     var a = analysis.json || {};
     var html = '';
 
+    var quick = a.summary !== undefined && a.next_actions !== undefined;   // the quick coach (v1.4.24)
     html += '<div class="ai-head">';
     if (a.accuracy_display) {
       html += '<span class="ai-grade">' + escapeHTML(a.accuracy_display) + '</span>';
     }
-    html += '<strong>' + escapeHTML(a.session_assessment || 'Session analysed') + '</strong></div>';
+    html += '<strong>' + escapeHTML(a.summary || a.session_assessment || 'Session analysed') + '</strong></div>';
 
     // Reconciliation is a data-trust signal, so it gets its own badge.
     if (a.financial_reconciliation) {
@@ -1000,7 +976,27 @@
       html += '<div class="recon ' + kind + '">' + escapeHTML(recLabel) + '</div>';
     }
 
-    if (analysis.text) {
+    // The two questions Ram asks every time, first.
+    if (a.where_mistakes_happen) {
+      html += '<div class="ai-ask-q"><strong>Where you are making mistakes</strong>'
+        + '<div>' + escapeHTML(a.where_mistakes_happen) + '</div></div>';
+    }
+    if (a.behaviour) {
+      html += '<div class="ai-ask-q"><strong>Your behaviour</strong><div>' + escapeHTML(a.behaviour) + '</div></div>';
+    }
+    if (a.side_bets_advice && a.side_bets_advice.length) {
+      html += '<div class="ai-ask-q"><strong>Can you raise your side bets?</strong>'
+        + a.side_bets_advice.map(function (x) {
+          return '<div class="ai-side"><b>' + escapeHTML(x.product) + ': ' + escapeHTML(x.advice) + '.</b> '
+            + escapeHTML(x.reason) + '</div>';
+        }).join('') + '</div>';
+    }
+    if (a.next_actions && a.next_actions.length) {
+      html += '<div class="ai-ask-q"><strong>Next time</strong><ul style="margin:4px 0 0;padding-left:18px">'
+        + a.next_actions.map(function (x) { return '<li>' + escapeHTML(x) + '</li>'; }).join('') + '</ul></div>';
+    }
+
+    if (analysis.text && !quick) {
       html += '<div class="ai-body">' + escapeHTML(analysis.text) + '</div>';
     }
 

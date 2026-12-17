@@ -101,6 +101,7 @@ console.log('\nREPORT SCOPES AND THE AI COACH — signed in');
   ok('"This shoe": the rounds of the current shoe', /this shoe \(shoe \d+, 3 rounds\)/.test(b), b);
 
   // Gemini still gets the session's block while the shoe is on screen.
+  const askedAt = Date.now();
   await page.evaluate(() => document.getElementById('shareReportBtn').click());
   for (let i = 0; i < 30 && !sent; i++) await sleep(500);
   ok('the analysis sent to Gemini carries the SESSION block, whatever is shown', sent && /Checked by the app — this session/.test(sent.reportText)
@@ -112,6 +113,13 @@ console.log('\nREPORT SCOPES AND THE AI COACH — signed in');
   // A real Gemini analysis takes 10-30 s (locally .dev.vars may not mock it).
   const offered = await page.waitForSelector('#aiAskInput', { state: 'attached', timeout: 90000 }).then(() => true, () => false);
   ok('the analysis offers follow-up questions', offered, await page.textContent('#aiContent'));
+  const took = (Date.now() - askedAt) / 1000;
+  console.log(`        (the analysis took ${took.toFixed(1)} s)`);
+  ok('the analysis is quick: under 20 s, start to finish', took < 20, took.toFixed(1) + ' s');
+  const ai = await page.textContent('#aiContent');
+  ok('…a summary, "Your behaviour" and "Next time"', /Your behaviour/.test(ai) && /Next time/.test(ai), ai.slice(0, 400));
+  ok('the analysis answers "where am I making mistakes"', /Where you are making mistakes/.test(ai), ai.slice(0, 300));
+  ok('…and "can I raise my side bets" (Pairs was played)', /Can you raise your side bets\?/.test(ai) && /Pairs:/.test(ai), ai.slice(0, 600));
   if (!offered) { await browser.close(); console.log(`\n✗ FAILURES — ${pass} passed, ${fail} failed`); process.exit(1); }
   await page.$eval('#aiAskInput', (i) => { i.value = 'Which mistake cost me the most?'; });
   await page.$eval('#aiAskForm', (f) => f.requestSubmit());

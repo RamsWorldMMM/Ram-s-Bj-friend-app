@@ -108,7 +108,7 @@ eq('never instructs a blanket exclusion', legacyCav.some((c) => /Exclude them fr
  * however stale it actually was, and rounds played after a publish kept
  * reporting the earlier figures until the date rolled over. */
 console.log('\nFRAGMENT STALENESS — the cache must not outrank a newer session');
-const frag = JSON.stringify({ v: 4, session_id: 's1', bets: [], shoes: [], deviations: [], report: null, mistake_rows: [] });
+const frag = JSON.stringify({ v: 5, session_id: 's1', bets: [], shoes: [], deviations: [], report: null, mistake_rows: [] });
 const cached = (at, upd) => fragmentIsCurrent({ id: 's1', digest_cache_json: frag, digest_cache_at: at, updated_at: upd });
 
 eq('session written AFTER the cache is stale (same day)',

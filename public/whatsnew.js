@@ -30,6 +30,15 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.24',
+      date: '17 December 2026',
+      items: [
+        { kind: 'change', text: '"Analyse with Gemini" now answers in seconds instead of half a minute, and keeps to what matters: where your mistakes are, what your play shows about you (tiredness late on, raising after a loss, raising a side bet after it hits), whether to raise your side bets, and what to do next time.' },
+        { kind: 'add', text: 'Where you are making mistakes: the session report now lists the situations that cost you most, such as "Soft 18 v 9: Stand instead of Hit, 2 of 3 wrong", and the ones you get wrong most often. Gemini answers the same question at the top of every analysis.' },
+        { kind: 'add', text: 'Can you raise your side bets? For each side bet the report now says what every extra £100 loses on average, how your result compares with what was expected, and in how many rounds the cards left in the shoe made it worth betting. Gemini and ChatGPT give their answer from these same figures.' },
+      ],
+    },
+    {
       version: '1.4.23',
       date: '17 December 2026',
       items: [

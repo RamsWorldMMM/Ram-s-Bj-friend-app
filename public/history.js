@@ -367,10 +367,19 @@
   var SUIT_LETTER = { '♠': 'S', '♥': 'H', '♦': 'D', '♣': 'C' };
   var pendingShoeOrder = null;
   var lastDealLen = null;
+  var pendingDealCounts = null;  // the cards left in the shoe at this deal, by code
   function noteDeal() {
     try {
       if (typeof shoe === 'undefined' || !Array.isArray(shoe) || !shoe.length) return;
       var len = shoe.length;
+      // What each side bet was worth depends on these: counted now (cheap),
+      // valued after the round (figures.js), so the deal never waits.
+      var counts = {};
+      for (var j = 0; j < len; j += 1) {
+        var code = shoe[j].r + (SUIT_LETTER[shoe[j].s] || shoe[j].s);
+        counts[code] = (counts[code] || 0) + 1;
+      }
+      pendingDealCounts = counts;
       if (lastDealLen === null || len > lastDealLen) {
         var order = [];
         for (var i = len - 1; i >= 0; i -= 1) order.push(shoe[i].r + (SUIT_LETTER[shoe[i].s] || shoe[i].s));
@@ -402,6 +411,17 @@
     } catch (e) { /* the round is captured either way */ }
     // The shoe's order, on the first round dealt from it (§23b).
     if (pendingShoeOrder) { snap.shoeOrder = pendingShoeOrder; pendingShoeOrder = null; }
+    // What each side bet was worth for the shoe as it was at the deal, when
+    // any was staked: "could he raise it?" is only ever yes for rounds like that.
+    try {
+      var staked = (snap.boxes || []).some(function (bx) {
+        return ['pairs', 'trilux', 'super'].some(function (p) { return bx.side && bx.side[p] && Number(bx.side[p].stake) > 0; });
+      });
+      if (pendingDealCounts && staked && window.BJFFigures && window.BJFAdvisor) {
+        snap.sideEvAtDeal = window.BJFFigures.sideValueAtDeal(window.BJFAdvisor, pendingDealCounts);
+      }
+    } catch (e) { /* the round is captured either way */ }
+    pendingDealCounts = null;
     // What perfect play expects from this round's bets (figures.js), and the
     // session's running total of the figures the app checks itself.
     try {

@@ -5,6 +5,7 @@
 // exchange it ourselves. Tokens are cached in the isolate until they expire.
 
 import { SYSTEM_PROMPT, RESPONSE_SCHEMA, PROMPT_VERSION } from './prompt.js';
+import { FAST_PROMPT, FAST_SCHEMA, FAST_PROMPT_VERSION } from './prompt_fast.js';
 
 const enc = new TextEncoder();
 
@@ -228,9 +229,12 @@ async function callGemini(env, { systemText, userText, generationConfig }) {
 
 /** The structured analysis: JSON to RESPONSE_SCHEMA, with the errors that say
  *  which setting to change when the token ceiling cuts it short. */
-async function structuredAnalysis(env, systemText, userText, started) {
+async function structuredAnalysis(env, systemText, userText, started, opts = {}) {
   const model = env.VERTEX_MODEL || DEFAULT_MODEL;
-  const r = await callGemini(env, { systemText, userText, generationConfig: generationConfigFor(model, env) });
+  const cfg = generationConfigFor(model, env);
+  if (opts.schema) cfg.responseSchema = opts.schema;
+  if (opts.maxTokens) cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, opts.maxTokens);
+  const r = await callGemini(env, { systemText, userText, generationConfig: cfg });
   const { text, finish, usage } = r;
 
   if (!text) {
@@ -257,7 +261,7 @@ async function structuredAnalysis(env, systemText, userText, started) {
   }
   return {
     model: r.model,
-    promptVersion: PROMPT_VERSION,
+    promptVersion: opts.version || PROMPT_VERSION,
     json: parsed,
     text: renderAnalysis(parsed),
     promptTokens: usage.promptTokenCount ?? null,
@@ -267,19 +271,27 @@ async function structuredAnalysis(env, systemText, userText, started) {
   };
 }
 
+/* THE QUICK COACH (v1.4.24). Five short answers (prompt_fast.js) from the
+   compact facts the phone sends: the app has already worked out the books, the
+   exposure, the side bets, where the mistakes are and his behaviour, so Gemini
+   reads ~2,000 tokens instead of ~37,000 and writes ~450 instead of ~4,500:
+   about 5 s instead of 21-29 s. The long brief (prompt.js) is kept for the
+   record and for analyses made before. */
+const QUICK = { schema: FAST_SCHEMA, version: FAST_PROMPT_VERSION, maxTokens: 4000 };
+
 export async function analyseSession(env, { reportText, context, previousCheckpoint }) {
   const model = env.VERTEX_MODEL || DEFAULT_MODEL;
   const started = Date.now();
   if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
     return mockAnalysis(model, started, context, previousCheckpoint);
   }
-  return structuredAnalysis(env, SYSTEM_PROMPT,
-    buildUserPrompt({ reportText, context, previousCheckpoint }), started);
+  return structuredAnalysis(env, FAST_PROMPT,
+    'SESSION FACTS (JSON, worked out by the app; authoritative)\n' + JSON.stringify(context || {}), started, QUICK);
 }
 
 /* ------------------------------------------------------------ lifetime --- */
 
-const LIFETIME_RULES = `
+const LIFETIME_RULES_LONG = `
 
 ==================================================
 LIFETIME REVIEW (this request)
@@ -297,16 +309,23 @@ answer across sessions:
 Where a field is about "this session", answer it for the lifetime instead and
 say so. Never invent per-round detail that the summary does not contain.`;
 
-/** A review of every session at once: the same output as a session analysis. */
+const LIFETIME_RULES = `
+
+THIS REQUEST covers EVERY session he has recorded, not one. summary: how he is
+doing overall and the trend. where_mistakes_happen: his lasting leaks. behaviour:
+what the trend across sessions shows (sessions_trend: accuracy and result per
+session). side_bets_advice and next_actions as usual.`;
+
+/** A review of every session at once: the same five answers, across sessions. */
 export async function analyseLifetime(env, { summaryText, context }) {
   const model = env.VERTEX_MODEL || DEFAULT_MODEL;
   const started = Date.now();
   if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
     return mockAnalysis(model, started, context, null);
   }
-  const userText = 'LIFETIME SUMMARY\n' + summaryText
-    + '\n\nLIFETIME CONTEXT (JSON, computed by the app; authoritative)\n' + JSON.stringify(context);
-  return structuredAnalysis(env, SYSTEM_PROMPT + LIFETIME_RULES, userText, started);
+  const userText = 'EVERY SESSION: ' + summaryText
+    + '\n\nFACTS (JSON, worked out by the app; authoritative)\n' + JSON.stringify(context);
+  return structuredAnalysis(env, FAST_PROMPT + LIFETIME_RULES, userText, started, QUICK);
 }
 
 /* ---------------------------------------------------------- follow-ups --- */
@@ -317,9 +336,9 @@ const FOLLOW_UP_RULES = `
 FOLLOW-UP QUESTION (this request)
 ==================================================
 
-You already wrote the analysis given below for this session. Ram is now asking
-a follow-up question about it. Answer that question directly:
-- in plain, simple English, short sentences, at most about 200 words;
+You already gave the analysis below for this session. Ram is now asking a
+follow-up question about it. Answer that question directly:
+- in plain, simple English, short sentences, at most about 120 words;
 - using only the session data, the app-checked figures and your analysis;
   use the app-checked figures as given and never recompute them;
 - if the data cannot answer the question, say so and say what is missing;
@@ -343,16 +362,38 @@ export async function answerFollowUp(env, { reportText, context, analysis, histo
   delete cfg.responseSchema;
   cfg.responseMimeType = 'text/plain';
   cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, 8000);
-  const r = await callGemini(env, { systemText: SYSTEM_PROMPT + FOLLOW_UP_RULES, userText, generationConfig: cfg });
+  cfg.maxOutputTokens = Math.min(cfg.maxOutputTokens, 2000);
+  const r = await callGemini(env, { systemText: FAST_PROMPT + FOLLOW_UP_RULES, userText, generationConfig: cfg });
   if (!r.text) throw new Error(`Vertex AI returned no answer (${r.finish || 'no candidates returned'})`);
   return { model: r.model, text: r.text.trim(), totalTokens: r.usage.totalTokenCount ?? null, latencyMs: Date.now() - started };
 }
 
 export function renderAnalysis(a) {
+  // The quick coach's five answers (v1.4.24).
+  if (a && a.summary !== undefined && a.next_actions !== undefined) {
+    const out = [a.summary, ''];
+    if (a.where_mistakes_happen) out.push('Where you are making mistakes:', a.where_mistakes_happen, '');
+    if (a.behaviour) out.push('Your behaviour:', a.behaviour, '');
+    if (Array.isArray(a.side_bets_advice) && a.side_bets_advice.length) {
+      out.push('Can you raise your side bets?');
+      a.side_bets_advice.forEach((x) => out.push(`${x.product}: ${x.advice}. ${x.reason}`));
+      out.push('');
+    }
+    if (Array.isArray(a.next_actions) && a.next_actions.length) {
+      out.push('Next time:'); a.next_actions.forEach((x) => out.push('- ' + x));
+    }
+    return out.join('\n').trim();
+  }
   const lines = ['SESSION ASSESSMENT', ''];
   if (a.session_assessment) lines.push(a.session_assessment, '');
   if (a.strategy) lines.push('Strategy:', a.strategy, '');
   if (a.mistakes) lines.push('Mistakes:', a.mistakes, '');
+  if (a.where_mistakes_happen) lines.push('Where you are making mistakes:', a.where_mistakes_happen, '');
+  if (Array.isArray(a.side_bets_advice) && a.side_bets_advice.length) {
+    lines.push('Can you raise your side bets?');
+    a.side_bets_advice.forEach((x) => lines.push(`${x.product}: ${x.advice}. ${x.reason}`));
+    lines.push('');
+  }
   if (a.financial) lines.push('Financial:', a.financial, '');
   if (a.risk) lines.push('Risk:', a.risk, '');
   if (a.latest_segment) lines.push('Latest segment:', a.latest_segment, '');
@@ -361,37 +402,18 @@ export function renderAnalysis(a) {
 }
 
 function mockAnalysis(model, started, context, previousCheckpoint) {
-  const s = context?.summary ?? {};
+  const f = (context && (context.figures || context.checkedFigures)) || {};
   const json = {
-    session_assessment:
-      `Mock analysis of ${s.rounds ?? 0} round(s). MOCK_LLM is enabled, so no Vertex AI `
-      + 'call was made; this proves the capture → store → analyse → persist pipeline.',
-    strategy: `Placeholder strategy commentary. Accuracy as supplied: ${s.accuracy ?? '—'}.`,
-    mistakes: `Placeholder mistake commentary. ${s.mistakes ?? 0} recorded.`,
-    financial: `Placeholder financial commentary. Main P/L ${s.mainPL ?? 0}, side P/L ${s.sidePL ?? 0}.`,
-    risk: `Placeholder risk commentary. True maximum drawdown ${s.maxDrawdown ?? 0}.`,
-    latest_segment: previousCheckpoint
-      ? `Previous checkpoint had ${previousCheckpoint.rounds} rounds; this one has ${s.rounds}.`
-      : '',
-    next_focus: 'Disable MOCK_LLM and configure Vertex credentials for real analysis.',
-    accuracy_display: s.accuracy ?? '—',
-    financial_reconciliation: 'insufficient_data',
-    mistake_breakdown: (context?.mistakes ?? []).slice(0, 3).map((m, i) => ({
-      reference: `Round ${m.round}, Box ${m.box} — ${m.label} vs ${m.dealer}`,
-      strategy_result: 'Incorrect',
-      behavioural_cause: 'Unknown',
-      note: `Placeholder entry ${i + 1}; cause unconfirmed.`,
-    })),
-    data_integrity_flags: [],
+    summary: 'Mock analysis: the session data arrived and the quick coach answered.',
+    where_mistakes_happen: (f.leaks || []).length ? 'Mock: ' + f.leaks.map((x) => x.situation).join(', ') : 'Mock: no mistakes recorded.',
+    behaviour: context && context.behaviour ? 'Mock: ' + context.behaviour.rounds + ' rounds measured.' : 'Mock: nothing measured.',
+    side_bets_advice: ['pairs', 'trilux', 'super'].map((p) => f.side_bets && f.side_bets[p]).filter((x) => x && x.bets)
+      .map((x) => ({ product: x.label, advice: 'Do not raise', reason: 'Mock: ' + (x.verdict || '') })),
+    next_actions: ['Mock: disable MOCK_LLM for a real analysis.'],
   };
   return {
-    model: `${model} (mock)`,
-    promptVersion: PROMPT_VERSION,
-    json,
-    text: renderAnalysis(json),
-    promptTokens: null,
-    candidateTokens: null,
-    totalTokens: null,
-    latencyMs: Date.now() - started,
+    model: 'mock', promptVersion: FAST_PROMPT_VERSION, json, text: renderAnalysis(json),
+    promptTokens: 0, candidateTokens: 0, totalTokens: 0, latencyMs: Date.now() - started,
+    hadPreviousCheckpoint: Boolean(previousCheckpoint),
   };
 }

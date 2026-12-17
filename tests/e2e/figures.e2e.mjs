@@ -131,6 +131,11 @@ console.log('\nFIGURES IN THE REAL GAME — signed out');
     && /Trilux Super: 5 bets, staked £125\.00/.test(block), block);
   ok('skill and luck: expected, cost of mistakes, luck, actual', /Expected with perfect play: −£/.test(block) && /Cost of mistakes: −£/.test(block)
     && /Luck: /.test(block) && /Actual: /.test(block), block);
+  ok('rounds with side bets record what each was worth for the shoe at the deal', log.every((r) => r.sideEvAtDeal
+    && typeof r.sideEvAtDeal.pairs === 'number' && r.sideEvAtDeal.super < 0), JSON.stringify(log.map((r) => r.sideEvAtDeal)));
+  ok('the report says where the mistakes are', /Where the mistakes are \(most costly first\):/.test(block) && / instead of /.test(block), block);
+  ok('…and whether to raise each side bet', /Side bets — should you raise them\?/.test(block)
+    && /Pairs: Do not raise it for profit: on average every £100 more on Pairs loses £\d+\.\d\d/.test(block), block);
   const blocks = (report.match(/Checked by the app/g) || []).length;
   ok('the block appears once, however often the report refreshes', blocks === 1, String(blocks));
 
@@ -162,10 +167,12 @@ console.log('\nFIGURES SENT TO GEMINI — signed in');
   await h.playRound(false);
   await page.evaluate(() => document.getElementById('shareReportBtn').click());
   for (let i = 0; i < 30 && !sent; i++) await sleep(500);
-  ok('the analysis request carries the app-checked figures', sent && sent.context && sent.context.checkedFigures
-    && sent.context.checkedFigures.rounds === 2 && sent.context.checkedFigures.skill_and_luck.rounds_covered === 2,
-    JSON.stringify(sent && sent.context && sent.context.checkedFigures));
-  ok('…with the note telling the model to use them as given', sent && /AUTHORITATIVE/.test(sent.context.checkedFiguresNote || ''));
+  ok('the analysis request carries the app-checked figures', sent && sent.context && sent.context.figures
+    && sent.context.figures.rounds === 2 && sent.context.figures.skill_and_luck.rounds_covered === 2,
+    JSON.stringify(sent && sent.context && sent.context.figures));
+  ok('…his behaviour, measured', sent && sent.context.behaviour && sent.context.behaviour.rounds === 2, JSON.stringify(sent && sent.context.behaviour));
+  ok('…and nothing bulky: no raw event log, compact', sent && !('eventLog' in sent.context) && JSON.stringify(sent.context).length < 8000,
+    String(sent && JSON.stringify(sent.context).length));
   ok('…and the same block in the report text it is sent', sent && /Checked by the app/.test(sent.reportText || ''));
   ok('no page errors', h.errors.length === 0, h.errors.join(' | '));
   await context.close();

@@ -551,7 +551,13 @@ export function stakingFrom(bets, meta = {}) {
  */
 
 const MAX_MISTAKES_LISTED = 150;
-const CHECKED_NOTE = 'checked_by_app: books (every round\'s money adds up), exposure as three '
+const CHECKED_NOTE = 'To answer WHERE he is making mistakes use checked_by_app.leaks (most costly '
+  + 'situations) and most_often_wrong. To answer whether he can INCREASE A SIDE BET use '
+  + 'checked_by_app.side_bets.<product>: edge_pct and loss_per_extra_100 come from the strategy '
+  + 'engine, luck is his result against expected, worth_it_rounds counts rounds where the shoe at '
+  + 'the deal made it worth betting, and verdict is the app\'s answer; never recommend raising a '
+  + 'side bet with a negative edge because of recent results. '
+  + 'checked_by_app: books (every round\'s money adds up), exposure as three '
   + 'separate maxima (largest first main bet, largest single hand once doubled or split, '
   + 'most out in one round across every box and side bet), side bets per product (staked, '
   + 'returned, net, return %, hits), and skill_and_luck (actual = expected with perfect play '
@@ -1032,7 +1038,7 @@ export function buildRawIndex(files, writtenPaths, meta = {}) {
  * only the session still being played ever needs rebuilding.
  */
 
-const FRAGMENT_VERSION = 4;   // 4: figures (books, exposure, side bets, skill and luck)
+const FRAGMENT_VERSION = 5;   // 4: figures; 5: mistake situations and side-bet verdicts
 
 export function buildSessionFragment(s) {
   const rounds = roundsOf(s);

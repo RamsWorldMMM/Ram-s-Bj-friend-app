@@ -114,7 +114,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.23',
+      appVersion: '1.4.24',
       schema,
     });
   }
@@ -247,7 +247,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.23' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.24' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -296,7 +296,7 @@ async function route(request, env, ctx, url) {
       const url2 = new URL(request.url);
       const backlog = url2.searchParams.get('backlog') !== '0';
       const result = await publishDigests(env, user.id, {
-        appVersion: '1.4.23',
+        appVersion: '1.4.24',
         backlog,
         // Lets the archive finish after the reply has gone, so Ram is not
         // waiting on fifteen seconds of raw-shoe writes he did not ask for.
@@ -354,9 +354,19 @@ async function route(request, env, ctx, url) {
     const L = view.lifetime;
     const summaryText = `${sessions.length} sessions, ${L.rounds} rounds, ${L.decisions} decisions, `
       + `accuracy ${L.accuracy_pct}%, total P/L £${L.total_pl}, main P/L £${L.main_pl}, side-bet P/L £${L.side_pl}.`;
+    // Compact, for the quick coach: the figures that matter and the trend.
+    const F = view.checked_by_app_lifetime || {};
+    const facts = {
+      lifetime: L,
+      figures: { books: F.books, exposure: F.exposure, side_bets: F.side_bets, leaks: F.leaks,
+                 most_often_wrong: F.most_often_wrong, skill_and_luck: F.skill_and_luck },
+      sessions_trend: view.sessions.slice(-30).map((r) => ({ started: r.started_at, rounds: r.rounds,
+        accuracy_pct: r.accuracy_pct, session_pl: r.session_pl, side_pl: r.side_pl })),
+      mistake_patterns: view.mistake_patterns.slice(0, 10),
+    };
     const id = crypto.randomUUID();
     try {
-      const result = await analyseLifetime(env, { summaryText, context: view });
+      const result = await analyseLifetime(env, { summaryText, context: facts });
       await repo.saveLifetimeAnalysis(env.DB, {
         id, userId: user.id, status: 'complete', model: result.model, promptVersion: result.promptVersion,
         sessions: sessions.length, rounds: L.rounds, analysisText: result.text, analysisJson: result.json,

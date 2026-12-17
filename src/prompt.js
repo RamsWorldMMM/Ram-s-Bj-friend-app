@@ -2,7 +2,7 @@
 // Kept in its own module so it can be revised without touching transport code.
 // Bump PROMPT_VERSION whenever the text below changes.
 
-export const PROMPT_VERSION = '1.1';
+export const PROMPT_VERSION = '1.2';
 
 export const SYSTEM_PROMPT = `SYSTEM PROMPT — RAM'S BJ FRIEND SESSION ANALYSIS AGENT
 Version: 1.0
@@ -439,9 +439,20 @@ Large drawdowns should be described as risk events even when the session eventua
 12. BET-SIZING ANALYSIS
 ==================================================
 
-The application is expected eventually to include a bet-sizing engine.
+SIDE BETS NOW HAVE AN ENGINE. The app's strategy engine (the same one the live
+table uses) values each side bet exactly for this game's paytables, and sends it
+in context.checkedFigures.side_bets: edge_pct and loss_per_extra_100 (what each
+extra £100 staked loses on average), expected and luck (his result against
+expectation), and worth_it_rounds of rounds_checked_at_deal (rounds where the
+cards left in the shoe at the deal made that side bet worth betting), with a
+verdict. Ram asks every time whether he can increase his side bets: answer it in
+side_bets_advice from these figures only. A side bet with a negative edge is
+"Do not raise" (or "Raise only when the shoe favours it" when worth_it_rounds is
+above zero). A good run is luck, never a reason to raise. Never invent an edge.
 
-Until the validated bet-sizing engine exists:
+For the MAIN wager there is still no validated bet-sizing engine.
+
+Until the validated bet-sizing engine exists, for the main wager:
 
 DO NOT tell the player to increase a wager merely because:
 - a box has been winning,
@@ -761,6 +772,35 @@ export const RESPONSE_SCHEMA = {
       type: 'STRING',
       description: 'Mistake classification and important patterns. State plainly if there are none.',
     },
+    where_mistakes_happen: {
+      type: 'STRING',
+      description: 'Ram asks this every time: WHERE is he making mistakes? Name the situations '
+        + '(e.g. "Soft 18 v 9"), what he does instead of the correct play, how often (wrong of '
+        + 'decisions), and what it costs on average, from context.checkedFigures.leaks and '
+        + 'most_often_wrong. Most costly first. Say plainly if there are none.',
+    },
+    side_bets_advice: {
+      type: 'ARRAY',
+      description: 'Ram asks this every time: can he increase his side bets? One entry per side '
+        + 'bet he played, using ONLY context.checkedFigures.side_bets (the strategy engine).',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          product: { type: 'STRING', description: 'Pairs, Trilux or Trilux Super.' },
+          advice: {
+            type: 'STRING',
+            enum: ['Do not raise', 'Raise only when the shoe favours it', 'Keep as is', 'Lower it'],
+          },
+          reason: {
+            type: 'STRING',
+            description: 'In plain words, with the engine figures: what it loses on average per £100 '
+              + '(loss_per_extra_100), his result against expected (luck), and in how many rounds '
+              + 'the cards left made it worth betting (worth_it_rounds of rounds_checked_at_deal).',
+          },
+        },
+        required: ['product', 'advice', 'reason'],
+      },
+    },
     financial: { type: 'STRING', description: 'Main game vs side bets.' },
     risk: { type: 'STRING', description: 'Drawdown and exposure.' },
     latest_segment: {
@@ -805,7 +845,7 @@ export const RESPONSE_SCHEMA = {
     },
   },
   required: [
-    'session_assessment', 'strategy', 'mistakes', 'financial',
+    'session_assessment', 'strategy', 'mistakes', 'where_mistakes_happen', 'side_bets_advice', 'financial',
     'risk', 'next_focus', 'accuracy_display', 'financial_reconciliation',
   ],
 };
