@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.22',
+      date: '17 December 2026',
+      items: [
+        { kind: 'change', text: 'Accuracy, and the correct and mistake counts, now update when each round finishes, not after every move, so a mistake is not given away in the middle of a hand. Every decision is still graded the same. To see them after every move again, choose "Show accuracy: After each move" in Round setup.' },
+        { kind: 'add', text: 'Each new shoe\'s card order is now saved with your play, so any round can be replayed later to see what a different decision would have drawn.' },
+      ],
+    },
+    {
       version: '1.4.21',
       date: '17 December 2026',
       items: [

@@ -841,6 +841,8 @@ export function buildSessionRaw(s, meta = {}) {
     bankroll_before: round2(r.bankrollBefore),
     bankroll_after: round2(r.bankrollAfter),
     round_net: round2(r.net),
+    // On the first round of a shoe only: every card of it in dealing order.
+    ...(r.shoeOrder ? { shoe_order: r.shoeOrder } : {}),
     boxes: (r.boxes || []).map((box) => ({
       box: box.number,
       wagers: box.wager,
@@ -867,6 +869,7 @@ export function buildSessionRaw(s, meta = {}) {
         hand_bet: d.handBet ?? null,
         could_double: d.couldDouble ?? null,
         could_split: d.couldSplit ?? null,
+        expected_cost: typeof d.evCost === 'number' ? d.evCost : null,
       })),
       side_bets: Object.entries(box.side || {}).map(([product, b]) => ({
         product,
@@ -903,6 +906,14 @@ export function buildSessionRaw(s, meta = {}) {
       'Split children are separate hands. Match an action to its hand by the '
         + 'cards: card text carries the suit, so an action\'s cards are a unique '
         + 'prefix of exactly one finished hand.',
+      'shoe_order, on the first round of a shoe (from 17 Dec 2026), is every card '
+        + 'of that shoe in dealing order, first card first, recorded just before the '
+        + 'round was dealt; complete:false means the page was opened mid-shoe and '
+        + 'only the rest of it is there. With it a round can be replayed: a different '
+        + 'decision would have drawn the next cards from this order.',
+      'expected_cost on an action is what it gave up ON AVERAGE against basic '
+        + 'strategy, in pounds, priced when it was made (0 when it was the chart '
+        + 'play; null before 16 Dec 2026).',
       out.length === (Number(s.rounds) || 0)
         ? 'Every round the engine counted is present in this file.'
         : `The engine counted ${Number(s.rounds) || 0} rounds and this file holds `

@@ -353,6 +353,37 @@
     };
   }
 
+  /* SHOE ORDER (§23b). Every card of a new shoe in the order it will be
+   * dealt, recorded just before its first round is dealt, so any round can be
+   * replayed later: a different decision would have drawn the next cards from
+   * this order. Without it a counterfactual is guesswork.
+   *
+   * makeShoe and dealRound cannot be wrapped (index.html binds the originals to
+   * their buttons), so this listens on the Deal button in the CAPTURE phase,
+   * which runs before the engine's own click handler and therefore before a
+   * card is drawn. draw() pops from the end, so the order is the array reversed.
+   * A shoe that grew since the last deal is a new one. The first deal on a page
+   * opened mid-shoe records the rest of that shoe and says it is partial. */
+  var SUIT_LETTER = { '♠': 'S', '♥': 'H', '♦': 'D', '♣': 'C' };
+  var pendingShoeOrder = null;
+  var lastDealLen = null;
+  function noteDeal() {
+    try {
+      if (typeof shoe === 'undefined' || !Array.isArray(shoe) || !shoe.length) return;
+      var len = shoe.length;
+      if (lastDealLen === null || len > lastDealLen) {
+        var order = [];
+        for (var i = len - 1; i >= 0; i -= 1) order.push(shoe[i].r + (SUIT_LETTER[shoe[i].s] || shoe[i].s));
+        pendingShoeOrder = { cards: order.join(' '), count: len, complete: len === 312 };
+      }
+      lastDealLen = len;
+    } catch (e) { /* the round deals the same without it */ }
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('#dealBtn')) noteDeal();
+  }, true);
+  window.BJF_NOTE_DEAL = noteDeal;     // for a deal started without a click
+
   /** The cloud session this round belongs to (cloud.js keeps it), so the
    *  running total starts again with each new session. */
   function figuresSession() {
@@ -369,6 +400,8 @@
       var resumes = typeof window.BJF_ROUND_RESUMES === 'function' ? window.BJF_ROUND_RESUMES() : 0;
       if (resumes) snap.resumedAfterReload = resumes;
     } catch (e) { /* the round is captured either way */ }
+    // The shoe's order, on the first round dealt from it (§23b).
+    if (pendingShoeOrder) { snap.shoeOrder = pendingShoeOrder; pendingShoeOrder = null; }
     // What perfect play expects from this round's bets (figures.js), and the
     // session's running total of the figures the app checks itself.
     try {

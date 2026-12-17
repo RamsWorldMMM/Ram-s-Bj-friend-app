@@ -157,11 +157,11 @@ Covered by 32 assertions in the browser suite.
 5. ~~**§18 Report scopes**~~ — DONE v1.4.21: Round / Shoe / Session / Every
    session for the checked figures, plus a Gemini review of every session and
    follow-up questions on an analysis.
-6. **§12 Immediate feedback as a mode** — feedback always shows after an action;
-   the brief wants it opt-in.
-7. **§23b Shoe replay** — the initial shoe order is still not captured, so rounds
-   cannot be replayed for counterfactuals. Cheap now, costlier with every
-   session played.
+6. ~~**§12 Immediate feedback as a mode**~~ — DONE v1.4.22: "Show accuracy:
+   After each round" (default) or "After each move", in Round setup.
+7. ~~**§23b Shoe replay**~~ — order CAPTURED from v1.4.22: the first round of each
+   shoe carries every card in dealing order (also in the ChatGPT shoe archive).
+   A replay screen that uses it is not built yet.
 
 ---
 

@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.21";
+  var APP_VERSION = "Ram's BJ Friend v1.4.22";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -534,6 +534,22 @@
     //    refreshAnalysis() by bare name, so wrapping that one function re-states
     //    every figure after the engine has written it: the header stat, the
     //    report's Accuracy line and each box line.
+    // 5. updateUI() also writes the header's Accuracy, after every action
+    //    (takeAction ends with it, without refreshAnalysis). Re-state it there
+    //    too, and hold it mid-round when feedback is "after each round" (§12).
+    var originalUpdateUI = window.updateUI;
+    if (typeof originalUpdateUI === 'function') {
+      window.updateUI = function () {
+        var result = originalUpdateUI.apply(this, arguments);
+        try {
+          var stat = el('accuracyStat');
+          if (stat && state.decisions) stat.textContent = accuracyText(state.correct, state.decisions);
+          holdOrShowFigures();
+        } catch (e) { /* the engine's figures stand */ }
+        return result;
+      };
+    }
+
     var originalRefresh = window.refreshAnalysis;
     if (typeof originalRefresh === 'function') {
       window.refreshAnalysis = function () {
@@ -546,6 +562,51 @@
     }
   }
 
+  /* FEEDBACK MODE (§12). The header's Accuracy, and the Correct / Mistakes
+     counts, change the instant a decision is made, so a mistake shows before
+     the hand is over. Ram's brief asked for that to be opt-in. "After each
+     round" (the default) holds them at the round's start until it settles;
+     "After each move" is how it always was. Only the display waits: every
+     decision is graded and recorded exactly as before. */
+  var FEEDBACK_KEY = 'bjfFeedbackMode';
+  function feedbackMode() { try { return localStorage.getItem(FEEDBACK_KEY) || 'round'; } catch (e) { return 'round'; } }
+  var heldFigures = null;     // what was showing when the round began
+  function holdOrShowFigures() {
+    /* global state */
+    var ids = ['accuracyStat', 'correctStat', 'mistakesStat'];
+    var mid = state.phase === 'player' || state.phase === 'dealer';
+    if (!mid) {
+      heldFigures = ids.map(function (id) { return el(id) ? el(id).textContent : null; });
+    } else if (feedbackMode() === 'round' && heldFigures) {
+      ids.forEach(function (id, i) { if (el(id) && heldFigures[i] !== null) el(id).textContent = heldFigures[i]; });
+    }
+  }
+  function injectFeedbackSwitch() {
+    var clear = el('clearBetsBtn');
+    var row = clear ? clear.closest('.bet-actions') : null;
+    if (!row || el('bjfFeedbackBar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'bjfFeedbackBar';
+    bar.className = 'bjf-scope-bar';
+    bar.innerHTML = '<span>Show accuracy:</span>'
+      + '<button type="button" class="secondary small" data-feedback="round">After each round</button>'
+      + '<button type="button" class="secondary small" data-feedback="move">After each move</button>';
+    var paint = function () {
+      Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) {
+        b.setAttribute('aria-pressed', b.getAttribute('data-feedback') === feedbackMode() ? 'true' : 'false');
+      });
+    };
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-feedback]');
+      if (!b) return;
+      try { localStorage.setItem(FEEDBACK_KEY, b.getAttribute('data-feedback')); } catch (err) { /* this load only */ }
+      paint();
+      if (typeof window.refreshAnalysis === 'function') window.refreshAnalysis();
+    });
+    row.parentNode.insertBefore(bar, row.nextSibling);
+    paint();
+  }
+
   var CHECKED_MARK = '\nChecked by the app';
   // history.js calls this once a settled round is in the running total.
   window.BJF_REFRESH_CHECKED = function () { try { restateAccuracy(); } catch (e) { /* report stands */ } };
@@ -555,6 +616,7 @@
     if (typeof state === 'undefined' || !state) return;
     var stat = el('accuracyStat');
     if (stat && state.decisions) stat.textContent = accuracyText(state.correct, state.decisions);
+    try { holdOrShowFigures(); } catch (e) { /* the engine's figures stand */ }
     var report = el('analysisReport');
     if (report && report.value) {
       var text = report.value;
@@ -1587,6 +1649,7 @@
     injectStyles();
     injectUI();
     injectScopeBar();
+    injectFeedbackSwitch();
     stampBuild();
     injectCapitalControl();
     injectPublishControl();

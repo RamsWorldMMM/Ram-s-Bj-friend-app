@@ -109,8 +109,10 @@ console.log('\nREPORT SCOPES AND THE AI COACH — signed in');
   ok('the remembered choice survives', await page.evaluate(() => localStorage.getItem('bjfFiguresScope')) === 'shoe');
 
   // Follow-up questions.
-  await page.waitForSelector('#aiAskInput', { state: 'attached', timeout: 20000 });
-  ok('the analysis offers follow-up questions', true);
+  // A real Gemini analysis takes 10-30 s (locally .dev.vars may not mock it).
+  const offered = await page.waitForSelector('#aiAskInput', { state: 'attached', timeout: 90000 }).then(() => true, () => false);
+  ok('the analysis offers follow-up questions', offered, await page.textContent('#aiContent'));
+  if (!offered) { await browser.close(); console.log(`\n✗ FAILURES — ${pass} passed, ${fail} failed`); process.exit(1); }
   await page.$eval('#aiAskInput', (i) => { i.value = 'Which mistake cost me the most?'; });
   await page.$eval('#aiAskForm', (f) => f.requestSubmit());
   // Locally this may be the real Gemini (.dev.vars MOCK_LLM="0") or the mock.
@@ -122,7 +124,7 @@ console.log('\nREPORT SCOPES AND THE AI COACH — signed in');
   const stored = d1(`SELECT question, answer, status FROM ai_followups WHERE user_id = 'u-${USER}'`);
   ok('…stored with the analysis', stored.length === 1 && stored[0].status === 'complete' && stored[0].answer.length > 10, JSON.stringify(stored));
   await press(page, '#aiRefreshBtn');
-  await page.waitForFunction(() => /Which mistake cost me the most\?/.test((document.getElementById('aiFollowList') || {}).textContent || ''), null, { timeout: 20000 });
+  await page.waitForFunction(() => /Which mistake cost me the most\?/.test((document.getElementById('aiFollowList') || {}).textContent || ''), null, { timeout: 60000 });
   ok('reloading the analysis shows its earlier questions and answers', true);
 
   // Every session.

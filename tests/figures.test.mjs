@@ -148,6 +148,14 @@ console.log('\nFIGURES — in the ChatGPT summary (src/digest.js)');
   const life = out.summary.checked_by_app_lifetime;
   ok('the lifetime total spans both sessions', life && life.rounds === 2 && life.exposure.largest_single_hand.amount === 800, JSON.stringify(life && life.exposure));
   ok('…with skill and luck only where it was recorded (1 of 2 rounds)', life.skill_and_luck.rounds_covered === 1 && life.skill_and_luck.rounds_not_covered === 1);
+  const { buildSessionRaw } = await import('../src/digest.js');
+  const withOrder = mk('s3', '2026-12-17 09:00:00', [{ ...round(1, { before: 1000, after: 1000, boxes: [{ main: 400,
+    decisions: [dec(false, 0.66)] }] }), shoeOrder: { cards: 'AS 10H KD', count: 312, complete: true } },
+    round(2, { before: 1000, after: 1000, boxes: [{ main: 400 }] })], st);
+  const raw = buildSessionRaw(withOrder, {});
+  ok('the ChatGPT archive carries the shoe order on a shoe\'s first round only', raw.rounds[0].shoe_order
+    && raw.rounds[0].shoe_order.cards === 'AS 10H KD' && !('shoe_order' in raw.rounds[1]), JSON.stringify(raw.rounds[0].shoe_order));
+  ok('…and each action\'s expected cost', raw.rounds[0].boxes[0].actions[0].expected_cost === 0.66);
   const dv = buildDeviationDigest([s1], {}).deviations;
   ok('each mistake carries its expected cost, labelled apart from shoe_effect', dv.length === 1 && dv[0].expected_cost === 0.66, JSON.stringify(dv));
 }
