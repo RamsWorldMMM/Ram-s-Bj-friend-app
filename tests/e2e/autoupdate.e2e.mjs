@@ -91,14 +91,19 @@ const logBefore = await page.evaluate(() => window.BJF_ROUND_LOG().length);
 ok('a hand is dealt and waiting on him', await dealToDecision());
 const roundsBefore = await page.evaluate(() => state.rounds);     // counted at the deal
 live = '9.9.9';
+// Asked directly: coming back into view asks at most once a minute, and the
+// page asked a moment ago.
+await page.evaluate(() => window.BJF_CHECK_UPDATE());
 await comeBack();
 await sleep(4000);
 ok('a newer version is out, but a hand is in play: no reload', await sameLoad() && await page.evaluate(() => state.phase === 'player'));
 
 const loadsBefore = loads;
 await finishHand();
-await page.waitForFunction(() => window.__sameLoad !== true, null, { timeout: 15000 }).catch(() => {});
-ok('the hand settles: the page reloads by itself', loads > loadsBefore && !(await sameLoad()));
+// Wait for the reload itself to finish: a wait inside the page is cut short
+// by the navigation it is waiting for.
+for (let i = 0; i < 60 && loads <= loadsBefore; i++) await sleep(250);
+ok('the hand settles: the page reloads by itself', loads > loadsBefore && !(await sameLoad()), String(loads - loadsBefore));
 await ready();
 ok('…and the game is all there: the hand he just played is in his round log, settled',
   await page.evaluate(([n, logN]) => {
@@ -112,6 +117,23 @@ await page.evaluate(() => window.BJF_CHECK_UPDATE());
 await comeBack();
 await sleep(4000);
 ok('still behind after the reload: it does not reload again (no loop)', await sameLoad());
+
+console.log('\nOPENED WITH AN OLD PAGE');
+{
+  const p3 = await context.newPage();
+  await p3.route('**/api/health', async (route) => {
+    const res = await route.fetch();
+    return route.fulfill({ response: res, json: { ...(await res.json()), appVersion: '9.9.11' } });
+  });
+  let p3loads = 0;
+  p3.on('load', () => { p3loads += 1; });
+  await p3.goto('/');
+  await p3.waitForFunction(() => typeof state !== 'undefined' && !!window.BJF_CHECK_UPDATE, null, { timeout: 20000 });
+  const t0 = Date.now();
+  for (let i = 0; i < 40 && p3loads < 2; i++) await sleep(500);
+  ok(`a page that is behind reloads by itself soon after opening (${Math.round((Date.now() - t0) / 1000)} s)`, p3loads >= 2, String(p3loads));
+  await p3.close();
+}
 
 console.log('\nNOT WHILE HE IS TYPING');
 const p2 = await context.newPage();
