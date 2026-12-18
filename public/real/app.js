@@ -45,6 +45,11 @@
       .sort(function (a, b) { return String(b.played_on).localeCompare(String(a.played_on)) || String(b.updated_at).localeCompare(String(a.updated_at)); });
   }
   function touch(s) {
+    // Re-read first: the Hippodrome card may have added look-ups to this visit
+    // since this page loaded, and they must not be written over.
+    D = load();
+    var stored = D.sessions[s.id];
+    if (stored && (stored.lookups || []).length > (s.lookups || []).length) s.lookups = stored.lookups;
     s.updated_at = new Date().toISOString();
     D.sessions[s.id] = s;
     if (D.pending.indexOf(s.id) === -1) D.pending.push(s.id);
@@ -69,6 +74,7 @@
   function sync() {
     if (syncing) return Promise.resolve();
     syncing = true;
+    D = load();   // the card writes here too
     return api('/api/me').then(function (me) {
       signedIn = me && me.user ? me.user.username : null;
       setStatus();
@@ -130,13 +136,16 @@
   function renderVisits() {
     var el = $('tab-visits');
     if (editing) { renderEditor(); return; }
+    D = load();
     var rows = list().map(function (s) {
-      var c = CASINOS[s.casino] || CASINOS.other, net = netOf(s), n = (s.hands || []).length;
+      var c = CASINOS[s.casino] || CASINOS.other, net = netOf(s), n = (s.hands || []).length, lk = (s.lookups || []).length;
       var right = (s.hands || []).filter(function (h) { return h.correct; }).length;
       return '<button type="button" class="visit" data-open="' + esc(s.id) + '"><span class="v-top"><b>' + esc(niceDate(s.played_on)) + '</b> · ' + esc(s.casino === 'other' ? (s.casino_name || 'Other') : c.name)
         + (s.hours ? ' · ' + s.hours + ' h' : '') + '</span><span class="v-net ' + (net > 0 ? 'up' : net < 0 ? 'down' : '') + '">' + money(net, c.cur || s.currency) + '</span>'
         + '<span class="v-sub">' + (n ? n + ' hand' + (n === 1 ? '' : 's') + ' remembered · ' + right + ' as the chart says' : '') + (s.notes ? (n ? ' · ' : '') + esc(s.notes.slice(0, 60)) : '')
-        + (D.pending.indexOf(s.id) !== -1 ? ((n || s.notes) ? ' · ' : '') + 'not sent yet' : '') + '</span></button>';
+        + (lk ? ((n || s.notes) ? ' · ' : '') + lk + ' looked up on the card' : '')
+        + (net == null ? ((n || s.notes || lk) ? ' · ' : '') + 'tap to add your result' : '')
+        + (D.pending.indexOf(s.id) !== -1 ? ((n || s.notes || lk || net == null) ? ' · ' : '') + 'not sent yet' : '') + '</span></button>';
     }).join('');
     el.innerHTML = '<button type="button" class="primary wide" id="newVisit">+ Log a visit</button>'
       + (rows ? '<div class="visits">' + rows + '</div>' : '<p class="muted">No visits yet. After the casino, tap "Log a visit" and say how much you won or lost — that is all it needs.</p>');
@@ -194,6 +203,8 @@
       + '<button type="button" class="wlb' + (sign < 0 ? ' on lost' : '') + '" data-sign="-1">Lost</button></div>'
       + '<label class="fld amount"><span>Amount' + (c.cur ? ' (' + c.cur + ')' : '') + '</span><input id="netAmount" type="number" inputmode="decimal" min="0" value="' + esc(amt) + '" placeholder="0"></label>'
       + '<button type="button" class="primary wide" id="doneVisit">Save</button>'
+      + ((s.lookups || []).length ? '<p class="muted small" id="lookupsLine">' + s.lookups.length + ' hand' + (s.lookups.length === 1 ? '' : 's')
+        + ' looked up on the Hippodrome card during this visit — the analysis reads them.</p>' : '')
       + details
       + '<div class="ed-buttons"><button type="button" class="link" id="cancelVisit">Back</button>'
       + (D.sessions[s.id] ? '<button type="button" class="link danger" id="deleteVisit">Delete this visit</button>' : '') + '</div></div>';
@@ -296,8 +307,9 @@
     if (t.id === 'doneVisit') {
       readForm();
       if (draft.net == null && !(draft.hands || []).length && !draft.notes) { var a = $('netAmount'); if (a) a.focus(); return; }
-      D.lastCasino = draft.casino;
-      touch(draft); editing = null; renderVisits(); return;
+      touch(draft);
+      D.lastCasino = draft.casino; save();     // after touch, which re-reads the store
+      editing = null; renderVisits(); return;
     }
     if (t.id === 'cancelVisit') { editing = null; renderVisits(); return; }
     if (t.id === 'deleteVisit') {

@@ -394,7 +394,10 @@ went in money and hours. Go by has_casino_visits and has_practice. If
 has_casino_visits is false: "No casino visit is logged yet." If has_practice is
 false, begin with "No practice to compare with yet." and then describe the
 visits. Hours are optional: when a visit's hours are null, do not mention its
-hours at all. next_actions: what to practise before the next
+hours at all. real_play.looked_up_on_the_card (when present) lists the hands
+he looked up on the Hippodrome card at the table: the spots he was unsure of,
+not mistakes. Say which come up most and whether they are also his practice
+leaks (also_a_practice_leak): those are the ones to learn by heart. next_actions: what to practise before the next
 visit when real_play shows a mistake that carries over.`;
 
 /* The lifetime answers: the quick coach's five, and practice against the casino. */

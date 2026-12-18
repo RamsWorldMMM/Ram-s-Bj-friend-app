@@ -18,6 +18,85 @@
   }
   function pounds(x) { return '£' + (Math.round(x * 100) / 100).toFixed(2); }
 
+  // ------------------------------------------- saved to today's visit (v1.4.32)
+  /* Every hand he looks up is kept in today's Hippodrome visit — the same visit
+     Real sessions (/real/) shows, where he later adds Won/Lost. Same storage as
+     that page (localStorage 'bjfReal.v1'), so it works signed out and with no
+     signal; sent to his account when it can be. A hand that grows (a third card,
+     another dealer card) updates its own entry; Clear starts the next one. */
+  var RKEY = 'bjfReal.v1';
+  var lookId = null, signedIn = null, pushTimer = null, savedCount = 0;
+  function loadReal() {
+    try { var s = JSON.parse(localStorage.getItem(RKEY) || 'null'); if (s && s.v === 1) return s; } catch (e) { /* fresh */ }
+    return { v: 1, sessions: {}, pending: [], deleted: [] };
+  }
+  function saveReal(D) { try { localStorage.setItem(RKEY, JSON.stringify(D)); } catch (e) { /* storage off */ } }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  /** The visit he is in: a Hippodrome visit with a look-up in the last six
+   *  hours (a night that runs past midnight stays one visit), else today's,
+   *  else a new one. */
+  function currentVisit(D) {
+    var now = Date.now(), best = null, all = Object.keys(D.sessions).map(function (k) { return D.sessions[k]; })
+      .filter(function (s) { return s.casino === 'hippodrome' && D.deleted.indexOf(s.id) === -1; });
+    all.forEach(function (s) {
+      var l = (s.lookups || []), last = l.length ? Date.parse(l[l.length - 1].at) : 0;
+      if (last && now - last < 6 * 3600e3 && (!best || last > best.last)) best = { s: s, last: last };
+    });
+    if (best) return best.s;
+    var t = todayStr(), same = all.filter(function (s) { return s.played_on === t; })[0];
+    if (same) return same;
+    var v = { id: uid(), casino: 'hippodrome', played_on: t, net: null, hours: null, notes: '', casino_name: '',
+      hands: [], lookups: [], updated_at: new Date().toISOString() };
+    D.sessions[v.id] = v;
+    return v;
+  }
+  function record(d) {
+    var D = loadReal(), v = currentVisit(D);
+    v.lookups = v.lookups || [];
+    var entry = { cards: look.cards.slice(), up: look.up, answer: d.action,
+      situation: H.label(look.cards.map(function (r) { return r + 'S'; }), look.up + 'S'), at: new Date().toISOString() };
+    var i = -1;
+    if (lookId) for (var k = 0; k < v.lookups.length; k++) if (v.lookups[k].id === lookId) i = k;
+    if (i >= 0) { entry.id = lookId; entry.at = v.lookups[i].at; v.lookups[i] = entry; }
+    else { entry.id = uid().slice(0, 10); lookId = entry.id; v.lookups.push(entry); }
+    v.updated_at = new Date().toISOString();
+    if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
+    saveReal(D);
+    savedCount = v.lookups.length;
+    push(v.id);
+  }
+  function push(id) {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () {
+      var s = loadReal().sessions[id];
+      if (!s) return;
+      fetch('/api/real-sessions/' + id, { method: 'PUT', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) })
+        .then(function (r) {
+          if (r.ok) {
+            signedIn = true;
+            var D = loadReal(), now = D.sessions[id];
+            if (now && now.updated_at === s.updated_at) { D.pending = D.pending.filter(function (x) { return x !== id; }); saveReal(D); }
+          } else if (r.status === 401) signedIn = false;
+          savedLine();
+        })
+        .catch(function () { savedLine(); });
+    }, 1200);
+  }
+  function savedLine() {
+    var el = $('savedLine');
+    if (!el || !savedCount) return;
+    var where = signedIn === false ? 'on this phone (sign in on the practice game to keep it in your account)'
+      : signedIn ? 'in your account' : 'on this phone';
+    el.innerHTML = 'Saved to today\'s Hippodrome visit · ' + savedCount + ' hand' + (savedCount === 1 ? '' : 's') + ' · ' + where
+      + ' · <a href="/real/">add your result</a>';
+  }
+  window.addEventListener('online', function () {
+    var D = loadReal();
+    D.pending.forEach(function (id) { if (D.sessions[id] && D.sessions[id].casino === 'hippodrome') push(id); });
+  });
+
   // ---------------------------------------------------------------- lookup
   // Cards are held as rank + a neutral suit: suits never change the play.
   var look = { cards: [], up: null, canDouble: true, canSplit: true };
@@ -36,7 +115,9 @@
       var d = H.decide(cards, look.up + 'S', { canDouble: look.canDouble, canSplit: look.canSplit });
       res = '<div class="answer a-' + d.action + '" id="answer" role="status"><div class="answer-big">' + d.name + '</div>'
         + '<div class="answer-sit">' + esc(H.label(cards, look.up + 'S')) + '</div>'
-        + (d.note ? '<div class="answer-note">' + esc(d.note) + '</div>' : '') + '</div>';
+        + (d.note ? '<div class="answer-note">' + esc(d.note) + '</div>' : '') + '</div>'
+        + '<div class="saved-line" id="savedLine"></div>';
+      record(d);
     } else {
       res = '<div class="answer empty" id="answer">' + (cards.length < 2 ? 'Tap your cards' : 'Tap the dealer\'s card') + '</div>';
     }
@@ -53,9 +134,10 @@
       + keypad('you', 'Your cards (tap each one; 10 for J, Q, K)')
       + keypad('dealer', 'Dealer\'s card')
       + '<p class="muted small">Double is only on your first two cards; after a third card the play is shown without it.</p>';
+    savedLine();
   }
   function addCard(r) {
-    if (look.cards.length >= 6 || (look.cards.length && H.handValue(look.cards.map(function (x) { return x + 'S'; })).total >= 21)) look.cards = [];
+    if (look.cards.length >= 6 || (look.cards.length && H.handValue(look.cards.map(function (x) { return x + 'S'; })).total >= 21)) { look.cards = []; lookId = null; }
     look.cards.push(r);
     renderLookup();
   }
@@ -160,7 +242,7 @@
     if (t.dataset.tab) { showTab(t.dataset.tab); return; }
     if (t.dataset.you) { addCard(t.dataset.you); return; }
     if (t.dataset.dealer) { look.up = t.dataset.dealer; renderLookup(); return; }
-    if (t.id === 'clearBtn') { look.cards = []; look.up = null; renderLookup(); return; }
+    if (t.id === 'clearBtn') { look.cards = []; look.up = null; lookId = null; renderLookup(); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
   document.addEventListener('change', function (e) {

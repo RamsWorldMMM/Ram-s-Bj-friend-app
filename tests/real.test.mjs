@@ -30,6 +30,7 @@ const c = cleanSession(visit());
 ok('a visit is kept with its hands, the Hippodrome in £', c.hands.length === 4 && c.currency === '£' && c.casino_name === 'Hippodrome, London');
 ok('no date or no valid id: refused', throws(() => cleanSession(visit({ played_on: 'Christmas' }))) && throws(() => cleanSession(visit({ id: 'x' }))));
 ok('a hand without two cards, a dealer card or a move is dropped', cleanSession(visit({ hands: [{ cards: ['10'], up: '6', did: 'S' }, { cards: ['10', '6'], did: 'S' }, { cards: ['10', '6'], up: '6' }] })).hands.length === 0);
+ok('a figure not given stays unknown, not 0', (() => { const x = cleanSession(visit({ hours: null, net: '', cash_in: undefined })); return x.hours === null && x.net === null && x.cash_in === null; })());
 ok('an unknown casino is "other"; MBS is in S$', cleanSession(visit({ casino: 'vegas' })).casino === 'other' && cleanSession(visit({ casino: 'mbs' })).currency === 'S$');
 
 console.log('\nTHE FACTS THE COACH READS');
@@ -49,6 +50,20 @@ ok('nothing logged: no facts', summariseReal([]) === null);
 const quick = cleanSession({ id: 'visit-0003-abcd', casino: 'hippodrome', played_on: '2026-12-26', net: -300, updated_at: '2026-12-26T23:00:00.000Z' });
 const R2 = summariseReal([c, quick], []);
 ok('the simple form: just "lost £300" counts, beside a visit with cash in and out', quick.net === -300 && R2.by_casino.hippodrome.net === -850 && R2.visits_list[1].net === -300, JSON.stringify(R2.by_casino));
+
+const card = cleanSession({ id: 'visit-0004-abcd', casino: 'hippodrome', played_on: '2026-12-24', updated_at: '2026-12-24T23:00:00.000Z',
+  lookups: [
+    { id: 'a1', cards: ['A', '7'], up: '9', answer: 'H', situation: 'Soft 18 v 9', at: '2026-12-24T21:00:00Z' },
+    { id: 'a2', cards: ['A', '7'], up: '10', answer: 'H', situation: 'Soft 18 v 10', at: '2026-12-24T21:05:00Z' },
+    { id: 'a3', cards: ['A', '7'], up: '9', answer: 'H', situation: 'Soft 18 v 9', at: '2026-12-24T21:30:00Z' },
+    { cards: ['10'], up: '9', answer: 'H' },
+  ] });
+ok('hands looked up on the card are kept (a broken one dropped)', card.lookups.length === 3 && card.lookups[0].id === 'a1');
+const R3 = summariseReal([card], ['Soft 18 v 9']);
+ok('…summarised: 3 look-ups, Soft 18 v 9 twice — also a practice leak', R3.looked_up_on_the_card.hands === 3
+  && R3.looked_up_on_the_card.most_looked_up[0].situation === 'Soft 18 v 9' && R3.looked_up_on_the_card.most_looked_up[0].times === 2
+  && R3.looked_up_on_the_card.most_looked_up[0].also_a_practice_leak === true && R3.visits_list[0].hands_looked_up === 3, JSON.stringify(R3.looked_up_on_the_card));
+ok('…and called what they are: unsure, not mistakes', /unsure of, not mistakes/.test(R3.looked_up_on_the_card.note));
 
 console.log('\nKEPT IN THE ACCOUNT');
 const sqlite = new DatabaseSync(':memory:');

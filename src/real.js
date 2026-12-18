@@ -19,7 +19,9 @@ export const CASINOS = {
 };
 const ACTIONS = ['H', 'S', 'D', 'P', 'R'];
 const RESULTS = ['won', 'lost', 'push', 'blackjack', 'bust', 'surrendered'];
-const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : null);
+// Empty is unknown, not zero: Number(null) and Number('') are both 0, which
+// turned "hours not given" into "0 hours" and "result not given yet" into £0.
+const num = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
 const str = (x, n) => String(x == null ? '' : x).slice(0, n);
 
 /** Checks and trims a session sent by the page. Throws with a plain reason. */
@@ -54,6 +56,16 @@ export function cleanSession(raw) {
     side_hits: str(raw.side_hits, 300),
     notes: str(raw.notes, 1000),
     hands,
+    // Hands he looked up on the Hippodrome card at the table (v1.4.32): what he
+    // was unsure of, not what he did. Saved by the card itself.
+    lookups: (Array.isArray(raw.lookups) ? raw.lookups : []).slice(0, 600).map((l) => ({
+      id: str(l.id, 12),
+      cards: (Array.isArray(l.cards) ? l.cards : []).slice(0, 8).map((c) => str(c, 3)),
+      up: str(l.up, 3),
+      answer: ACTIONS.includes(l.answer) ? l.answer : null,
+      situation: str(l.situation, 60),
+      at: str(l.at, 40),
+    })).filter((l) => l.cards.length >= 2 && l.up && l.answer),
     updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
   };
 }
@@ -95,6 +107,22 @@ export function summariseReal(sessions, practiceLeaks = []) {
     e.he_did[h.did] = (e.he_did[h.did] || 0) + 1;
   }
   const practice = new Set((practiceLeaks || []).map((l) => lc(l.situation || l)));
+  // What he looked up on the card at the table: where he was unsure.
+  const looks = [];
+  for (const s of list) for (const l of s.lookups || []) looks.push(l);
+  const bySpot = {};
+  for (const l of looks) {
+    const k = l.situation || '?';
+    const e = bySpot[k] || (bySpot[k] = { situation: k, times: 0, card_said: l.answer });
+    e.times += 1;
+  }
+  const lookedUp = looks.length ? {
+    hands: looks.length,
+    most_looked_up: Object.values(bySpot).sort((a, b) => b.times - a.times).slice(0, 12)
+      .map((e) => ({ ...e, also_a_practice_leak: practice.has(lc(e.situation)) })),
+    note: 'Hands he checked on the Hippodrome card at the table: the spots he was unsure of, not mistakes. '
+      + 'Where they are also practice leaks, that is the habit to fix.',
+  } : null;
   const mistakes = Object.values(bySit).sort((a, b) => b.times - a.times).slice(0, 12)
     .map((e) => ({ ...e, also_a_practice_leak: practice.has(lc(e.situation)) }));
   return {
@@ -105,11 +133,13 @@ export function summariseReal(sessions, practiceLeaks = []) {
       net: netOf(s), currency: s.currency,
       boxes: s.boxes, main_bet: s.main_bet, side_bets: s.side_bets, side_hits: s.side_hits || undefined,
       notes: s.notes || undefined, hands_remembered: (s.hands || []).length,
+      hands_looked_up: (s.lookups || []).length || undefined,
     })),
     remembered_hands: hands.length,
     remembered_hands_that_followed_the_chart: hands.length - wrong.length,
     remembered_mistakes: mistakes,
     same_mistakes_as_in_practice: mistakes.filter((m) => m.also_a_practice_leak).map((m) => m.situation),
+    looked_up_on_the_card: lookedUp,
     note: 'Remembered hands are not a fair sample: big and painful hands are remembered, ordinary ones are not. '
       + 'Do not turn them into an accuracy figure; use them to see which mistakes carry over from practice.',
   };

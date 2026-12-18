@@ -108,6 +108,41 @@ await page.click('#newVisit');
 ok('the next visit starts at the casino he used last (MBS)', !!(await page.$('[data-casino="mbs"].on')));
 await page.click('#cancelVisit');
 
+console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
+{
+  // A second phone signed in as him, so its storage starts empty.
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctx2.request.post('/api/login', { data: { username: 'realtest', password: PW } });
+  const pc = await ctx2.newPage();
+  await pc.goto('/hippodrome/');
+  await pc.waitForSelector('#tab-lookup .pad');
+  const tapC = async (you, dealer) => { await pc.click('#clearBtn'); for (const r of you) await pc.click(`[data-you="${r}"]`); await pc.click(`[data-dealer="${dealer}"]`); };
+  await tapC(['A', '7'], '9');
+  await tapC(['10', '6'], '10');
+  await pc.waitForFunction(() => /in your account/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  ok('the card: "Saved to today\'s Hippodrome visit · 2 hands · in your account"', /2 hands · in your account/.test(await pc.textContent('#savedLine')), await pc.textContent('#savedLine'));
+  const today = new Date(); const t = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  const cardVisit = () => d1(`SELECT data_json FROM real_sessions WHERE user_id = 'u-e2e-real' AND deleted = 0 AND played_on = '${t}'`)
+    .map((r) => JSON.parse(r.data_json)).filter((x) => (x.lookups || []).length);
+  let cv = cardVisit();
+  ok('in his account: today\'s Hippodrome visit with both look-ups', cv.length === 1 && cv[0].lookups.length === 2
+    && cv[0].lookups[0].situation === 'Soft 18 v 9' && cv[0].net == null, JSON.stringify(cv).slice(0, 300));
+  await ctx2.close();
+  await page.evaluate(() => window.BJF_REAL.sync());
+  await page.click('[data-tab="visits"]');
+  await page.waitForSelector('.visit');
+  const listText = await page.textContent('#tab-visits');
+  ok('Real sessions shows it: "2 looked up on the card · tap to add your result"', /2 looked up on the card · tap to add your result/.test(listText), listText.slice(0, 300));
+  await page.locator('.visit', { hasText: 'looked up on the card' }).click();
+  ok('…opening it says the look-ups are there', /2 hands looked up on the Hippodrome card/.test(await page.textContent('#lookupsLine')));
+  await page.click('[data-sign="-1"]');
+  await page.fill('#netAmount', '200');
+  await page.click('#doneVisit');
+  await page.waitForFunction(() => /everything saved/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
+  cv = cardVisit();
+  ok('…"Lost 200" added to the same visit, the look-ups kept', cv.length === 1 && cv[0].net === -200 && cv[0].lookups.length === 2, JSON.stringify(cv).slice(0, 200));
+}
+
 console.log('\nANALYSE ME');
 await page.click('[data-tab="analyse"]');
 await page.click('#analyseBtn');

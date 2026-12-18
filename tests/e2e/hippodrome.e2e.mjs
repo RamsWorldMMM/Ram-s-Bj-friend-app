@@ -63,7 +63,28 @@ ok('no network: it still opens and answers', /^Hit/.test(await tap(['10', '6'], 
 await page.click('[data-tab="side"]');
 ok('…side-bet costs too (the odds file is kept)', /Pairs loses £5\.79/.test(await page.textContent('#tab-side')));
 await context.setOffline(false);
-ok('nothing was sent to the server', api.length === 0, api.join(' '));
+
+console.log('\nEVERY LOOK-UP SAVED TO TODAY\'S VISIT (signed out here)');
+const visits = () => page.evaluate(() => {
+  const D = JSON.parse(localStorage.getItem('bjfReal.v1') || 'null');
+  return D ? Object.values(D.sessions).filter((s) => s.casino === 'hippodrome') : [];
+});
+await page.click('[data-tab="lookup"]');
+let v = await visits();
+const before = v.length ? v[0].lookups.length : 0;
+ok('one Hippodrome visit for today, holding the look-ups so far', v.length === 1 && before >= 8, JSON.stringify(v.map((x) => [x.played_on, (x.lookups || []).length])));
+await tap(['10', '2'], '4');
+await page.click('[data-you="3"]');                       // the same hand grows: 10, 2, 3
+v = await visits();
+const last = v[0].lookups[v[0].lookups.length - 1];
+ok('a hand that grows updates its own entry (10,2,3 v 4), not a new one', v[0].lookups.length === before + 1 && last.cards.join() === '10,2,3' && last.up === '4', JSON.stringify(last));
+await tap(['9', '9'], '7');
+v = await visits();
+ok('Clear and a new hand: a new entry (9,9 v 7: Stand)', v[0].lookups.length === before + 2 && v[0].lookups[v[0].lookups.length - 1].answer === 'S');
+await page.waitForFunction(() => /Saved to today's Hippodrome visit/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+ok('the card says where: "Saved to today\'s Hippodrome visit · … · on this phone"', /Saved to today's Hippodrome visit · \d+ hands · on this phone/.test(await page.textContent('#savedLine')), await page.textContent('#savedLine'));
+ok('…with a link to add the result', (await page.getAttribute('#savedLine a', 'href')) === '/real/');
+ok('signed out: only the save to his account was tried (refused), nothing else', api.every((u) => /\/api\/real-sessions\//.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 const p2 = await context.newPage();
