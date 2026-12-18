@@ -16,7 +16,6 @@
   var $ = function (id) { return document.getElementById(id); };
   var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
   var NAMES = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split', R: 'Surrender' };
-  var RESULTS = [['won', 'Won'], ['lost', 'Lost'], ['push', 'Push'], ['blackjack', 'Blackjack'], ['bust', 'Bust'], ['surrendered', 'Surrendered']];
   var CASINOS = {
     hippodrome: { name: 'Hippodrome', cur: '£', sides: [['pairs', 'Pairs'], ['trilux', 'TriLux'], ['super', 'Super3']] },
     mbs: { name: 'MBS', cur: 'S$', sides: [['pair', 'Pair'], ['lucky8', 'Lucky 8']] },
@@ -114,93 +113,117 @@
   }
 
   // ----------------------------------------------------------------- visits
-  var editing = null, draft = null;
+  /* THE SIMPLE FORM (v1.4.31). Logging a visit asks one thing: how much he won
+     or lost. The casino is the one he used last, the date is today; both can be
+     changed with a tap. Hours, a note and the hands he remembers are optional,
+     behind "Add details". */
+  var editing = null, draft = null, showDetails = false, showDate = false, showHand = false;
+  function netOf(s) {
+    if (s.net != null) return s.net;
+    return s.cash_in != null && s.cash_out != null ? s.cash_out - s.cash_in : null;
+  }
+  function niceDate(d) {
+    if (d === today()) return 'Today';
+    var x = new Date(d + 'T12:00:00');
+    return isNaN(x) ? d : x.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
   function renderVisits() {
     var el = $('tab-visits');
     if (editing) { renderEditor(); return; }
     var rows = list().map(function (s) {
-      var c = CASINOS[s.casino] || CASINOS.other, net = s.cash_in != null && s.cash_out != null ? s.cash_out - s.cash_in : null;
+      var c = CASINOS[s.casino] || CASINOS.other, net = netOf(s), n = (s.hands || []).length;
       var right = (s.hands || []).filter(function (h) { return h.correct; }).length;
-      return '<button type="button" class="visit" data-open="' + esc(s.id) + '"><span class="v-top"><b>' + esc(s.played_on) + '</b> · ' + esc(s.casino === 'other' ? (s.casino_name || 'Other') : c.name)
+      return '<button type="button" class="visit" data-open="' + esc(s.id) + '"><span class="v-top"><b>' + esc(niceDate(s.played_on)) + '</b> · ' + esc(s.casino === 'other' ? (s.casino_name || 'Other') : c.name)
         + (s.hours ? ' · ' + s.hours + ' h' : '') + '</span><span class="v-net ' + (net > 0 ? 'up' : net < 0 ? 'down' : '') + '">' + money(net, c.cur || s.currency) + '</span>'
-        + '<span class="v-sub">' + (s.hands || []).length + ' hands remembered' + ((s.hands || []).length ? ' · ' + right + ' as the chart says' : '') + (D.pending.indexOf(s.id) !== -1 ? ' · not sent yet' : '') + '</span></button>';
+        + '<span class="v-sub">' + (n ? n + ' hand' + (n === 1 ? '' : 's') + ' remembered · ' + right + ' as the chart says' : '') + (s.notes ? (n ? ' · ' : '') + esc(s.notes.slice(0, 60)) : '')
+        + (D.pending.indexOf(s.id) !== -1 ? ((n || s.notes) ? ' · ' : '') + 'not sent yet' : '') + '</span></button>';
     }).join('');
     el.innerHTML = '<button type="button" class="primary wide" id="newVisit">+ Log a visit</button>'
-      + (rows ? '<div class="visits">' + rows + '</div>' : '<p class="muted">No visits logged yet. After a session at the casino, log it here — even just the cash in and out and the hours.</p>');
+      + (rows ? '<div class="visits">' + rows + '</div>' : '<p class="muted">No visits yet. After the casino, tap "Log a visit" and say how much you won or lost — that is all it needs.</p>');
   }
 
   function newDraft() {
-    return { id: uuid(), casino: 'hippodrome', played_on: today(), hours: null, cash_in: null, cash_out: null, boxes: 2, main_bet: null,
-      side_bets: {}, side_hits: '', notes: '', casino_name: '', hands: [], updated_at: new Date().toISOString() };
+    return { id: uuid(), casino: D.lastCasino || 'hippodrome', played_on: today(), net: null, hours: null, notes: '',
+      casino_name: '', hands: [], updated_at: new Date().toISOString() };
   }
-  var hand = { cards: [], up: null, did: null, result: null, amount: '' };
+  var hand = { cards: [], up: null, did: null };
   var lastGraded = null;
+  var sign = -1;   // won (+1) or lost (−1): set by the two buttons
 
-  function field(label, id, value, type, extra) {
-    return '<label class="fld"><span>' + label + '</span><input id="' + id + '" type="' + (type || 'number') + '" inputmode="' + (type === 'text' || type === 'date' ? 'text' : 'decimal') + '" value="' + esc(value == null ? '' : value) + '"' + (extra || '') + '></label>';
-  }
   function renderEditor() {
     var s = draft, c = CASINOS[s.casino];
     var seg = Object.keys(CASINOS).map(function (k) { return '<button type="button" class="seg' + (s.casino === k ? ' on' : '') + '" data-casino="' + k + '">' + CASINOS[k].name + '</button>'; }).join('');
-    var sides = c.sides.map(function (x) { return field(x[1] + ' bet' + (c.cur ? ' (' + c.cur + ')' : ''), 'side-' + x[0], s.side_bets[x[0]]); }).join('');
+    var amt = s.net == null ? '' : Math.abs(s.net);
     var pad = function (id) { return '<div class="pad">' + RANKS.map(function (r) { return '<button type="button" class="key" data-' + id + '="' + r + '">' + r + '</button>'; }).join('') + '</div>'; };
     var acts = ['H', 'S', 'D', 'P'].concat(s.casino === 'mbs' ? ['R'] : []).map(function (a) {
       return '<button type="button" class="chipb' + (hand.did === a ? ' on' : '') + '" data-did="' + a + '">' + NAMES[a] + '</button>';
     }).join('');
-    var res = RESULTS.map(function (r) { return '<button type="button" class="chipb' + (hand.result === r[0] ? ' on' : '') + '" data-res="' + r[0] + '">' + r[1] + '</button>'; }).join('');
     var hands = (s.hands || []).map(function (h, i) {
       return '<li class="' + (h.correct ? 'ok' : 'bad') + '"><span>' + (h.correct ? '✓' : '✗') + ' ' + esc(h.situation) + ': you ' + esc(NAMES[h.did].toLowerCase())
-        + (h.correct ? '' : ', chart says ' + esc(NAMES[h.best].toLowerCase())) + (h.result ? ' · ' + esc(h.result) : '') + (h.amount != null ? ' ' + esc(money(h.amount, c.cur)) : '') + '</span>'
+        + (h.correct ? '' : ', chart says ' + esc(NAMES[h.best].toLowerCase())) + '</span>'
         + '<button type="button" class="link danger" data-delhand="' + i + '">remove</button></li>';
     }).join('');
     var graded = lastGraded ? '<div class="feedback ' + (lastGraded.correct ? 'good' : 'bad') + '" id="handFeedback">'
       + (lastGraded.correct ? '✓ ' + esc(lastGraded.situation) + ': ' + NAMES[lastGraded.did] + ' is what the chart says.'
         : '✗ ' + esc(lastGraded.situation) + ': the chart says <b>' + NAMES[lastGraded.best] + '</b>, you ' + NAMES[lastGraded.did].toLowerCase() + '.'
           + (lastGraded.why ? '<div class="fb-why">' + esc(lastGraded.why) + '</div>' : '')) + '</div>' : '';
+    var details = !showDetails
+      ? '<button type="button" class="link" id="moreBtn">+ Add details (hours, a note, hands you remember)</button>'
+      : '<div class="details">'
+        + '<label class="fld"><span>Hours played (optional)</span><input id="hours" type="number" inputmode="decimal" step="0.5" value="' + esc(s.hours == null ? '' : s.hours) + '"></label>'
+        + '<label class="fld"><span>Note (optional) — e.g. "played tired", "chased after a big loss"</span><textarea id="notes" rows="2">' + esc(s.notes) + '</textarea></label>'
+        + (s.casino === 'other' ? '<label class="fld"><span>Casino name</span><input id="casinoName" type="text" value="' + esc(s.casino_name) + '"></label>' : '')
+        + (!showHand && !hands
+          ? '<button type="button" class="link" id="handBtn">+ Add a hand you remember</button>'
+          : '<h2>Hands you remember</h2>'
+            + '<div class="hand-now">You: <b id="handCards">' + (hand.cards.length ? hand.cards.join(', ') : '—') + '</b> · Dealer: <b id="handUp">' + (hand.up || '—') + '</b>'
+            + ' <button type="button" class="link" id="clearHand">clear</button></div>'
+            + '<div class="pad-label">Your cards</div>' + pad('card')
+            + '<div class="pad-label">Dealer\'s card</div>' + pad('up')
+            + '<div class="pad-label">What you did</div><div class="chips">' + acts + '</div>'
+            + '<button type="button" class="primary wide" id="addHand"' + (hand.cards.length >= 2 && hand.up && hand.did ? '' : ' disabled') + '>Add this hand</button>'
+            + graded + (hands ? '<ul class="hands">' + hands + '</ul>' : ''))
+        + '</div>';
     $('tab-visits').innerHTML =
       '<div class="editor">'
+      + '<div class="where">' + esc(niceDate(s.played_on)) + ' · <button type="button" class="link" id="dateBtn">change date</button></div>'
+      + (showDate ? '<label class="fld"><span>Date</span><input id="playedOn" type="date" value="' + esc(s.played_on) + '"></label>' : '')
       + '<div class="segs">' + seg + '</div>'
-      + (s.casino === 'other' ? field('Casino name', 'casinoName', s.casino_name, 'text') : '')
-      + '<div class="grid2">' + field('Date', 'playedOn', s.played_on, 'date') + field('Hours played', 'hours', s.hours, 'number', ' step="0.5"')
-      + field('Cash in' + (c.cur ? ' (' + c.cur + ')' : ''), 'cashIn', s.cash_in) + field('Cash out' + (c.cur ? ' (' + c.cur + ')' : ''), 'cashOut', s.cash_out)
-      + field('Boxes', 'boxes', s.boxes) + field('Usual main bet' + (c.cur ? ' (' + c.cur + ')' : ''), 'mainBet', s.main_bet) + sides + '</div>'
-      + '<label class="fld"><span>Side-bet wins you remember</span><input id="sideHits" type="text" value="' + esc(s.side_hits) + '" placeholder="e.g. colour pair on £25, TriLux straight"></label>'
-      + '<label class="fld"><span>Notes (how you felt, anything unusual)</span><textarea id="notes" rows="2">' + esc(s.notes) + '</textarea></label>'
-      + '<h2>Hands you remember</h2>'
-      + '<div class="hand-now">You: <b id="handCards">' + (hand.cards.length ? hand.cards.join(', ') : '—') + '</b> · Dealer: <b id="handUp">' + (hand.up || '—') + '</b>'
-      + ' <button type="button" class="link" id="clearHand">clear</button></div>'
-      + '<div class="pad-label">Your cards (in order; 10 for J, Q, K)</div>' + pad('card')
-      + '<div class="pad-label">Dealer\'s first card</div>' + pad('up')
-      + '<div class="pad-label">What you did</div><div class="chips">' + acts + '</div>'
-      + '<div class="pad-label">How it ended (optional)</div><div class="chips">' + res + '</div>'
-      + field('Won or lost on it (optional' + (c.cur ? ', ' + c.cur : '') + ')', 'handAmount', hand.amount)
-      + '<button type="button" class="primary wide" id="addHand"' + (hand.cards.length >= 2 && hand.up && hand.did ? '' : ' disabled') + '>Add this hand</button>'
-      + graded
-      + (hands ? '<ul class="hands">' + hands + '</ul>' : '')
-      + '<div class="ed-buttons"><button type="button" class="primary" id="doneVisit">Done</button>'
-      + '<button type="button" class="link danger" id="deleteVisit">Delete this visit</button></div></div>';
+      + '<div class="pad-label big">How did it go?</div>'
+      + '<div class="wl"><button type="button" class="wlb' + (sign > 0 ? ' on won' : '') + '" data-sign="1">Won</button>'
+      + '<button type="button" class="wlb' + (sign < 0 ? ' on lost' : '') + '" data-sign="-1">Lost</button></div>'
+      + '<label class="fld amount"><span>Amount' + (c.cur ? ' (' + c.cur + ')' : '') + '</span><input id="netAmount" type="number" inputmode="decimal" min="0" value="' + esc(amt) + '" placeholder="0"></label>'
+      + '<button type="button" class="primary wide" id="doneVisit">Save</button>'
+      + details
+      + '<div class="ed-buttons"><button type="button" class="link" id="cancelVisit">Back</button>'
+      + (D.sessions[s.id] ? '<button type="button" class="link danger" id="deleteVisit">Delete this visit</button>' : '') + '</div></div>';
   }
   function readForm() {
-    var v = function (id) { var e = $(id); return e ? e.value : ''; };
-    var n = function (id) { var x = v(id); return x === '' ? null : Number(x); };
-    draft.played_on = v('playedOn') || draft.played_on;
-    draft.hours = n('hours'); draft.cash_in = n('cashIn'); draft.cash_out = n('cashOut');
-    draft.boxes = n('boxes'); draft.main_bet = n('mainBet');
-    draft.side_hits = v('sideHits'); draft.notes = v('notes');
-    if ($('casinoName')) draft.casino_name = v('casinoName');
-    CASINOS[draft.casino].sides.forEach(function (x) { draft.side_bets[x[0]] = n('side-' + x[0]); });
-    var a = v('handAmount'); hand.amount = a;
+    var v = function (id) { var e = $(id); return e ? e.value : null; };
+    if (v('playedOn')) draft.played_on = v('playedOn');
+    var a = v('netAmount');
+    if (a !== null) draft.net = a === '' ? null : sign * Math.abs(Number(a));
+    if (v('hours') !== null) draft.hours = v('hours') === '' ? null : Number(v('hours'));
+    if (v('notes') !== null) draft.notes = v('notes');
+    if (v('casinoName') !== null) draft.casino_name = v('casinoName');
   }
   function addHand() {
     readForm();
     if (hand.cards.length < 2 || !hand.up || !hand.did) return;
     var g = grade(draft.casino, hand.cards, hand.up);
-    var h = { cards: hand.cards.slice(), up: hand.up, did: hand.did, best: g.best, correct: hand.did === g.best,
-      situation: g.situation, result: hand.result, amount: hand.amount === '' ? null : Number(hand.amount) };
+    var h = { cards: hand.cards.slice(), up: hand.up, did: hand.did, best: g.best, correct: hand.did === g.best, situation: g.situation };
     draft.hands.push(h);
     lastGraded = { correct: h.correct, situation: h.situation, did: h.did, best: h.best, why: h.correct ? '' : g.why };
-    hand = { cards: [], up: null, did: null, result: null, amount: '' };
-    touch(draft);
+    hand = { cards: [], up: null, did: null };
+    if (D.sessions[draft.id]) touch(draft);
+    renderEditor();
+  }
+  function openEditor(d) {
+    draft = d; editing = d.id; lastGraded = null; hand = { cards: [], up: null, did: null };
+    sign = d.net != null && d.net > 0 ? 1 : -1;
+    showDate = false;
+    showDetails = !!(d.hours || d.notes || (d.hands || []).length);
+    showHand = false;
     renderEditor();
   }
 
@@ -255,19 +278,28 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
-    if (t.dataset.tab) { if (editing) { readForm(); touch(draft); editing = null; } showTab(t.dataset.tab); return; }
-    if (t.id === 'newVisit') { draft = newDraft(); editing = draft.id; lastGraded = null; hand = { cards: [], up: null, did: null, result: null, amount: '' }; renderEditor(); return; }
-    if (t.dataset.open) { draft = JSON.parse(JSON.stringify(D.sessions[t.dataset.open])); editing = draft.id; lastGraded = null; renderEditor(); return; }
+    if (t.dataset.tab) { editing = null; showTab(t.dataset.tab); return; }
+    if (t.id === 'newVisit') { openEditor(newDraft()); return; }
+    if (t.dataset.open) { openEditor(JSON.parse(JSON.stringify(D.sessions[t.dataset.open]))); return; }
     if (!editing) { if (t.id === 'analyseBtn') analyse(); return; }
     if (t.dataset.casino) { readForm(); draft.casino = t.dataset.casino; hand.did = null; renderEditor(); return; }
+    if (t.dataset.sign) { readForm(); sign = Number(t.dataset.sign); if (draft.net != null) draft.net = sign * Math.abs(draft.net); renderEditor(); return; }
+    if (t.id === 'dateBtn') { readForm(); showDate = !showDate; renderEditor(); return; }
+    if (t.id === 'moreBtn') { readForm(); showDetails = true; renderEditor(); return; }
+    if (t.id === 'handBtn') { readForm(); showHand = true; renderEditor(); return; }
     if (t.dataset.card) { readForm(); if (hand.cards.length < 8) hand.cards.push(t.dataset.card); renderEditor(); return; }
     if (t.dataset.up) { readForm(); hand.up = t.dataset.up; renderEditor(); return; }
     if (t.dataset.did) { readForm(); hand.did = t.dataset.did; renderEditor(); return; }
-    if (t.dataset.res) { readForm(); hand.result = hand.result === t.dataset.res ? null : t.dataset.res; renderEditor(); return; }
-    if (t.id === 'clearHand') { readForm(); hand = { cards: [], up: null, did: null, result: null, amount: '' }; renderEditor(); return; }
+    if (t.id === 'clearHand') { readForm(); hand = { cards: [], up: null, did: null }; renderEditor(); return; }
     if (t.id === 'addHand') { addHand(); return; }
-    if (t.dataset.delhand) { readForm(); draft.hands.splice(Number(t.dataset.delhand), 1); lastGraded = null; touch(draft); renderEditor(); return; }
-    if (t.id === 'doneVisit') { readForm(); touch(draft); editing = null; renderVisits(); return; }
+    if (t.dataset.delhand) { readForm(); draft.hands.splice(Number(t.dataset.delhand), 1); lastGraded = null; if (D.sessions[draft.id]) touch(draft); renderEditor(); return; }
+    if (t.id === 'doneVisit') {
+      readForm();
+      if (draft.net == null && !(draft.hands || []).length && !draft.notes) { var a = $('netAmount'); if (a) a.focus(); return; }
+      D.lastCasino = draft.casino;
+      touch(draft); editing = null; renderVisits(); return;
+    }
+    if (t.id === 'cancelVisit') { editing = null; renderVisits(); return; }
     if (t.id === 'deleteVisit') {
       if (!confirm('Delete this visit?')) return;
       delete D.sessions[draft.id];
@@ -276,11 +308,6 @@
       save(); editing = null; sync(); renderVisits(); return;
     }
   });
-  // Typing in the form is saved when he leaves a field.
-  document.addEventListener('change', function (e) {
-    if (editing && e.target.closest('.editor') && e.target.id !== 'handAmount') { readForm(); touch(draft); }
-  });
-
   setStatus();
   showTab('visits');
   sync();

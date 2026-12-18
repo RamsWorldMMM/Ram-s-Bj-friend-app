@@ -46,6 +46,8 @@ export function cleanSession(raw) {
     currency: CASINOS[casino].currency || str(raw.currency, 4),
     casino_name: casino === 'other' ? str(raw.casino_name, 60) || 'Other casino' : CASINOS[casino].name,
     hours: num(raw.hours), cash_in: num(raw.cash_in), cash_out: num(raw.cash_out),
+    // Won (+) or lost (−) on the visit: the one figure the simple form asks for.
+    net: num(raw.net),
     boxes: num(raw.boxes), main_bet: num(raw.main_bet),
     side_bets: Object.fromEntries(Object.entries(raw.side_bets && typeof raw.side_bets === 'object' ? raw.side_bets : {})
       .slice(0, 6).map(([k, v]) => [str(k, 20), num(v)])),
@@ -54,6 +56,12 @@ export function cleanSession(raw) {
     hands,
     updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
   };
+}
+
+/** What the visit won or lost: the figure he gave, or cash out less cash in. */
+export function netOf(s) {
+  if (s.net != null) return s.net;
+  return s.cash_in != null && s.cash_out != null ? s.cash_out - s.cash_in : null;
 }
 
 const lc = (s) => String(s || '').toLowerCase().replace(/, \d+ cards/, '').replace(/\s+\(a,\d+\)/, '').trim();
@@ -68,13 +76,15 @@ export function summariseReal(sessions, practiceLeaks = []) {
   for (const s of list) {
     const c = byCasino[s.casino] || (byCasino[s.casino] = { name: s.casino_name, currency: s.currency, visits: 0, hours: 0, net: 0, visits_with_cash: 0 });
     c.visits += 1;
-    c.hours += s.hours || 0;
-    if (s.cash_in != null && s.cash_out != null) { c.net += s.cash_out - s.cash_in; c.visits_with_cash += 1; }
+    if (s.hours != null) { c.hours += s.hours; c.visits_with_hours = (c.visits_with_hours || 0) + 1; }
+    const n = netOf(s);
+    if (n != null) { c.net += n; c.visits_with_cash += 1; }
     for (const h of s.hands || []) hands.push({ ...h, casino: s.casino, played_on: s.played_on });
   }
   Object.values(byCasino).forEach((c) => {
-    c.hours = Math.round(c.hours * 10) / 10;
-    c.net_per_hour = c.hours ? Math.round((c.net / c.hours) * 100) / 100 : null;
+    // Hours are optional: unknown, not zero, when he did not give them.
+    c.hours = c.visits_with_hours ? Math.round(c.hours * 10) / 10 : null;
+    c.net_per_hour = c.hours && c.visits_with_hours === c.visits_with_cash ? Math.round((c.net / c.hours) * 100) / 100 : null;
   });
   const wrong = hands.filter((h) => !h.correct);
   const bySit = {};
@@ -92,7 +102,7 @@ export function summariseReal(sessions, practiceLeaks = []) {
     by_casino: byCasino,
     visits_list: list.slice(-20).map((s) => ({
       played_on: s.played_on, casino: s.casino, hours: s.hours, cash_in: s.cash_in, cash_out: s.cash_out,
-      net: s.cash_in != null && s.cash_out != null ? s.cash_out - s.cash_in : null, currency: s.currency,
+      net: netOf(s), currency: s.currency,
       boxes: s.boxes, main_bet: s.main_bet, side_bets: s.side_bets, side_hits: s.side_hits || undefined,
       notes: s.notes || undefined, hands_remembered: (s.hands || []).length,
     })),

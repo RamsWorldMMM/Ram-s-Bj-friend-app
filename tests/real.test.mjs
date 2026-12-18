@@ -46,6 +46,9 @@ ok('the same mistake as in practice is named (Soft 18 v 9)', JSON.stringify(R.sa
 ok('no accuracy figure, and the memory caveat is there', !('accuracy' in R) && /not a fair sample/.test(R.note));
 ok('visits listed oldest first, with what was remembered', R.visits_list[0].played_on === '2026-11-02' && R.visits_list[1].hands_remembered === 4);
 ok('nothing logged: no facts', summariseReal([]) === null);
+const quick = cleanSession({ id: 'visit-0003-abcd', casino: 'hippodrome', played_on: '2026-12-26', net: -300, updated_at: '2026-12-26T23:00:00.000Z' });
+const R2 = summariseReal([c, quick], []);
+ok('the simple form: just "lost £300" counts, beside a visit with cash in and out', quick.net === -300 && R2.by_casino.hippodrome.net === -850 && R2.visits_list[1].net === -300, JSON.stringify(R2.by_casino));
 
 console.log('\nKEPT IN THE ACCOUNT');
 const sqlite = new DatabaseSync(':memory:');
