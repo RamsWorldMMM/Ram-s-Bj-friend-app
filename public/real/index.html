@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Real sessions — Ram's BJ Friend</title>
+  <meta name="theme-color" content="#073A26">
+  <link rel="icon" href="/hippodrome/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="/real/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-row"><a class="back" href="/">← Practice game</a></div>
+    <h1>Real sessions <span class="beta" title="Still being built">BETA</span></h1>
+    <div class="rules-line">Log a casino visit afterwards and the hands you remember. Each hand is checked against that casino's chart; "Analyse me" compares you at the casino with you in practice.</div>
+  </header>
+  <nav class="tabs two" role="tablist">
+    <button type="button" role="tab" data-tab="visits">Visits</button>
+    <button type="button" role="tab" data-tab="analyse">Analyse me</button>
+  </nav>
+  <main>
+    <div class="status" id="status"></div>
+    <section id="tab-visits" role="tabpanel"></section>
+    <section id="tab-analyse" role="tabpanel" hidden></section>
+  </main>
+  <noscript><p class="warn">This page needs JavaScript.</p></noscript>
+  <script src="/hippodrome/card.js"></script>
+  <script src="/mbs/rules.js"></script>
+  <script src="/real/app.js"></script>
+</body>
+</html>

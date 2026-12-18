@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.30',
+      date: '18 December 2026',
+      items: [
+        { kind: 'add', text: 'Real sessions (button at the top): after a casino visit, log the cash in and out, the hours, your bets and the hands you remember. Each hand is checked against that casino\'s chart (Hippodrome or MBS) as you enter it. It works without a signal and is kept apart from your practice figures.' },
+        { kind: 'add', text: '"Analyse every session" now also reads your casino visits and compares you at the casino with you in practice: whether the same mistakes carry over, and what to practise before the next visit.' },
+      ],
+    },
+    {
       version: '1.4.29',
       date: '18 December 2026',
       items: [

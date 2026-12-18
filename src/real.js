@@ -1,0 +1,106 @@
+/* REAL SESSIONS (v1.4.30): what Ram played at a casino, entered afterwards.
+ *
+ * He logs a visit (casino, date, hours, cash in and out, boxes, usual bets) and
+ * the hands he remembers; the page grades each remembered hand against that
+ * casino's chart (/hippodrome/card.js, /mbs/rules.js) before it is saved. This
+ * file checks what arrives and turns every visit into the compact facts the AI
+ * coach and ChatGPT read beside his practice figures.
+ *
+ * Remembered hands are not a fair sample: big and painful hands are remembered,
+ * ordinary ones are not. The facts say so, and carry no "accuracy at the casino"
+ * figure that would pretend otherwise — only how many remembered hands followed
+ * the chart.
+ */
+
+export const CASINOS = {
+  hippodrome: { name: 'Hippodrome, London', currency: '£' },
+  mbs: { name: 'Marina Bay Sands, Singapore', currency: 'S$' },
+  other: { name: 'Other casino', currency: '' },
+};
+const ACTIONS = ['H', 'S', 'D', 'P', 'R'];
+const RESULTS = ['won', 'lost', 'push', 'blackjack', 'bust', 'surrendered'];
+const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : null);
+const str = (x, n) => String(x == null ? '' : x).slice(0, n);
+
+/** Checks and trims a session sent by the page. Throws with a plain reason. */
+export function cleanSession(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('No session sent.');
+  const id = str(raw.id, 64);
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) throw new Error('The session has no valid id.');
+  const casino = CASINOS[raw.casino] ? raw.casino : 'other';
+  const playedOn = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.played_on || '')) ? raw.played_on : null;
+  if (!playedOn) throw new Error('The session needs a date.');
+  const hands = (Array.isArray(raw.hands) ? raw.hands : []).slice(0, 300).map((h) => ({
+    cards: (Array.isArray(h.cards) ? h.cards : []).slice(0, 8).map((c) => str(c, 3)),
+    up: str(h.up, 3),
+    did: ACTIONS.includes(h.did) ? h.did : null,
+    best: ACTIONS.includes(h.best) ? h.best : null,
+    correct: h.correct === true,
+    situation: str(h.situation, 60),
+    result: RESULTS.includes(h.result) ? h.result : null,
+    amount: num(h.amount),
+    note: str(h.note, 200),
+  })).filter((h) => h.cards.length >= 2 && h.up && h.did);
+  return {
+    id, casino, played_on: playedOn,
+    currency: CASINOS[casino].currency || str(raw.currency, 4),
+    casino_name: casino === 'other' ? str(raw.casino_name, 60) || 'Other casino' : CASINOS[casino].name,
+    hours: num(raw.hours), cash_in: num(raw.cash_in), cash_out: num(raw.cash_out),
+    boxes: num(raw.boxes), main_bet: num(raw.main_bet),
+    side_bets: Object.fromEntries(Object.entries(raw.side_bets && typeof raw.side_bets === 'object' ? raw.side_bets : {})
+      .slice(0, 6).map(([k, v]) => [str(k, 20), num(v)])),
+    side_hits: str(raw.side_hits, 300),
+    notes: str(raw.notes, 1000),
+    hands,
+    updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
+  };
+}
+
+const lc = (s) => String(s || '').toLowerCase().replace(/, \d+ cards/, '').replace(/\s+\(a,\d+\)/, '').trim();
+
+/** The facts about every real visit, for the coach. practiceLeaks: the practice
+ *  leaks (situation labels) so the two can be compared. */
+export function summariseReal(sessions, practiceLeaks = []) {
+  const list = (sessions || []).slice().sort((a, b) => String(a.played_on).localeCompare(String(b.played_on)));
+  if (!list.length) return null;
+  const byCasino = {};
+  const hands = [];
+  for (const s of list) {
+    const c = byCasino[s.casino] || (byCasino[s.casino] = { name: s.casino_name, currency: s.currency, visits: 0, hours: 0, net: 0, visits_with_cash: 0 });
+    c.visits += 1;
+    c.hours += s.hours || 0;
+    if (s.cash_in != null && s.cash_out != null) { c.net += s.cash_out - s.cash_in; c.visits_with_cash += 1; }
+    for (const h of s.hands || []) hands.push({ ...h, casino: s.casino, played_on: s.played_on });
+  }
+  Object.values(byCasino).forEach((c) => {
+    c.hours = Math.round(c.hours * 10) / 10;
+    c.net_per_hour = c.hours ? Math.round((c.net / c.hours) * 100) / 100 : null;
+  });
+  const wrong = hands.filter((h) => !h.correct);
+  const bySit = {};
+  for (const h of wrong) {
+    const k = h.situation || '?';
+    const e = bySit[k] || (bySit[k] = { situation: k, times: 0, chart_says: h.best, he_did: {} });
+    e.times += 1;
+    e.he_did[h.did] = (e.he_did[h.did] || 0) + 1;
+  }
+  const practice = new Set((practiceLeaks || []).map((l) => lc(l.situation || l)));
+  const mistakes = Object.values(bySit).sort((a, b) => b.times - a.times).slice(0, 12)
+    .map((e) => ({ ...e, also_a_practice_leak: practice.has(lc(e.situation)) }));
+  return {
+    visits: list.length,
+    by_casino: byCasino,
+    visits_list: list.slice(-20).map((s) => ({
+      played_on: s.played_on, casino: s.casino, hours: s.hours, cash_in: s.cash_in, cash_out: s.cash_out,
+      net: s.cash_in != null && s.cash_out != null ? s.cash_out - s.cash_in : null, currency: s.currency,
+      boxes: s.boxes, main_bet: s.main_bet, side_bets: s.side_bets, side_hits: s.side_hits || undefined,
+      notes: s.notes || undefined, hands_remembered: (s.hands || []).length,
+    })),
+    remembered_hands: hands.length,
+    remembered_hands_that_followed_the_chart: hands.length - wrong.length,
+    remembered_mistakes: mistakes,
+    same_mistakes_as_in_practice: mistakes.filter((m) => m.also_a_practice_leak).map((m) => m.situation),
+    note: 'Remembered hands are not a fair sample: big and painful hands are remembered, ordinary ones are not. '
+      + 'Do not turn them into an accuracy figure; use them to see which mistakes carry over from practice.',
+  };
+}

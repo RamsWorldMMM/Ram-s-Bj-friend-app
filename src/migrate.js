@@ -56,6 +56,17 @@ const REQUIRED_TABLES = [
   /* Each "Submit to ChatGPT" (v1.4.27): the button replies once the files are
      built and GitHub is written behind it; this is how the page learns that
      the write landed, or why it did not. */
+  /* Casino visits Ram logs afterwards (v1.4.30): kept apart from practice, so
+     no practice figure changes; read beside it by the lifetime analysis. */
+  ['real_sessions', `CREATE TABLE IF NOT EXISTS real_sessions (
+      id          TEXT PRIMARY KEY,
+      user_id     TEXT NOT NULL,
+      casino      TEXT NOT NULL,
+      played_on   TEXT NOT NULL,
+      data_json   TEXT NOT NULL,
+      deleted     INTEGER NOT NULL DEFAULT 0,
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    )`],
   ['publish_log', `CREATE TABLE IF NOT EXISTS publish_log (
       id            TEXT PRIMARY KEY,
       user_id       TEXT NOT NULL,

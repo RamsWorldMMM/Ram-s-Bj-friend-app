@@ -15,6 +15,7 @@ import {
 } from './digest.js';
 import * as repo from './repo.js';
 import { releaseRounds } from './export.js';
+import { summariseReal } from './real.js';
 
 /* GitHub's API. GITHUB_API points it elsewhere: the browser test runs the real
    button against a fake GitHub on the same machine, so nothing reaches Ram's
@@ -324,6 +325,21 @@ export async function publishDigests(env, userId, opts = {}) {
     ['data/reports.json', built.reports],
     ['data/deviations.json', built.deviations],
   ];
+  /* What he played at real casinos, logged afterwards (v1.4.30), beside the
+     practice files, so ChatGPT can compare the two as the coach does. */
+  const realSessions = await repo.listRealSessions(env.DB, userId).catch(() => []);
+  if (realSessions.length) {
+    const leaks = ((built.summary.checked_by_app_lifetime || {}).leaks || []).map((l) => l.situation);
+    files.push(['data/real_sessions.json', {
+      schema_version: 1,
+      what_this_is: 'Casino visits Ram logged afterwards from memory: cash in and out, hours, bets, and the hands he '
+        + 'remembered, each checked against that casino\'s chart. Kept apart from practice. Remembered hands are not '
+        + 'a fair sample: compare with practice, never treat them as an accuracy figure.',
+      generated_at: generatedAt,
+      real_play: summariseReal(realSessions, leaks),
+      sessions: realSessions,
+    }]);
+  }
 
   const rounds = built.summary.lifetime.rounds;
   const message = `Publish gameplay data — ${sessions.length} session(s), ${rounds} rounds`;
@@ -433,7 +449,7 @@ export async function publishDigests(env, userId, opts = {}) {
   // a write after it, so both are accounted for here rather than hoped for.
   // Two D1 writes for the publish log; the digests, the branch and the index
   // read together; three calls per attempt at the one commit.
-  const SPENT_BEFORE_SHOES = 4 + 2 + files.length + 2 + 3 * Math.max(1, commitAttempts);
+  const SPENT_BEFORE_SHOES = 4 + 2 + 1 + files.length + 2 + 3 * Math.max(1, commitAttempts);   // +1: the real sessions read
   const RESERVED_FOR_INDEX_WRITE = 1;
   let budget = SUBREQUEST_LIMIT - SPENT_BEFORE_SHOES - RESERVED_FOR_INDEX_WRITE;
 

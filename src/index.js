@@ -7,6 +7,7 @@ import {
   sessionCookie, clearCookie,
 } from './auth.js';
 import * as repo from './repo.js';
+import { cleanSession, summariseReal } from './real.js';
 import { analyseSession, analyseLifetime, answerFollowUp, DEFAULT_MODEL } from './vertex.js';
 import { rowsForSession, toCSV, caveatsFor, COLUMNS } from './export.js';
 import { ensureSchema, schemaReport } from './migrate.js';
@@ -114,7 +115,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.29',
+      appVersion: '1.4.30',
       schema,
     });
   }
@@ -247,7 +248,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.29' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.30' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -305,7 +306,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.29',
+      appVersion: '1.4.30',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -396,6 +397,27 @@ async function route(request, env, ctx, url) {
     return json({ sessions: sessions.length, figures: view.checked_by_app_lifetime });
   }
 
+  // ---- real sessions: casino visits logged afterwards (v1.4.30) ----------
+  if (path === '/api/real-sessions' && method === 'GET') {
+    return json({ sessions: await repo.listRealSessions(env.DB, user.id) });
+  }
+  const realMatch = path.match(/^\/api\/real-sessions\/([A-Za-z0-9_-]{8,64})$/);
+  if (realMatch && method === 'PUT') {
+    const body = await request.text();
+    if (body.length > 300000) return error('That session is too large to save.', 413);
+    let s;
+    try { s = cleanSession({ ...JSON.parse(body), id: realMatch[1] }); }
+    catch (err) { return error(String(err && err.message || err), 400); }
+    try {
+      const saved = await repo.saveRealSession(env.DB, user.id, s);
+      return json({ ok: true, saved, id: s.id });
+    } catch (err) { return error(String(err && err.message || err), 409); }
+  }
+  if (realMatch && method === 'DELETE') {
+    await repo.deleteRealSession(env.DB, user.id, realMatch[1]);
+    return json({ ok: true });
+  }
+
   if (path === '/api/analyses/lifetime/latest' && method === 'GET') {
     const row = await repo.latestLifetimeAnalysis(env.DB, user.id);
     return json({ analysis: row ? { ...row, analysis_json: row.analysis_json ? JSON.parse(row.analysis_json) : null } : null });
@@ -404,7 +426,8 @@ async function route(request, env, ctx, url) {
   // A Gemini review of every session at once.
   if (path === '/api/analyses/lifetime' && method === 'POST') {
     const { sessions, frags } = await currentFragments(env, user.id);
-    if (!sessions.length) return error('No sessions to review yet.', 400);
+    const realSessions = await repo.listRealSessions(env.DB, user.id);
+    if (!sessions.length && !realSessions.length) return error('No sessions to review yet.', 400);
     const view = lifetimeViewFromFragments(sessions, frags);
     const L = view.lifetime;
     const summaryText = `${sessions.length} sessions, ${L.rounds} rounds, ${L.decisions} decisions, `
@@ -418,6 +441,8 @@ async function route(request, env, ctx, url) {
       sessions_trend: view.sessions.slice(-30).map((r) => ({ started: r.started_at, rounds: r.rounds,
         accuracy_pct: r.accuracy_pct, session_pl: r.session_pl, side_pl: r.side_pl })),
       mistake_patterns: view.mistake_patterns.slice(0, 10),
+      // What he played at real casinos, logged afterwards (v1.4.30).
+      real_play: summariseReal(realSessions, (F.leaks || []).map((l) => l.situation)),
     };
     const id = crypto.randomUUID();
     try {

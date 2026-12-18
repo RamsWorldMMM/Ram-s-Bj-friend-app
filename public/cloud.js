@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.29";
+  var APP_VERSION = "Ram's BJ Friend v1.4.30";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -267,6 +267,17 @@
       hip.innerHTML = '<span class="mbs-label">Hippodrome card</span>'
         + '<span class="live-beta" title="Still being built">BETA</span>';
       header.appendChild(hip);
+
+      // Real sessions (v1.4.30): casino visits logged afterwards, analysed
+      // beside his practice.
+      var real = document.createElement('a');
+      real.className = 'mbs-cta';
+      real.id = 'realLink';
+      real.href = '/real/';
+      real.title = 'New — still being built. Log a casino visit and the hands you remember; analysed beside your practice.';
+      real.innerHTML = '<span class="mbs-label">Real sessions</span>'
+        + '<span class="live-beta" title="Still being built">BETA</span>';
+      header.appendChild(real);
     }
 
     // Login overlay.
@@ -1014,6 +1025,9 @@
     }
     if (a.behaviour) {
       html += '<div class="ai-ask-q"><strong>Your behaviour</strong><div>' + escapeHTML(a.behaviour) + '</div></div>';
+    }
+    if (a.practice_vs_real) {
+      html += '<div class="ai-ask-q"><strong>Practice against the casino</strong><div>' + escapeHTML(a.practice_vs_real) + '</div></div>';
     }
     if (a.side_bets_advice && a.side_bets_advice.length) {
       html += '<div class="ai-ask-q"><strong>Can you raise your side bets?</strong>'

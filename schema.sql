@@ -163,6 +163,17 @@ CREATE INDEX IF NOT EXISTS idx_analyses_user ON ai_analyses(user_id, created_at 
 
 -- Follow-up questions on an analysis, and analyses of every session at once
 -- (v1.4.21). src/migrate.js creates these on a database made before them.
+-- Casino visits Ram logs afterwards, kept apart from practice (v1.4.30).
+CREATE TABLE IF NOT EXISTS real_sessions (
+  id          TEXT PRIMARY KEY,
+  user_id     TEXT NOT NULL,
+  casino      TEXT NOT NULL,
+  played_on   TEXT NOT NULL,
+  data_json   TEXT NOT NULL,
+  deleted     INTEGER NOT NULL DEFAULT 0,
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Each "Submit to ChatGPT" and whether its GitHub write landed (v1.4.27).
 CREATE TABLE IF NOT EXISTS publish_log (
   id            TEXT PRIMARY KEY,

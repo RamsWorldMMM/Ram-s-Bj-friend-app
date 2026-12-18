@@ -381,7 +381,28 @@ const LIFETIME_RULES = `
 THIS REQUEST covers EVERY session he has recorded, not one. summary: how he is
 doing overall and the trend. where_mistakes_happen: his lasting leaks. behaviour:
 what the trend across sessions shows (sessions_trend: accuracy and result per
-session). side_bets_advice and next_actions as usual.`;
+session). side_bets_advice and next_actions as usual.
+
+real_play (when present) is what he played at REAL casinos, logged afterwards
+from memory: visits (casino, hours, cash in and out, boxes, bets) and the hands
+he remembered, each checked against that casino's chart. It is in that casino's
+currency (Hippodrome £, MBS S$). Remembered hands are NOT a fair sample: never
+turn them into an accuracy figure. practice_vs_real: compare him at the casino
+with him in practice, in under 80 words: do the same mistakes carry over
+(same_mistakes_as_in_practice), does he bet or play differently, how the visits
+went in money and hours. If real_play is missing, say in one sentence that no
+casino visit is logged yet. next_actions: what to practise before the next
+visit when real_play shows a mistake that carries over.`;
+
+/* The lifetime answers: the quick coach's five, and practice against the casino. */
+const LIFETIME_SCHEMA = {
+  ...FAST_SCHEMA,
+  properties: {
+    ...FAST_SCHEMA.properties,
+    practice_vs_real: { type: 'STRING', description: 'Under 80 words: him at real casinos against him in practice.' },
+  },
+  required: [...FAST_SCHEMA.required, 'practice_vs_real'],
+};
 
 /** A review of every session at once: the same five answers, across sessions. */
 export async function analyseLifetime(env, { summaryText, context }) {
@@ -392,7 +413,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
   }
   const userText = 'EVERY SESSION: ' + summaryText
     + '\n\nFACTS (JSON, worked out by the app; authoritative)\n' + JSON.stringify(context);
-  return structuredAnalysis(env, FAST_PROMPT + LIFETIME_RULES, userText, started, QUICK);
+  return structuredAnalysis(env, FAST_PROMPT + LIFETIME_RULES, userText, started, { ...QUICK, schema: LIFETIME_SCHEMA });
 }
 
 /* ---------------------------------------------------------- follow-ups --- */
@@ -442,6 +463,7 @@ export function renderAnalysis(a) {
     const out = [a.summary, ''];
     if (a.where_mistakes_happen) out.push('Where you are making mistakes:', a.where_mistakes_happen, '');
     if (a.behaviour) out.push('Your behaviour:', a.behaviour, '');
+    if (a.practice_vs_real) out.push('Practice against the casino:', a.practice_vs_real, '');
     if (Array.isArray(a.side_bets_advice) && a.side_bets_advice.length) {
       out.push('Can you raise your side bets?');
       a.side_bets_advice.forEach((x) => out.push(`${x.product}: ${x.advice}. ${x.reason}`));
@@ -479,6 +501,11 @@ function mockAnalysis(model, started, context, previousCheckpoint) {
       .map((x) => ({ product: x.label, advice: 'Do not raise', reason: 'Mock: ' + (x.verdict || '') })),
     next_actions: ['Mock: disable MOCK_LLM for a real analysis.'],
   };
+  if (context && 'real_play' in context) {
+    json.practice_vs_real = context.real_play
+      ? 'Mock: ' + context.real_play.visits + ' casino visits, ' + context.real_play.remembered_hands + ' remembered hands.'
+      : 'Mock: no casino visit logged yet.';
+  }
   return {
     model: 'mock', promptVersion: FAST_PROMPT_VERSION, json, text: renderAnalysis(json),
     promptTokens: 0, candidateTokens: 0, totalTokens: 0, latencyMs: Date.now() - started,
