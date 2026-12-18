@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.29',
+      date: '18 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card (button at the top): your pocket reference for London. Tap your cards and the dealer\'s card to see the play, with the full chart, the side-bet paytables and what each costs per £100, and the rules to check at the table. It uses the same chart as this game, can be installed on your phone and works without a signal.' },
+      ],
+    },
+    {
       version: '1.4.28',
       date: '17 December 2026',
       items: [

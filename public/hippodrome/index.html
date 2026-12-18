@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hippodrome card — Ram's BJ Friend</title>
+  <meta name="description" content="Pocket blackjack reference for the Hippodrome Casino, London: lookup, chart, side bets and rules. Works offline.">
+  <meta name="theme-color" content="#073A26">
+  <link rel="manifest" href="/hippodrome/manifest.webmanifest">
+  <link rel="icon" href="/hippodrome/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/hippodrome/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Hippodrome">
+  <link rel="stylesheet" href="/hippodrome/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <a class="back" href="/">← Practice game</a>
+      <button type="button" class="install" id="installBtn" hidden>Install</button>
+    </div>
+    <h1>Hippodrome card <span class="beta" title="Still being built">BETA</span></h1>
+    <div class="rules-line">London · 6 decks · dealer stands on soft 17 · no hole card, full loss · no surrender · same chart as your practice game</div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="lookup">Lookup</button>
+    <button type="button" role="tab" data-tab="chart">Chart</button>
+    <button type="button" role="tab" data-tab="side">Side bets</button>
+    <button type="button" role="tab" data-tab="rules">Rules</button>
+  </nav>
+  <main>
+    <section id="tab-lookup" role="tabpanel"></section>
+    <section id="tab-chart" role="tabpanel" hidden></section>
+    <section id="tab-side" role="tabpanel" hidden></section>
+    <section id="tab-rules" role="tabpanel" hidden></section>
+  </main>
+  <noscript><p class="warn">This page needs JavaScript.</p></noscript>
+  <script src="/table/advisor.js"></script>
+  <script src="/hippodrome/card.js"></script>
+  <script src="/hippodrome/app.js"></script>
+</body>
+</html>

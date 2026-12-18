@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.28";
+  var APP_VERSION = "Ram's BJ Friend v1.4.29";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -256,6 +256,17 @@
       mbs.innerHTML = '<span class="mbs-label">MBS practice</span>'
         + '<span class="live-beta" title="Still being built">BETA</span>';
       header.appendChild(mbs);
+
+      // Hippodrome card (v1.4.29): the pocket reference for his London trip,
+      // drawn from this game's own chart. Same look as MBS practice.
+      var hip = document.createElement('a');
+      hip.className = 'mbs-cta';
+      hip.id = 'hippoLink';
+      hip.href = '/hippodrome/';
+      hip.title = 'New — still being built. Pocket card for the Hippodrome, London: lookup, chart, side bets. Works offline.';
+      hip.innerHTML = '<span class="mbs-label">Hippodrome card</span>'
+        + '<span class="live-beta" title="Still being built">BETA</span>';
+      header.appendChild(hip);
     }
 
     // Login overlay.

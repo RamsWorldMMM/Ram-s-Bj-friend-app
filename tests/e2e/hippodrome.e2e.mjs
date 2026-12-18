@@ -1,0 +1,76 @@
+// End-to-end: the Hippodrome card (/hippodrome/) on a phone-sized screen.
+// Tap cards, get the play; the chart, side-bet costs and rules; works with no
+// network once opened; linked from the practice game. Signed out, sends nothing.
+//
+//   npx wrangler dev --local --persist-to "$(mktemp -d)" --port 8787 &
+//   node tests/e2e/hippodrome.e2e.mjs
+let chromium;
+try { ({ chromium } = await import('playwright-core')); }
+catch { console.error('playwright-core is not installed: npm i --no-save playwright-core@1.48.2'); process.exit(2); }
+const BASE = process.env.BJF_E2E_BASE || 'http://127.0.0.1:8787';
+const CHROME = process.env.BJF_E2E_CHROME || '/usr/bin/google-chrome';
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = '') => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${name.padEnd(70)} ${cond ? '' : extra}`); cond ? pass++ : fail++; };
+
+const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+const api = [];
+page.on('request', (r) => { if (r.url().includes('/api/')) api.push(r.url()); });
+
+console.log('\nHIPPODROME CARD');
+await page.goto('/hippodrome');
+await page.waitForSelector('#tab-lookup .pad');
+ok('/hippodrome opens the card, no sign-in', page.url().endsWith('/hippodrome/') && (await page.title()) === "Hippodrome card — Ram's BJ Friend");
+const tap = async (you, dealer) => {
+  await page.click('#clearBtn');
+  for (const r of you) await page.click(`[data-you="${r}"]`);
+  if (dealer) await page.click(`[data-dealer="${dealer}"]`);
+  return (await page.textContent('#answer')).trim();
+};
+ok('10, 6 v 10: Hit', /^Hit/.test(await tap(['10', '6'], '10')), await page.textContent('#answer'));
+ok('10, 6 v 6: Stand', /^Stand/.test(await tap(['10', '6'], '6')));
+ok('A, 7 v 2: Double (the game\'s chart)', /^Double/.test(await tap(['A', '7'], '2')));
+await page.click('#optDouble');
+ok('…double not allowed: Stand', /^Stand.*Double is not open: stand/.test((await page.textContent('#answer')).replace(/\s+/g, ' ')));
+await page.click('#optDouble');
+ok('8, 8 v 9: Split; v A: Hit (no hole card)', /^Split/.test(await tap(['8', '8'], '9')) && /^Hit/.test(await tap(['8', '8'], 'A')));
+ok('5, 6 v 10: Hit, not Double (no hole card)', /^Hit/.test(await tap(['5', '6'], '10')));
+ok('three cards: A, 2, 5 v 4 is Stand (soft 18, no double)', /^Stand/.test(await tap(['A', '2', '5'], '4')));
+ok('the hand is named: "Soft 18, 3 cards v 4"', /Soft 18, 3 cards v 4/.test(await page.textContent('#answer')));
+
+await page.click('[data-tab="chart"]');
+ok('chart: four tables, A,7 v 2 = D, 11 v 10 = H', await page.evaluate(() => {
+  const t = document.querySelectorAll('#tab-chart table.chart');
+  const cell = (ti, row, col) => [...t[ti].rows].find((r) => r.cells[0].textContent === row).cells[col].textContent;
+  return t.length === 4 && cell(1, 'A,7', 1) === 'D' && cell(0, '11', 9) === 'H' && cell(3, '8,8', 10) === 'H';
+}));
+await page.click('[data-tab="side"]');
+const side = await page.textContent('#tab-side');
+ok('side bets: what each costs per £100 (Pairs £5.79, TriLux £5.99, Super3 £11.07)', /Pairs loses £5\.79/.test(side) && /TriLux loses £5\.99/.test(side) && /Super3 loses £11\.07/.test(side), side.slice(0, 300));
+ok('…and the 33 vs 30 to 1 TriLux question is flagged', /33 to 1.*30 to 1.*Check the felt/.test(side));
+await page.click('[data-tab="rules"]');
+ok('rules: what to check at the table, phone included', /Your phone/.test(await page.textContent('#tab-rules')));
+
+await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) { await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {}); }
+await context.setOffline(true);
+await page.reload();
+await page.waitForSelector('#tab-lookup .pad', { timeout: 15000 }).catch(() => {});
+ok('no network: it still opens and answers', /^Hit/.test(await tap(['10', '6'], '10').catch(() => '')));
+await page.click('[data-tab="side"]');
+ok('…side-bet costs too (the odds file is kept)', /Pairs loses £5\.79/.test(await page.textContent('#tab-side')));
+await context.setOffline(false);
+ok('nothing was sent to the server', api.length === 0, api.join(' '));
+ok('no page errors', errors.length === 0, errors.join(' | '));
+
+const p2 = await context.newPage();
+await p2.goto('/');
+await p2.waitForSelector('#hippoLink', { timeout: 15000 });
+ok('the practice game links to it, marked BETA', (await p2.getAttribute('#hippoLink', 'href')) === '/hippodrome/' && (await p2.textContent('#hippoLink .live-beta')) === 'BETA');
+
+console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
+await browser.close();
+process.exit(fail ? 1 : 0);
