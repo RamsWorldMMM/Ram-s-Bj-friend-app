@@ -390,8 +390,10 @@ currency (Hippodrome £, MBS S$). Remembered hands are NOT a fair sample: never
 turn them into an accuracy figure. practice_vs_real: compare him at the casino
 with him in practice, in under 80 words: do the same mistakes carry over
 (same_mistakes_as_in_practice), does he bet or play differently, how the visits
-went in money and hours. If real_play is missing, say in one sentence that no
-casino visit is logged yet. next_actions: what to practise before the next
+went in money and hours. Go by has_casino_visits and has_practice: if
+has_casino_visits is false, say in one sentence that no casino visit is logged
+yet; if has_practice is false, say there is no practice to compare with yet and
+describe the visits alone. next_actions: what to practise before the next
 visit when real_play shows a mistake that carries over.`;
 
 /* The lifetime answers: the quick coach's five, and practice against the casino. */

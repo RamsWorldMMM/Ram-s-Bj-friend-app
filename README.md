@@ -116,7 +116,7 @@ Set `GCP_PROJECT_ID` in `wrangler.toml` (it's an identifier, not a secret).
 3. Create a **JSON key** and feed it to the `GCP_SERVICE_ACCOUNT_JSON` secret above.
 
 ```bash
-PROJECT=tryonme-20260731
+PROJECT=dam-digitization-517405
 gcloud iam service-accounts create bjf-vertex --project "$PROJECT"
 gcloud projects add-iam-policy-binding "$PROJECT" \
   --member "serviceAccount:bjf-vertex@$PROJECT.iam.gserviceaccount.com" \
@@ -181,7 +181,7 @@ python3 - <<'EOF'
 import json
 adc = json.load(open('/home/mango213/.config/gcloud/application_default_credentials.json'))
 with open('.dev.vars', 'a') as f:
-    f.write("\nMOCK_LLM=\"0\"\nGCP_PROJECT_ID=\"tryonme-20260731\"\n")
+    f.write("\nMOCK_LLM=\"0\"\nGCP_PROJECT_ID=\"dam-digitization-517405\"\n")
     f.write("GCP_SERVICE_ACCOUNT_JSON='" + json.dumps(adc) + "'\n")
 EOF
 ```

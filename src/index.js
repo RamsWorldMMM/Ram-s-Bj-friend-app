@@ -443,6 +443,9 @@ async function route(request, env, ctx, url) {
       mistake_patterns: view.mistake_patterns.slice(0, 10),
       // What he played at real casinos, logged afterwards (v1.4.30).
       real_play: summariseReal(realSessions, (F.leaks || []).map((l) => l.situation)),
+      // Said outright: Flash-Lite once read visits as "none logged" with no practice beside them.
+      has_practice: (L.rounds || 0) > 0,
+      has_casino_visits: realSessions.length > 0,
     };
     const id = crypto.randomUUID();
     try {

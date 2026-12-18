@@ -207,10 +207,10 @@ emailed. The developer creates their own from `.dev.vars.example`.
 ### The Google service account
 
 Vertex AI is authenticated with a **service account**, not a personal login. The
-Vertex AI API is already enabled on project `tryonme-20260731`.
+Vertex AI API is already enabled on project `dam-digitization-517405`.
 
 ```bash
-PROJECT=tryonme-20260731
+PROJECT=dam-digitization-517405
 gcloud iam service-accounts create bjf-vertex --project "$PROJECT"
 gcloud projects add-iam-policy-binding "$PROJECT" \
   --member "serviceAccount:bjf-vertex@$PROJECT.iam.gserviceaccount.com" \
