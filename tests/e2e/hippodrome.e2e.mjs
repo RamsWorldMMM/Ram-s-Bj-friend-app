@@ -277,6 +277,23 @@ ok('8, 8, then the 3 tapped, then Split: Hand 1 is 8, 3 (Double now), Hand 2 wai
 e = (await visits())[0].lookups.slice(-1)[0];
 ok('…saved: the pair\'s decision is the split', e.split === true && e.steps[0].did === 'P' && e.steps[0].cards.join() === '8,8' && e.cards.join() === '8,3', JSON.stringify(e));
 
+console.log('\nNOTHING VANISHES (v1.4.56)');
+await taps(['10', '6'], '9');
+await page.reload();
+await page.waitForSelector('#tab-lookup .pad');
+ok('a reload (the phone dropping the page) brings the round back: 10, 6 v 9', (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6'
+  && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9', await page.innerText('.felt'));
+await page.click('[data-did="S"]');
+await K('dealer', '10');                                  // 19: the dealer is done, the round is over
+await K('you', '8');                                      // the next card starts a new round…
+ok('…a card after the round is over starts a new one, and says so', /New round started · the last one is saved in History · Undo brings it back/.test(await page.textContent('#roundNote')),
+  await page.textContent('#roundNote').catch(() => ''));
+await page.click('#undoNote');
+ok('…"Undo" brings the finished round back', !(await page.$('#roundNote')) && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6'
+  && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9,10');
+await page.click('#clearBtn');
+ok('Clear (asked for) starts one without the note', !(await page.$('#roundNote')));
+
 console.log('\nWON OR LOST, PER HAND AND PER BOX');
 const J = (x) => JSON.stringify(x);
 await taps(['10', '7'], '9');

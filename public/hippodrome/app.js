@@ -409,8 +409,31 @@
 
   // Every tap that changes the round goes through act(), so Undo can take it back.
   var history = [];
+  /* The round on the table survives a reload (v1.4.56): a phone that drops the
+     page in the background (switching apps, the screen locked) brings it back
+     as it was, for up to six hours. */
+  var RKEY2 = 'bjfHippo.round', autoNew = false;
+  function keepRound() {
+    try {
+      localStorage.setItem(RKEY2, JSON.stringify({ at: Date.now(), boxes: look.boxes, active: look.active, dealer: look.dealer,
+        dealerSuits: look.dealerSuits, target: look.target, roundId: look.roundId }));
+    } catch (e) { /* storage off */ }
+  }
+  function restoreRound() {
+    try {
+      var r = JSON.parse(localStorage.getItem(RKEY2) || 'null');
+      if (!r || !Array.isArray(r.boxes) || !r.boxes.length || Date.now() - r.at > 6 * 3600e3) return false;
+      r.boxes.forEach(function (b) { b.hands = (b.hands || []).length ? b.hands : [newHand()]; b.cur = Math.min(b.cur || 0, b.hands.length - 1);
+        b.hands.forEach(function (h) { h.cards = h.cards || []; h.suits = h.suits || []; h.steps = h.steps || []; }); });
+      look.boxes = r.boxes.slice(0, MAX_BOXES); look.active = Math.min(r.active || 0, look.boxes.length - 1);
+      look.dealer = r.dealer || []; look.dealerSuits = r.dealerSuits || []; look.target = r.target || 'you'; look.roundId = r.roundId || uid().slice(0, 12);
+      keepCount();
+      return true;
+    } catch (e) { return false; }
+  }
   function act(fn) {
     pend = null;
+    autoNew = false;
     history.push(JSON.stringify({ boxes: look.boxes, active: look.active, dealer: look.dealer, dealerSuits: look.dealerSuits, target: look.target, stakes: stakes, roundId: look.roundId }));
     if (history.length > 40) history.shift();
     fn();
@@ -429,6 +452,7 @@
     if (Array.isArray(s.stakes)) { stakes = s.stakes; try { localStorage.setItem(BETKEY, JSON.stringify(stakes)); } catch (e) { /* storage off */ } }
     armed = '';
     pend = null;
+    autoNew = false;
     var gone = before.filter(function (x) { return lookIds().indexOf(x) === -1; });
     look.boxes.forEach(function (b) {
       b.hands.forEach(function (h) {
@@ -717,7 +741,10 @@
         }).join('') + '</div>';
     }
     var on = function (t) { return look.target === t ? ' targeted' : ''; };
+    keepRound();
     $('tab-lookup').innerHTML = boxBar()
+      // A round started by itself says so (v1.4.56): the last one is safe, and Undo brings it back.
+      + (autoNew ? '<div class="round-note" id="roundNote">New round started · the last one is saved in History · <button type="button" class="link" id="undoNote">Undo</button> brings it back</div>' : '')
       + '<div class="felt">'
       + seat.replace('<div class="seat">', '<div class="seat seat-you' + on('you') + '" data-target="you">')
       + '<div class="seat seat-dealer' + on('dealer') + '" data-target="dealer"><div class="seat-label" id="dealerLabel">' + dealerLabel(many) + '</div><div class="cards" id="dealerCards">'
@@ -742,7 +769,7 @@
   }
   function addCard(r) {
     act(function () {
-      if (roundOver()) newRound();             // the round is over: this card starts the next one
+      if (roundOver()) { newRound(); autoNew = true; }   // the round is over: this card starts the next one (and it says so)
       var b = box();
       if (allClosed(b)) {                      // that hand is over: this card starts his next one
         resetBox(b);
@@ -844,7 +871,7 @@
   function addDealer(r) {
     if (!dealerDone() && look.dealer.length >= MAX_DEALER) return;
     act(function () {
-      if (dealerDone()) newRound();            // his hand is over: this is the next round's face-up card
+      if (dealerDone()) { newRound(); autoNew = true; }  // his hand is over: this is the next round's face-up card
       look.dealer.push(r);
       look.dealerSuits.push(armed);
       var at = armed ? null : { who: 'dealer', i: look.dealer.length - 1 };
@@ -1321,7 +1348,7 @@
       armed = armed === t.dataset.suit ? '' : t.dataset.suit; renderLookup(); return;
     }
     if (t.dataset.did) { doAction(t.dataset.did); return; }
-    if (t.id === 'undoBtn') { undo(); return; }
+    if (t.id === 'undoBtn' || t.id === 'undoNote') { undo(); return; }
     if (t.id === 'copyAll') { copyNow(false); return; }
     if (t.id === 'copyPicked') { copyNow(true); return; }
     if (t.id === 'coachRun') { runCoach(); return; }
@@ -1350,7 +1377,7 @@
     if (e.target.dataset && e.target.dataset.bfield) { setStake(Math.min(betBox, look.boxes.length - 1), e.target.dataset.bfield, e.target.value); renderSide(); return; }
   });
 
-  look.roundId = uid().slice(0, 12);
+  if (!restoreRound()) look.roundId = uid().slice(0, 12);
   showTab('lookup');
   coachLoad();
   if ('serviceWorker' in navigator) {
