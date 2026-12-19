@@ -527,13 +527,14 @@
     return '<div class="padbox pb-' + who + '" id="padbox">'
       + '<div class="pad-top"><div class="seg">'
       + '<button type="button" class="seg-you' + (you ? ' on' : '') + '" data-target="you">' + (many ? name : 'Your cards') + (split ? ' · ' + hname : '') + '</button>'
-      + '<button type="button" class="seg-dealer' + (you ? '' : ' on') + '" data-target="dealer">Dealer</button></div>'
-      + (history.length ? '<button type="button" class="tool" id="undoBtn">Undo</button>' : '')
-      + '<button type="button" class="tool" id="clearBtn">' + (many ? 'Clear all' : 'Clear') + '</button></div>'
+      + '<button type="button" class="seg-dealer' + (you ? '' : ' on') + '" data-target="dealer">Dealer</button></div></div>'
       // The suits are always there (v1.4.44): the cards in their colour, whether or not he plays side bets.
       + '<div class="suits' + (pendCard() ? ' asking' : '') + '" id="suits"><span class="suits-label">'
       + (pendCard() ? 'Suit of<br>the ' + esc(pendCard()) + '?' : armed ? 'Now tap<br>the card' : 'Tap the suit,<br>then the card') + '</span>' + suits + '</div>'
-      + '<div class="pad" id="keys">' + keys + '</div></div>';
+      + '<div class="pad" id="keys">' + keys + '</div>'
+      // Undo and Clear under the keys (v1.4.52): the top is only the switch.
+      + '<div class="pad-tools">' + (history.length ? '<button type="button" class="tool" id="undoBtn">Undo</button>' : '')
+      + '<button type="button" class="tool" id="clearBtn">' + (many ? 'Clear all' : 'Clear') + '</button></div></div>';
   }
   /* Drawn as the practice game draws them (v1.4.40): rank and suit in the
      top corner, the suit large in the middle, the corner again upside down.
@@ -700,11 +701,11 @@
     var on = function (t) { return look.target === t ? ' targeted' : ''; };
     $('tab-lookup').innerHTML = boxBar()
       + '<div class="felt">'
+      + seat.replace('<div class="seat">', '<div class="seat seat-you' + on('you') + '" data-target="you">')
       + '<div class="seat seat-dealer' + on('dealer') + '" data-target="dealer"><div class="seat-label" id="dealerLabel">' + dealerLabel(many) + '</div><div class="cards" id="dealerCards">'
       + (look.dealer.length ? look.dealer.map(function (r, i) {
         return cardHTML(r, look.dealerSuits[i], (i === 0 && look.dealer.length > 1 ? 'up' : '') + (isPend('dealer', 0, 0, i) ? ' editing' : ''), 'dealer:' + i);
-      }).join('') : '<span class="slot">?</span>') + '</div></div>'
-      + seat.replace('<div class="seat">', '<div class="seat seat-you' + on('you') + '" data-target="you">') + '</div>'
+      }).join('') : '<span class="slot">?</span>') + '</div></div>' + '</div>'
       + res
       + keypadHTML(many, name, split, hname)
       + '<div class="saved-line" id="savedLine"></div>' + tonightHTML() + coachStrip()
@@ -997,13 +998,18 @@
     return (e.result === 'won' ? 'Won' : 'Lost') + (m != null ? ' ' + money(m) : Math.abs(e.units || 1) !== 1 ? ' ' + bets(e.units) : '');
   }
 
+  /** When a round was played (v1.4.52): "19 Dec 21:04:32". */
+  function stamp(t, long) {
+    var p2 = function (n) { return ('0' + n).slice(-2); };
+    return t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + (long ? ' ' : '<br>') + p2(t.getHours()) + ':' + p2(t.getMinutes()) + ':' + p2(t.getSeconds());
+  }
   function roundHTML(v, r) {
     var key = v.id + ':' + r.id, cls = r.net == null ? 'flat' : r.net > 0 ? 'up' : r.net < 0 ? 'down' : 'flat';
     var dv = value(r.dealer.filter(Boolean)), dt = r.dealer.length > 1 ? (dv.total > 21 ? 'Bust ' + dv.total : dv.total) : '';
     var t = r.at ? new Date(r.at) : null;
     var html = '<div class="hrow"><input type="checkbox" class="hpick" data-pick="' + esc(key) + '"' + (picked[key] ? ' checked' : '') + ' aria-label="Pick round ' + r.no + '">'
       + '<details class="hround"' + (r.open ? ' open' : '') + '><summary class="hround-head">'
-      + '<span class="hround-no">#' + r.no + (t ? '<small>' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) + '</small>' : '') + '</span>'
+      + '<span class="hround-no">#' + r.no + (t ? '<small>' + stamp(t) + '</small>' : '') + '</span>'
       + '<span class="hround-cards"><span class="hlabel">Dealer</span>' + minis(r.dealer, r.dealerSuits) + (dt !== '' ? '<b class="htotal">' + dt + '</b>' : '') + '</span>'
       + '<span class="hround-net ' + cls + '">' + (r.net == null ? '—' : signedMoney(r.net)) + '</span></summary><div class="hround-body">';
     r.boxes.forEach(function (bx) {
@@ -1050,7 +1056,7 @@
         n += 1;
         var t = r.at ? new Date(r.at) : null;
         var dv = value(r.dealer.filter(Boolean));
-        out.push('Round ' + r.no + (t ? ' · ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) : '') + ' · dealer '
+        out.push('Round ' + r.no + (t ? ' · ' + stamp(t, true) : '') + ' · dealer '
           + r.dealer.map(function (x, i) { return cardText(x, r.dealerSuits[i]); }).join(' ')
           + (r.dealer.length > 1 ? ' (' + (dv.total > 21 ? 'bust ' + dv.total : dv.total) + ')' : '') + (r.net != null ? ' · round ' + signedMoney(r.net) : ''));
         r.boxes.forEach(function (bx) {

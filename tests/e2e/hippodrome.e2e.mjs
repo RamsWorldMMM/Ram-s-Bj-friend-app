@@ -327,7 +327,7 @@ ok('split, the dealer busts: "Won 3 bets · Hand 1: Doubled · 21, won 2 bets ·
   /^Won 3 bets Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won · dealer bust \(26\)/.test(await ans()) && L6[0].units === 2 && L6[1].units === 1, (await ans()) + ' ' + J(L6));
 ok('…the round line adds them up: "Box 1 won 3 · Won 3 bets"', /This round: Box 1 won 3 · Won 3 bets/.test(await page.innerText('#roundLine')), await page.innerText('#roundLine').catch(() => ''));
 console.log('\nSUITS AND SIDE BETS');
-const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .seat:nth-child(2) .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
+const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .seat-you .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
 const suitT = (st) => page.click(`#suits [data-suit="${st}"]`);
@@ -375,7 +375,7 @@ await suitT('D');
 await K('you', '7');
 ok('7♦ 7♦: his cards show their suit, in red', (await mine()) === 'red:7♦,red:7♦', await mine());
 ok('…drawn like the practice game\'s cards: rank and suit in the corner, the suit large in the middle', await page.evaluate(() => {
-  const c = document.querySelector('.felt > .seat:nth-child(2) .card');
+  const c = document.querySelector('.felt > .seat-you .card');
   return c.querySelector('.corner.tl').innerText.replace(/\s+/g, '') === '7♦' && c.querySelector('.center').textContent === '♦' && !!c.querySelector('.corner.br')
     && getComputedStyle(c.querySelector('.corner.tl')).backgroundColor === 'rgba(0, 0, 0, 0)'
     && /Georgia/.test(getComputedStyle(c).fontFamily) && c.getAttribute('aria-label') === '7 of diamonds';

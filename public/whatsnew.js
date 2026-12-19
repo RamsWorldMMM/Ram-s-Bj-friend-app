@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.52',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'Hippodrome card: your box is on the left and the dealer on the right, the same order as the bigger Box / Dealer switch; Undo and Clear are under the keys. History shows the date and time of every round.' },
+      ],
+    },
+    {
       version: '1.4.51',
       date: '19 December 2026',
       items: [
