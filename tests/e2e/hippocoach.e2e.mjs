@@ -67,7 +67,7 @@ await page.click('[data-did="S"]');
 await K('dealer', '10'); await K('dealer', '10');          // the dealer busts: the round is over
 ok('the round over: the coach is asked by itself', await waitCoach(1), JSON.stringify(cardRows()).slice(0, 300));
 let rows = cardRows();
-ok('…once, as the card\'s coach (card-1.0), complete', rows.length === 1 && rows[0].prompt_version === 'card-1.0' && rows[0].status === 'complete', JSON.stringify(rows).slice(0, 300));
+ok('…once, as the card\'s coach (card-*), complete', rows.length === 1 && /^card-/.test(rows[0].prompt_version) && rows[0].status === 'complete', JSON.stringify(rows).slice(0, 300));
 let A = JSON.parse(rows[0].analysis_json);
 ok('…about tonight: 1 round, 1 hand, with Pairs advice', A.rounds === 1 && A.hands === 1 && (A.side_bets_advice || []).some((x) => x.product === 'Pairs'), JSON.stringify(A).slice(0, 400));
 ok('…never "raise" for a side bet', (A.side_bets_advice || []).every((x) => !/raise/i.test(x.advice) || /Do not raise/.test(x.advice)));
@@ -78,7 +78,8 @@ console.log('\nHISTORY AND "ANALYSE WITH AI"');
 await page.click('#coachStrip [data-tab="history"]');
 await page.waitForSelector('#coachPanel');
 const panel = async () => (await page.innerText('#coachPanel')).replace(/\s+/g, ' ');
-ok('"more": History, the coach\'s answers in full', /Tonight/.test(await panel()) && /Side bets/.test(await panel()) && /Where the mistakes are/.test(await panel()) && /Next/.test(await panel()), (await panel()).slice(0, 300));
+ok('"more": History, the coach\'s answers in full, "Where the money goes" among them', /Tonight/.test(await panel()) && /Where the money goes/.test(await panel()) && /Side bets/.test(await panel())
+  && /Where the mistakes are/.test(await panel()) && /Next/.test(await panel()), (await panel()).slice(0, 300));
 ok('…and the round below it, with the dealer bust and "Won £400"', /Won £400/.test(await page.innerText('#tab-history .hround')) && /Bust 26/.test(await page.innerText('#tab-history .hround')));
 await page.click('#coachAskEdit');
 await page.fill('#coachAskText', 'Tell me if I should stop the side bets tonight.');

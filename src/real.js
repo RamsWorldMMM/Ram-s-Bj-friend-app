@@ -86,6 +86,8 @@ export function cleanSession(raw) {
         situation: str(x && x.situation, 60),
         // Stood because the dealer drew (he had finished), not tapped.
         ...(x && x.implied === true ? { implied: true } : {}),
+        // What it cost against the card's play, per £1 bet (the engine's figure, v1.4.51).
+        ...(x && num(x.ev_cost) != null && num(x.ev_cost) >= 0 && num(x.ev_cost) <= 10 ? { ev_cost: num(x.ev_cost) } : {}),
       })).filter((x) => x.cards.length >= 2 && x.answer && x.did) } : {}),
       // Suits where he tapped them, and what the side bets paid (v1.4.39).
       ...(Array.isArray(l.suits) && l.suits.some((x) => SUITS.includes(x)) ? { suits: l.suits.slice(0, 8).map((x) => (SUITS.includes(x) ? x : '')) } : {}),
@@ -101,6 +103,8 @@ export function cleanSession(raw) {
       ...(Array.isArray(l.dealer_suits) && l.dealer_suits.some((x) => SUITS.includes(x)) ? { dealer_suits: l.dealer_suits.slice(0, 12).map((x) => (SUITS.includes(x) ? x : '')) } : {}),
       // His bets on the box, in £, from the card's Bets tab (v1.4.45).
       ...cleanBet(l.bet),
+      // His main bet on this hand (v1.4.51).
+      ...(num(l.stake) != null && num(l.stake) > 0 && num(l.stake) <= 100000 ? { stake: num(l.stake) } : {}),
       // What the hand made in £ (main), and the side bets on the box's first hand (v1.4.49).
       ...(num(l.money) != null && Math.abs(num(l.money)) <= 1e6 ? { money: num(l.money) } : {}),
       ...(num(l.side_money) != null && Math.abs(num(l.side_money)) <= 1e7 ? { side_money: num(l.side_money) } : {}),

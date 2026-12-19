@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.51',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'The Hippodrome card\'s AI coach now thinks like a strategist: it shows where your money goes (what your side bets, your mistakes and the house edge each cost you over time, in pounds), prices every mistake, and judges your side bets by what they cost, not by whether they won or lost tonight.' },
+      ],
+    },
+    {
       version: '1.4.50',
       date: '19 December 2026',
       items: [

@@ -503,6 +503,9 @@ await suitT('D'); await K('you', 'K');
 await suitT('S'); await K('dealer', '6');
 await page.click('[data-did="H"]');                       // against the card (it says Stand)
 await suitT('C'); await K('you', '2');                    // 22: bust
+e = await lastE();
+ok('each decision is saved priced by the engine (hit 20 v 6: about £1.56 per £1 given away) with his £400 stake', e.steps[0].ev_cost > 1.5 && e.steps[0].ev_cost < 1.6 && e.stake === 400,
+  J(e.steps) + ' ' + e.stake);
 await page.click('[data-tab="history"]');
 await page.waitForSelector('#tab-history .hround');
 const hist = async () => (await page.innerText('#tab-history')).replace(/\s+/g, ' ');

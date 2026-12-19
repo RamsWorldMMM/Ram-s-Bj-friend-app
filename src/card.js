@@ -26,6 +26,11 @@ const PAYS = {
   super3: { 'Suited trips': 270, 'Straight flush': 180, 'Three of a kind': 90 },
 };
 
+/* A round of blackjack swings by about 1.15 times the bet (one standard
+   deviation, doubles and splits included): the usual figure for these rules. */
+export const SWING_PER_ROUND = 1.15;
+const BOLD = { S: 0, H: 1, D: 2, P: 2 };
+
 const at = (e) => String(e && e.at || '');
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -63,16 +68,31 @@ export function cardFacts(sessions, { visitId } = {}) {
   const rounds = roundsOf(night);
   const hands = rounds.reduce((n, r) => n + r.hands.length, 0);
 
-  // Decisions: what the card said, what he did.
-  let decisions = 0, matched = 0;
+  // His main bet on a hand: kept on it since v1.4.51; before, the box's bet in
+  // that round, or what the hand made over its result.
+  const stakeOf = (e, r) => {
+    if (e.stake) return e.stake;
+    if (e.bet && e.bet.main) return e.bet.main;
+    const first = r.hands.find((x) => (x.box || 1) === (e.box || 1) && x.bet && x.bet.main);
+    if (first) return first.bet.main;
+    return e.units && e.money != null ? Math.abs(e.money / e.units) : null;
+  };
+
+  // Decisions: what the card said, what he did, and what doing otherwise cost.
+  let decisions = 0, matched = 0, mistakesCost = 0, cautious = 0, aggressive = 0;
   const off = {};
   for (const r of rounds) for (const e of r.hands) for (const s of e.steps || []) {
     decisions += 1;
     if (s.did === s.answer) { matched += 1; continue; }
     const k = s.situation || '?';
-    const x = off[k] || (off[k] = { situation: k, times: 0, card_said: s.answer, he_did: {} });
+    const x = off[k] || (off[k] = { situation: k, times: 0, card_said: s.answer, he_did: {}, cost: 0, priced: 0 });
     x.times += 1;
     x.he_did[s.did] = (x.he_did[s.did] || 0) + 1;
+    const way = (BOLD[s.did] ?? 1) < (BOLD[s.answer] ?? 1) ? 'too cautious' : 'too aggressive';
+    x.leaning = way;
+    if (way === 'too cautious') cautious += 1; else aggressive += 1;
+    const stake = stakeOf(e, r);
+    if (typeof s.ev_cost === 'number' && stake) { x.cost += s.ev_cost * stake; x.priced += 1; mistakesCost += s.ev_cost * stake; }
   }
 
   // Money: the main bets (hands with a result and a bet), the side bets.
@@ -91,6 +111,42 @@ export function cardFacts(sessions, { visitId } = {}) {
     }
   }
   const sideNet = SIDES.reduce((n, [k]) => n + side[k].net, 0);
+
+  // Where the money goes: what each part of his game costs over time, at his
+  // stakes (expected), against what actually happened (the rest is luck).
+  let mainStaked = 0, boxRounds = 0;
+  for (const r of rounds) {
+    const seen = new Set();
+    for (const e of r.hands) {
+      const b = e.box || 1;
+      if (seen.has(b) || (e.hand || 1) !== 1) continue;
+      seen.add(b);
+      const st = stakeOf(e, r);
+      if (st) { mainStaked += st; boxRounds += 1; }
+    }
+  }
+  const house = mainStaked * MAIN_COST_PER_100 / 100;
+  const sideCost = {};
+  for (const [k] of SIDES) if (side[k].bets) sideCost[k] = r2(side[k].staked * SIDE_COST_PER_100[k] / 100);
+  const sideCostTotal = Object.values(sideCost).reduce((a, b) => a + b, 0);
+  const expected = house + mistakesCost + sideCostTotal;
+
+  const pct = (x) => (expected > 0 ? Math.round(x / expected * 100) : 0);
+  const actualTotal = withMoney || sideNet ? mainNet + sideNet : null;
+  const moneyGoes = mainStaked || sideCostTotal ? {
+    expected_cost_tonight: r2(expected),
+    from_the_house_edge_on_main_bets: r2(house),
+    from_mistakes: r2(mistakesCost),
+    from_side_bets: r2(sideCostTotal),
+    side_bets_each: sideCost,
+    share_pct: { house_edge: pct(house), mistakes: pct(mistakesCost), side_bets: pct(sideCostTotal) },
+    per_round: boxRounds ? { house_edge: r2(house / boxRounds), mistakes: r2(mistakesCost / boxRounds), side_bets: r2(sideCostTotal / boxRounds) } : null,
+    actual_result: actualTotal == null ? null : r2(actualTotal),
+    luck: actualTotal == null ? null : r2(actualTotal + expected),
+    main_bet_average: boxRounds ? r2(mainStaked / boxRounds) : null,
+    normal_swing_of_the_main_result: boxRounds ? r2(SWING_PER_ROUND * (mainStaked / boxRounds) * Math.sqrt(boxRounds)) : null,
+  } : null;
+
   const sidePlayed = {};
   for (const [k] of SIDES) {
     if (!side[k].bets) continue;
@@ -126,7 +182,10 @@ export function cardFacts(sessions, { visitId } = {}) {
       results,
       decisions_entered: decisions,
       matched_card: matched,
-      played_differently: Object.values(off).sort((a, b) => b.times - a.times).slice(0, 10),
+      played_differently: Object.values(off).map((x) => ({ ...x, cost: r2(x.cost), cost_each: x.priced ? r2(x.cost / x.priced) : null }))
+        .sort((a, b) => b.cost - a.cost || b.times - a.times).slice(0, 10),
+      leaning: { too_cautious: cautious, too_aggressive: aggressive },
+      where_the_money_goes: moneyGoes,
       money: withMoney || sideNet ? { main_net: r2(mainNet), side_net: r2(sideNet), total: r2(mainNet + sideNet), hands_counted: withMoney } : null,
       side_bets: sidePlayed,
       behaviour: { main_raised_after_a_losing_round: mainRaisedAfterLoss, side_bet_raised_straight_after_it_paid: sideRaisedAfterHit, main_bet_changes: betChanges },

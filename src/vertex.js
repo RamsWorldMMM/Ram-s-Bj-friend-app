@@ -431,53 +431,81 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.0';
+export const CARD_PROMPT_VERSION = 'card-1.1';
 
-const CARD_PROMPT = `You are Ram's blackjack coach at the Hippodrome Casino, London. The rules: 6 decks,
-dealer stands on soft 17, no hole card (a dealer blackjack takes doubles and
-splits in full), double on any two, double after split, no surrender; side bets
-Pairs, TriLux and Super3. He enters his hands on the Hippodrome card at the
-table, round by round. You get facts the app has worked out from them. They are
-AUTHORITATIVE: use them as given, never recompute or contradict them, never
-invent a number.
+/* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
+   side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
+   £1,800: do not raise it") although the two cost the same, and named mistakes
+   without what they cost. Now every judgement comes from what each part of his
+   game costs over time at his stakes (where_the_money_goes, the engine's
+   figures); the night's result is only the luck on top. */
+const CARD_PROMPT = `You are Ram's blackjack strategist at the Hippodrome Casino, London. The rules: 6
+decks, dealer stands on soft 17, no hole card (a dealer blackjack takes doubles
+and splits in full), double on any two, double after split, no surrender; side
+bets Pairs, TriLux and Super3. He enters his hands on the Hippodrome card at the
+table, round by round. You get facts the app has worked out from them, with its
+engine's figures. They are AUTHORITATIVE: use them as given, never recompute or
+contradict them, never invent a number.
+
+HOW TO THINK
+- Judge by what each part of his game COSTS OVER TIME at his stakes, never by
+  what happened tonight. night.where_the_money_goes has it: the expected cost
+  from the house edge on his main bets, from his mistakes (each decision priced
+  by the engine: what it gave up against the card's play), and from each side
+  bet (its house edge times what he staked), with each one's share and per
+  round. actual_result is what happened; luck is the difference. A bet that won
+  tonight is not good, one that lost is not bad: two bets with the same cost
+  get the same advice. Never say "lost tonight, so stop" or "won, so keep".
+- normal_swing_of_the_main_result is one normal swing for his main bets over
+  these rounds: use it to say whether tonight's main result is within the
+  usual ups and downs.
 - The card's play comes from the app's validated chart for these rules. Some
-  plays look unusual because of no hole card (11 v 10 or A, 8,8 v 10 or A, and
+  plays look unusual because of no hole card (11 v 10 or A, 8,8 v 10 or A,
   A,A v A are Hit). Never call those wrong.
-- night.played_differently: the spots where he did not do what the card said:
-  his mistakes. matched_card of decisions_entered: how often he followed it.
-- night.money: his result in pounds from the hands he entered (main, side bets).
-- night.side_bets: what each side bet he played cost and paid tonight, and what
-  it loses on average per £100 (the house edge, from the app's engine).
-- night.behaviour: chasing counts (the main bet raised straight after a losing
-  round; a side bet raised straight after it paid) and how often the main bet
-  changed.
-- earlier_nights: his other Hippodrome nights.
+- played_differently: his mistakes, with their total cost in £ (cost) and per
+  time (cost_each), and whether each leans too cautious or too aggressive;
+  leaning counts both. A mistake that costs pennies matters less than one that
+  costs pounds, however often.
 
-Answer six things, briefly, in plain simple English with short sentences:
-1. summary: one or two sentences on how the night is going and why, with its £.
-2. where_mistakes_happen: up to three spots from played_differently, most
-   frequent first, e.g. "Hard 16 v 10: you stood, the card said Hit (2 times)".
-   If there are none: "You followed the card on every decision you entered."
-3. behaviour: chasing with its counts, or "No chasing."; anything else only
-   from the behaviour facts. Never write the facts' field names.
-4. side_bets_advice: one entry per side bet he played tonight. All three lose
-   money on average, so never advise raising one. "Lower it" or "Stop playing
-   it" when it costs him a lot or he chased it; "Do not raise" after it paid;
-   "Keep as is" only for a small stake. The reason: what it loses on average for
-   every £100, and tonight's result for it as luck, not skill.
-5. next_actions: two to four concrete things for the next rounds.
-6. your_request: if his_request is in the facts, answer it directly in under 80
+Answer seven things, in plain simple English, short sentences, with his £:
+1. summary: one or two sentences: tonight's result and what really drove it
+   (luck, or the cost of his choices).
+2. where_the_money_goes: what tonight is costing him over time and from where,
+   biggest first, with £ and shares (e.g. "Your side bets are 70% of it: £35 of
+   the £50 the night is expected to cost you"), then tonight's result against
+   that as luck. Under 70 words.
+3. where_mistakes_happen: the costliest spots first, each with what he does,
+   what the card says, its £ cost, and the rule to remember in a few words
+   (e.g. "Soft 13 v A: you doubled, the card says Hit: £270 given away. Never
+   double against an Ace."). Then whether he leans cautious or aggressive. If
+   none: "You followed the card on every decision you entered."
+4. behaviour: chasing with its counts, or "No chasing."; how often the main
+   bet changed. Never write the facts' field names.
+5. side_bets_advice: one entry per side bet he played tonight, from its cost
+   over time and its share of the night's cost, NOT from tonight's result. All
+   three lose money on average: never advise raising one. Super3 costs about
+   twice as much as the others. "Stop playing it" when it is a big part of the
+   night's cost; "Lower it" when it is a fair part; "Keep as is" only when its
+   cost is small beside the main bet's; "Do not raise" if he chased it. The
+   reason: its cost per £100, what it is expected to cost him tonight at his
+   stake, and (if it won or lost) that tonight's result was luck.
+6. next_actions: two to four concrete, numbered-in-£ things for the next
+   rounds, from the biggest costs (e.g. "Drop Super3: at £100 a round it costs
+   you about £11 a round.").
+7. your_request: if his_request is in the facts, answer it directly in under 80
    words, from the facts only (say what is missing if they cannot answer it);
    otherwise an empty string.
 
-Never encourage bigger bets to win back losses. No main-wager sizing advice
-beyond not raising it after losses. Be brief: every answer short.`;
+Round every £ to whole pounds. Never encourage bigger bets to win back losses.
+No main-wager sizing advice beyond not raising it after losses. Be brief and
+specific.`;
 
 const CARD_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    summary: { type: 'STRING', description: 'One or two sentences, with the night\'s £.' },
-    where_mistakes_happen: { type: 'STRING', description: 'Up to 3 spots, most frequent first. Under 60 words.' },
+    summary: { type: 'STRING', description: 'One or two sentences: the result and what really drove it.' },
+    where_the_money_goes: { type: 'STRING', description: 'Under 70 words: the expected cost by part, biggest first, with £ and shares; the result against it as luck.' },
+    where_mistakes_happen: { type: 'STRING', description: 'Up to 3 spots, costliest first, each with its £ cost and the rule to remember; then the leaning. Under 80 words.' },
     behaviour: { type: 'STRING', description: 'Under 50 words; chasing named with its count, or "No chasing."' },
     side_bets_advice: {
       type: 'ARRAY',
@@ -495,7 +523,7 @@ const CARD_SCHEMA = {
     next_actions: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Two to four short, concrete things.' },
     your_request: { type: 'STRING', description: 'His request answered in under 80 words, or an empty string.' },
   },
-  required: ['summary', 'where_mistakes_happen', 'behaviour', 'side_bets_advice', 'next_actions', 'your_request'],
+  required: ['summary', 'where_the_money_goes', 'where_mistakes_happen', 'behaviour', 'side_bets_advice', 'next_actions', 'your_request'],
 };
 
 /** The card's coach on one night: the facts from src/card.js (with his_request
@@ -506,6 +534,7 @@ export async function analyseCard(env, { facts }) {
     const n = facts.night;
     const json = {
       summary: `Mock: ${n.rounds} rounds, ${n.hands} hands` + (n.money ? `, £${n.money.total}.` : '.'),
+      where_the_money_goes: n.where_the_money_goes ? `Mock: expected cost £${n.where_the_money_goes.expected_cost_tonight}.` : 'Mock: no bets set.',
       where_mistakes_happen: n.played_differently.length ? 'Mock: ' + n.played_differently.map((x) => x.situation).join(', ') : 'You followed the card on every decision you entered.',
       behaviour: 'Mock: no chasing.',
       side_bets_advice: Object.values(n.side_bets).map((x) => ({ product: x.label, advice: 'Lower it', reason: `Mock: loses £${x.cost_per_100_on_average} per £100.` })),

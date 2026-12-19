@@ -81,6 +81,7 @@
         // What he did (v1.4.35): each decision, with what the card said then.
         if (steps.length) entry.steps = steps.map(function (x) {
           var c = { cards: x.cards.slice(), answer: x.answer, did: x.did, situation: x.situation };
+          if (x.ev_cost != null) c.ev_cost = x.ev_cost;
           if (x.implied) c.implied = true;               // stood: the dealer drew, so he had finished
           return c;
         });
@@ -88,6 +89,7 @@
         if (o) { entry.result = o.r; entry.units = o.units; }
         // …and in £ with his main wager (v1.4.49): what tonight's total adds up.
         var m = stakeOf(i).main || 0;
+        if (m) entry.stake = m;                  // his main bet on the hand (v1.4.51): what a mistake costs in £
         if (o && m) entry.money = Math.round(o.units * m * 100) / 100;
         // The dealer's draws, once he has them in (v1.4.34): what the round did.
         if (look.dealer.length > 1) entry.dealer = look.dealer.slice();
@@ -325,7 +327,10 @@
   function allFinished(b) { return b.hands.every(finished); }
   function stepsOf(h) {
     if (!impliedStand(h)) return h.steps;
-    return h.steps.concat([{ cards: h.cards.slice(), answer: playFor(h).action, did: 'S', situation: H.label(h.cards.map(suit), upCard() + 'S'), implied: true }]);
+    var ans = playFor(h).action, c = evCost(h.cards, upCard(), ans, 'S');
+    var st = { cards: h.cards.slice(), answer: ans, did: 'S', situation: H.label(h.cards.map(suit), upCard() + 'S'), implied: true };
+    if (c != null) st.ev_cost = c;
+    return h.steps.concat([st]);
   }
 
   // ------------------------------------------------- won or lost (v1.4.36)
@@ -437,7 +442,38 @@
   }
 
   function step(h, did) {
-    h.steps.push({ cards: h.cards.slice(), answer: playFor(h).action, did: did, situation: H.label(h.cards.map(suit), upCard() + 'S') });
+    var answer = playFor(h).action, st = { cards: h.cards.slice(), answer: answer, did: did, situation: H.label(h.cards.map(suit), upCard() + 'S') };
+    var c = evCost(h.cards, upCard(), answer, did);
+    if (c != null) st.ev_cost = c;
+    h.steps.push(st);
+  }
+  /* What a decision cost (v1.4.51): the engine (advisor.js: six decks, no hole
+     card, full loss) values each play for these cards against this dealer card;
+     a play that was not the card's costs the difference, per £1 bet. Worked out
+     here on the phone, so the server never has to. 0 when he did as the card said. */
+  var EVSHOE = null;
+  function evCost(cards, up, answer, did) {
+    if (did === answer) return 0;
+    if (!A || !up) return null;
+    try {
+      EVSHOE = EVSHOE || A.newShoe(6);
+      var d = A.decide(EVSHOE, cards.map(suit), up + 'S');
+      var a = d.evs[answer], b = d.evs[did];
+      if (typeof a !== 'number' || typeof b !== 'number') return null;
+      return Math.max(0, Math.round((a - b) * 10000) / 10000);
+    } catch (e) { return null; }
+  }
+  /** Prices the decisions saved before v1.4.51; true when any was. */
+  function priceSteps(v) {
+    var changed = false;
+    (v.lookups || []).forEach(function (e) {
+      (e.steps || []).forEach(function (st) {
+        if (st.ev_cost != null) return;
+        var c = evCost(st.cards || [], e.up, st.answer, st.did);
+        if (c != null) { st.ev_cost = c; changed = true; }
+      });
+    });
+    return changed;
   }
   function closeIfDone(h) {
     var v = value(h.cards);
@@ -1119,8 +1155,9 @@
   function runCoach() {
     if (signedIn === false) { coach.error = 'Sign in on the practice game to use the AI coach.'; refreshCoach(); return; }
     if (coach.busy) { coach.again = true; return; }
-    var v = findVisit(loadReal());
+    var D0 = loadReal(), v = findVisit(D0);
     if (!v || !(v.lookups || []).length) { coach.error = 'Enter a round first.'; refreshCoach(); return; }
+    if (priceSteps(v)) { v.updated_at = new Date().toISOString(); if (D0.pending.indexOf(v.id) === -1) D0.pending.push(v.id); saveReal(D0); }
     coach.busy = true; coach.error = '';
     refreshCoach();
     pushNow(v.id).then(function () {
@@ -1175,6 +1212,7 @@
       var row = function (t, v) { return v ? '<div class="coach-row"><h3>' + t + '</h3><p>' + esc(v) + '</p></div>' : ''; };
       html += (a.your_request ? row('What you asked for', a.your_request) : '')
         + row('Tonight', a.summary)
+        + row('Where the money goes', a.where_the_money_goes)
         + ((a.side_bets_advice || []).length ? '<div class="coach-row"><h3>Side bets</h3>' + a.side_bets_advice.map(function (x) {
           return '<p><span class="cs-chip ' + (/Lower|Stop/.test(x.advice) ? 'warn' : '') + '"><b>' + esc(x.product) + '</b> ' + esc(x.advice) + '</span> ' + esc(x.reason) + '</p>';
         }).join('') + '</div>' : '')

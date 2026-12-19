@@ -74,5 +74,26 @@ ok('the night before beside it; the main bet\'s cost played to the chart', F.ear
 ok('a night can be asked for by its id', cardFacts([earlier, night], { visitId: 'visit-night-0000' }).night.date === '2026-12-23');
 ok('no Hippodrome hands at all: nothing to look at', cardFacts([mbs]) === null && cardFacts([]) === null);
 
+console.log('\nWHERE THE MONEY GOES (v1.4.51): costs over time, not tonight\'s luck');
+{
+  // The same night, each decision priced by the engine (per £1 bet).
+  const priced = JSON.parse(JSON.stringify(night));
+  const price = { 'Hard 16 v 10': 0.0006, 'Pair of 10s v 9': 1.5 };
+  priced.lookups.forEach((e) => (e.steps || []).forEach((st) => { st.ev_cost = st.did === st.answer ? 0 : price[st.situation]; }));
+  const G = cardFacts([priced]).night, W = G.where_the_money_goes;
+  ok('mistakes by what they cost: Pair of 10s v 9 (£900 at £600) before Hard 16 v 10 (£0.54 over two)', G.played_differently[0].situation === 'Pair of 10s v 9'
+    && G.played_differently[0].cost === 900 && G.played_differently[0].cost_each === 900 && G.played_differently[1].cost === 0.54, JSON.stringify(G.played_differently));
+  ok('…each says which way it leans: 16 v 10 stood is too cautious, hitting 20 too aggressive', G.played_differently[1].leaning === 'too cautious' && G.played_differently[0].leaning === 'too aggressive'
+    && G.leaning.too_cautious === 2 && G.leaning.too_aggressive === 1, JSON.stringify(G.leaning));
+  ok('the house edge on £3,900 of main bets over 7 box-rounds: £26.52', W.from_the_house_edge_on_main_bets === 26.52 && W.main_bet_average === 557.14, JSON.stringify(W));
+  ok('…mistakes £900.54; side bets £23.36 (Pairs £17.37, TriLux £5.99)', W.from_mistakes === 900.54 && W.from_side_bets === 23.36
+    && W.side_bets_each.pairs === 17.37 && W.side_bets_each.trilux === 5.99, JSON.stringify(W));
+  ok('…in all £950.42 expected; mistakes 95% of it', W.expected_cost_tonight === 950.42 && W.share_pct.mistakes === 95 && W.share_pct.house_edge === 3 && W.share_pct.side_bets === 2, JSON.stringify(W.share_pct));
+  ok('…he is +£3,000: £3,950.42 of luck', W.actual_result === 3000 && W.luck === 3950.42);
+  ok('…per round: house £3.79, mistakes £128.65, side bets £3.34', JSON.stringify(W.per_round) === '{"house_edge":3.79,"mistakes":128.65,"side_bets":3.34}', JSON.stringify(W.per_round));
+  ok('…and one normal swing of the main result over these rounds: £1,695.17', W.normal_swing_of_the_main_result === 1695.17, String(W.normal_swing_of_the_main_result));
+  ok('unpriced (older) decisions still count, just without a £', cardFacts([night]).night.played_differently[0].cost_each === null);
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
