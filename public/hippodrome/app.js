@@ -261,6 +261,11 @@
      while the keypad asks "Which 7?" with 7♠ 7♥ 7♦ 7♣ to tap; it goes on the
      table only with its suit (or plainly, on "No suit"). */
   var pick = null, noSuit = false;
+  /* The suit-first row (♠ ♥ ♦ ♣ above the keys, v1.4.39) is hidden for now
+     (v1.4.62, asked 19 Dec): "Which 7?" after the card does the same. It still
+     shows to fix a card's suit (tap the card on the table). Set to true to
+     bring it back. */
+  var SUIT_FIRST = false;
   /* A card that still wants its suit (v1.4.46): the one just tapped without a
      suit, or one he tapped on the felt to fix. The suit keys then ask "Suit of
      the 7?" and set that card's suit. { who: 'you', box, hand, i } or
@@ -562,8 +567,8 @@
       + '<button type="button" class="seg-dealer' + (you ? '' : ' on') + '" data-target="dealer">Dealer</button></div></div>'
       // The suits are always there (v1.4.44): the cards in their colour, whether or not he plays side bets.
       + (pick ? pickHTML()
-        : '<div class="suits' + (pendCard() ? ' asking' : '') + '" id="suits"><span class="suits-label">'
-          + (pendCard() ? 'Suit of<br>the ' + esc(pendCard()) + '?' : armed ? 'Now tap<br>the card' : 'Tap a suit,<br>or a card') + '</span>' + suits + '</div>'
+        : (SUIT_FIRST || pendCard() ? '<div class="suits' + (pendCard() ? ' asking' : '') + '" id="suits"><span class="suits-label">'
+          + (pendCard() ? 'Suit of<br>the ' + esc(pendCard()) + '?' : armed ? 'Now tap<br>the card' : 'Tap a suit,<br>or a card') + '</span>' + suits + '</div>' : '')
           + '<div class="pad" id="keys">' + keys + '</div>')
       // Undo and Clear under the keys (v1.4.52): the top is only the switch.
       + '<div class="pad-tools">' + (history.length ? '<button type="button" class="tool" id="undoBtn">Undo</button>' : '')
