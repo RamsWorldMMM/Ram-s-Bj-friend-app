@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.54',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'Hippodrome card, Bets: the side bets\' quick amounts (£0, £100, £200, £400) are full-size buttons on their own line, like the main wager\'s.' },
+      ],
+    },
+    {
       version: '1.4.53',
       date: '19 December 2026',
       items: [

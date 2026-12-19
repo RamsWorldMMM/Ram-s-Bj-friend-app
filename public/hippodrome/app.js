@@ -891,7 +891,8 @@
         + '<button type="button" class="bst" data-bstep="' + k + '" data-d="' + (-step) + '" aria-label="' + label + ' down">−</button>'
         + '<input class="bval" id="bet-' + k + '" data-bfield="' + k + '" inputmode="numeric" value="' + x[k] + '" aria-label="' + label + ' in pounds">'
         + '<button type="button" class="bst" data-bstep="' + k + '" data-d="' + step + '" aria-label="' + label + ' up">+</button>'
-        + (main ? '</div><div class="bpresets bmain">' : '')
+        // The quick amounts on a line of their own, side bets as the main wager (v1.4.54).
+        + '</div><div class="bpresets ' + (main ? 'bmain' : 'bside') + '">'
         + presets.map(function (v) {
           return '<button type="button" class="bp' + (x[k] === v ? ' on' : '') + '" data-bset="' + k + '" data-v="' + v + '">£' + v.toLocaleString('en-GB') + '</button>';
         }).join('') + '</div>';

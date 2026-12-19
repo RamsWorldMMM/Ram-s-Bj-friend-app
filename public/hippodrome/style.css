@@ -449,3 +449,8 @@ main { padding: 8px 10px; }
 /* v1.4.53: the note that his instruction is saved and followed. */
 .ask-note { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 span.ask-note { margin: 0; }
+
+/* v1.4.54: each side bet like the main wager: − amount + on one line, the quick amounts under it, full width. */
+.bline, .bline.bmain { grid-template-columns: 50px 1fr 50px; }
+.bpresets.bside { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+.bpresets.bside .bp { min-height: 42px; font-size: 15px; }
