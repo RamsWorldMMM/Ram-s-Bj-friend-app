@@ -347,3 +347,9 @@ main { padding: 8px 10px; }
 .bpresets.bmain .bp { font-size: 16px; min-height: 46px; }
 .bp.on { background: var(--good-soft); border-color: var(--green); color: var(--green); }
 #betWarn { margin: 8px 0 0; font-size: 14px; }
+
+/* A card that wants its suit (v1.4.46): outlined on the felt, the suit keys lit. */
+.felt .card.editing { outline: 3px dashed #FFD23F; outline-offset: 2px; }
+.felt .card[data-edit] { cursor: pointer; }
+.suits.asking { background: #FFF4C2; border-radius: 10px; padding: 3px; box-shadow: 0 0 0 2px #E8B800 inset; }
+.suits.asking .suits-label { color: #5A4300; font-weight: 800; }

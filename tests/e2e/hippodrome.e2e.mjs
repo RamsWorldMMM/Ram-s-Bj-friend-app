@@ -316,6 +316,7 @@ const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .s
 const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
 const suitT = (st) => page.click(`#suits [data-suit="${st}"]`);
+await page.click('#clearBtn');
 ok('no bets set: the suit keys are still there ("Tap the suit, then the card"); "Your bets: not set · set them"', !!(await page.$('#suits'))
   && /Tap the suit, then the card/.test((await page.innerText('#suits')).replace(/\s+/g, ' ')) && /Your bets: not set · set them/.test(await page.textContent('#sidePlay')));
 await page.click('#clearBtn');
@@ -404,6 +405,32 @@ ok('no suits tapped: no side-bet line, nothing asked (he may play no side bets)'
 await taps(['A', 'K'], 'K');
 ok('A, K v a K: a 10 card showing, so his blackjack waits for the dealer\'s second card', /^Blackjack Add the dealer's cards to see won or lost/.test(await ans()), await ans());
 
+console.log('\nA CARD TAPPED BEFORE ITS SUIT');
+const suitsLabel = async () => (await page.innerText('#suits .suits-label')).replace(/\s+/g, ' ');
+await page.click('#clearBtn');
+await K('you', '9');
+ok('the card first: the suit keys ask "Suit of the 9?", the 9 outlined on the table', (await suitsLabel()) === 'Suit of the 9?'
+  && !!(await page.$('#suits.asking')) && !!(await page.$('.felt .seat-you .card.editing')), await suitsLabel());
+await suitT('C');
+ok('…♣: the 9 becomes 9♣ in black, the keys back to "Tap the suit, then the card"', (await mine()) === 'black:9♣' && (await suitsLabel()) === 'Tap the suit, then the card' && !(await page.$('.card.editing')), await mine());
+await suitT('H'); await K('you', '9');
+ok('the suit first still works: ♥ then 9 is 9♥', (await mine()) === 'black:9♣,red:9♥', await mine());
+await page.click('.felt .seat-you .card[data-edit$=":0"]');
+ok('a card on the table tapped: "Suit of the 9?" for that card', (await suitsLabel()) === 'Suit of the 9?' && !!(await page.$('.felt .seat-you .card[data-edit$=":0"].editing')));
+await suitT('S');
+ok('…♠: it is fixed to 9♠', (await mine()) === 'black:9♠,red:9♥', await mine());
+await page.click('#undoBtn');
+ok('…Undo puts back 9♣', (await mine()) === 'black:9♣,red:9♥', await mine());
+await K('dealer', '6');
+ok('the dealer\'s card without a suit: "Suit of the 6?"', (await suitsLabel()) === 'Suit of the 6?' && !!(await page.$('#dealerCards .card.editing')));
+await suitT('D');
+ok('…♦: 6♦ in red', (await dealerC()) === 'red:6♦', await dealerC());
+await page.click('.felt .seat-you .card[data-edit$=":1"]');
+await page.click('.felt .seat-you .card[data-edit$=":1"]');
+ok('a card tapped twice is let go again', !(await page.$('.card.editing')) && (await suitsLabel()) === 'Tap the suit, then the card');
+e = await lastE();
+ok('saved with the suits as fixed (C, H) and the dealer\'s (D)', e.suits.join() === 'C,H' && e.up_suit === 'D', J(e));
+
 console.log('\nALL ON ONE SCREEN (a phone, 390 x 740)');
 await page.setViewportSize({ width: 390, height: 740 });
 await page.evaluate(() => window.scrollTo(0, 0));
@@ -417,7 +444,8 @@ await page.click('#addBox');
 await page.click('[data-box="0"]');
 await suitT('H'); await K('you', '7');
 await suitT('D'); await K('you', '7');
-for (const r of ['9', '9']) await K('you', r);
+await suitT('C'); await K('you', '9');
+await suitT('S'); await K('you', '9');
 await suitT('H'); await K('dealer', '7');
 await page.evaluate(() => window.scrollTo(0, 0));
 ok('…with two boxes and all three side bets showing too', (await inView('#boxBar')) && (await inView('#answer')) && (await inView('#didRow')) && (await inView('#sideLine')) && (await inView('#padbox')),
