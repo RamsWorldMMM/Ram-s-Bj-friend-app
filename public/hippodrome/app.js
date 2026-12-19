@@ -399,7 +399,7 @@
   var history = [];
   function act(fn) {
     pend = null;
-    history.push(JSON.stringify({ boxes: look.boxes, active: look.active, dealer: look.dealer, dealerSuits: look.dealerSuits, target: look.target }));
+    history.push(JSON.stringify({ boxes: look.boxes, active: look.active, dealer: look.dealer, dealerSuits: look.dealerSuits, target: look.target, stakes: stakes }));
     if (history.length > 40) history.shift();
     fn();
     renderLookup();
@@ -413,6 +413,7 @@
     if (!history.length) return;
     var before = lookIds(), s = JSON.parse(history.pop());
     look.boxes = s.boxes; look.active = s.active; look.dealer = s.dealer; look.dealerSuits = s.dealerSuits || []; look.target = s.target || 'you';
+    if (Array.isArray(s.stakes)) { stakes = s.stakes; try { localStorage.setItem(BETKEY, JSON.stringify(stakes)); } catch (e) { /* storage off */ } }
     armed = '';
     pend = null;
     var gone = before.filter(function (x) { return lookIds().indexOf(x) === -1; });
@@ -584,10 +585,11 @@
         else { text = b.hands.length > 1 ? 'Done' : shortStatus(h); cls = ' done'; }
       }
       var cards = b.hands.map(function (x) { return x.cards.map(function (r, k) { return cardText(r, (x.suits || [])[k]); }).join(' '); }).filter(Boolean).join(' | ');
-      return '<button type="button" class="boxchip' + (i === look.active ? ' on' : '') + cls + '" data-box="' + i + '"'
+      return '<div class="chipwrap"><button type="button" class="boxchip' + (i === look.active ? ' on' : '') + cls + '" data-box="' + i + '"'
         + ' aria-pressed="' + (i === look.active) + '">'
         + '<span class="bc-n">Box ' + (i + 1) + '</span><b class="bc-a">' + text + '</b>'
-        + '<span class="bc-c">' + (cards ? esc(cards) : 'no cards') + '</span></button>';
+        + '<span class="bc-c">' + (cards ? esc(cards) : 'no cards') + '</span></button>'
+        + '<button type="button" class="chipx" data-rmbox="' + i + '" aria-label="Remove Box ' + (i + 1) + '" title="Remove Box ' + (i + 1) + '">×</button></div>';
     }).join('') + add + '</div>';
   }
 
@@ -770,10 +772,16 @@
     if (look.boxes.length >= MAX_BOXES) return;
     act(function () { look.boxes.push(newBox()); look.active = look.boxes.length - 1; keepCount(); });
   }
-  function removeBox() {
+  function removeBox(at) {
     if (look.boxes.length < 2) return;
+    var i = at == null ? look.active : at;
     act(function () {
-      look.boxes.splice(look.active, 1);       // what it saved stays saved
+      look.boxes.splice(i, 1);                 // what it saved stays saved
+      if (stakes.length > i) {                 // its bets go with it; the boxes after it keep theirs
+        stakes.splice(i, 1);
+        try { localStorage.setItem(BETKEY, JSON.stringify(stakes)); } catch (e) { /* storage off */ }
+      }
+      if (look.active > i) look.active -= 1;
       look.active = Math.min(look.active, look.boxes.length - 1);
       keepCount();
     });
@@ -918,6 +926,7 @@
     if (t.dataset.sign) { var a = $('tonightAmount'); tonight.amount = a ? a.value : tonight.amount; tonight.sign = +t.dataset.sign; renderLookup(); return; }
     if (t.id === 'tonightSave') { saveTonight(); return; }
     if (t.id === 'tonightCancel') { tonight.open = false; renderLookup(); return; }
+    if (t.dataset.rmbox) { removeBox(+t.dataset.rmbox); return; }
     if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); look.target = 'you'; renderLookup(); return; }
     if (t.id === 'addBox') { addBox(); return; }
     if (t.id === 'removeBox') { removeBox(); return; }

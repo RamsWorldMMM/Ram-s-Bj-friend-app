@@ -171,6 +171,21 @@ ok('…the new round\'s hand is a new entry (10, 7 v 5: Stand, with the dealer\'
 await page.click('#clearBtn');
 ok('"Clear all" empties the dealer too', (await dealerCards()) === '');
 
+// A × on each box button.
+while ((await page.$$('[data-box]')).length > 1) await page.click('#removeBox');
+await page.click('#addBox'); await page.click('#addBox');                    // three boxes
+await page.click('[data-box="1"]'); await K('you', '8'); await K('you', '3');  // Box 2: 8, 3
+await page.click('[data-box="2"]'); await K('you', '9'); await K('you', '9');  // Box 3: 9, 9
+await page.click('[data-tab="side"]'); await page.click('[data-betbox="2"]'); await page.click('[data-bset="pairs"][data-v="400"]');
+await page.click('[data-tab="lookup"]');
+ok('each box button has a ×', (await page.$$('.boxbar .chipx')).length === 3);
+await page.click('[data-rmbox="1"]');
+ok('× on Box 2: two boxes left; the old Box 3 (9, 9) is now Box 2', (await page.$$('[data-box]')).length === 2 && /Box 2 .*9 9/.test(await chip(1)), (await chip(0)) + ' | ' + (await chip(1)));
+ok('…and it keeps its own bets (Pairs £400)', JSON.parse(await page.evaluate(() => localStorage.getItem('bjfHippo.bets')))[1].pairs === 400);
+await page.click('#undoBtn');
+ok('Undo brings Box 2 (8, 3) back, between them', (await page.$$('[data-box]')).length === 3 && /Box 2 .*8 3/.test(await chip(1)) && /Box 3 .*9 9/.test(await chip(2)), (await chip(1)) + ' | ' + (await chip(2)));
+await page.click('[data-rmbox="2"]');                                         // back to two boxes
+await page.click('#clearBtn');
 for (let i = 0; i < 5; i++) await page.click('#addBox');
 ok('up to seven boxes, then no more "+ Box"', (await page.$$('[data-box]')).length === 7 && !(await page.$('#addBox')));
 if (process.env.BJF_SHOT) await page.screenshot({ path: process.env.BJF_SHOT, fullPage: true });
