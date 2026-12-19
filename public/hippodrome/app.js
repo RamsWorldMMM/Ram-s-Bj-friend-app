@@ -62,17 +62,23 @@
     look.boxes.forEach(function (b, i) {
       b.hands.forEach(function (h, j) {
         if (h.cards.length < 2) return;
-        var last = h.steps[h.steps.length - 1];
+        var steps = stepsOf(h), last = steps[steps.length - 1], o = outcome(h);
         // A hand that is over (or waiting for the card he took) is kept with
         // the last decision he made; one still open, with the play for it now.
-        var src = (h.closed || h.pending) && last ? last
+        var src = (finished(h) || h.pending) && last ? last
           : { answer: playFor(h).action, situation: H.label(h.cards.map(suit), upCard() + 'S') };
         var entry = { cards: h.cards.slice(), up: upCard(), answer: src.answer, situation: src.situation, box: i + 1 };
         if (b.hands.length > 1) entry.hand = j + 1;
         if (h.split) entry.split = true;
         if (h.doubled) entry.doubled = true;
         // What he did (v1.4.35): each decision, with what the card said then.
-        if (h.steps.length) entry.steps = h.steps.map(function (x) { return { cards: x.cards.slice(), answer: x.answer, did: x.did, situation: x.situation }; });
+        if (steps.length) entry.steps = steps.map(function (x) {
+          var c = { cards: x.cards.slice(), answer: x.answer, did: x.did, situation: x.situation };
+          if (x.implied) c.implied = true;               // stood: the dealer drew, so he had finished
+          return c;
+        });
+        // Won, lost or push, in bets (v1.4.36): a double counts two, a blackjack 1½.
+        if (o) { entry.result = o.r; entry.units = o.units; }
         // The dealer's draws, once he has them in (v1.4.34): what the round did.
         if (look.dealer.length > 1) entry.dealer = look.dealer.slice();
         var key = JSON.stringify(entry);
@@ -154,7 +160,7 @@
      extra tap. Double waits for the one card, then the hand is over. Split makes
      the box two hands, played one at a time (split Aces get one card each).
      Every decision is kept with what the card said. Undo takes back the last
-     tap, whatever it was. */
+     tap, whatever it was. Won or lost per hand and per box (v1.4.36), below. */
   var MAX_BOXES = 7, MAX_HANDS = 4, MAX_CARDS = 8, BKEY = 'bjfHippo.boxes';
   var PAST = { H: 'hit', S: 'stood', D: 'doubled', P: 'split' };
   function newHand() { return { cards: [], steps: [], doubled: false, closed: false, pending: null, split: false, aces: false, lookId: null, saved: '' }; }
@@ -185,8 +191,81 @@
   function playFor(h) {
     return H.decide(h.cards.map(suit), upCard() + 'S', { canDouble: look.canDouble, canSplit: look.canSplit && !h.aces });
   }
-  /** The play to show: only while the hand is his to decide. */
-  function decideHand(h) { return h.cards.length >= 2 && upCard() && !h.closed && !h.pending ? playFor(h) : null; }
+  /** Still his to decide: two cards in, the face-up card known, not over. */
+  function open(h) { return h.cards.length >= 2 && !!upCard() && !h.closed && !h.pending; }
+  /** The play to show: only while the hand is his to decide. Once the dealer has
+   *  drawn, every hand has finished: the dealer only draws after the players. */
+  function decideHand(h) { return open(h) && !dealerDone() ? playFor(h) : null; }
+  /** A hand still open when the dealer has finished: he stood on it. */
+  function impliedStand(h) { return open(h) && dealerDone(); }
+  function finished(h) { return h.closed || impliedStand(h); }
+  function allFinished(b) { return b.hands.every(finished); }
+  function stepsOf(h) {
+    if (!impliedStand(h)) return h.steps;
+    return h.steps.concat([{ cards: h.cards.slice(), answer: playFor(h).action, did: 'S', situation: H.label(h.cards.map(suit), upCard() + 'S'), implied: true }]);
+  }
+
+  // ------------------------------------------------- won or lost (v1.4.36)
+  /* In bets: a win pays one (two on a double), a blackjack 1½, a push nothing.
+     No hole card, full loss: a dealer blackjack takes every hand that is not a
+     blackjack, doubles and splits included. A bust loses at once; anything
+     else waits for the dealer to finish. */
+  function dealerBJ() { return look.dealer.length === 2 && value(look.dealer).total === 21; }
+  function isBJ(h) { return h.cards.length === 2 && !h.split && value(h.cards).total === 21; }
+  function outcome(h) {
+    if (h.cards.length < 2 || h.pending) return null;
+    var stake = h.doubled ? 2 : 1, v = value(h.cards).total, up = upCard();
+    if (v > 21) return { r: 'lost', units: -stake };
+    if (!up) return null;
+    if (isBJ(h)) {
+      if (up !== 'A' && up !== '10') return { r: 'blackjack', units: 1.5 };
+      if (look.dealer.length < 2) return null;           // his second card decides it
+      return dealerBJ() ? { r: 'push', units: 0 } : { r: 'blackjack', units: 1.5 };
+    }
+    if (!finished(h) || !dealerDone()) return null;
+    if (dealerBJ()) return { r: 'lost', units: -stake };
+    var dv = value(look.dealer).total;
+    if (dv > 21 || v > dv) return { r: 'won', units: stake };
+    return v < dv ? { r: 'lost', units: -stake } : { r: 'push', units: 0 };
+  }
+  /** What a box made this round, once every hand in it is settled. */
+  function boxNet(b) {
+    if (!b.hands[0].cards.length) return null;
+    var net = 0;
+    for (var j = 0; j < b.hands.length; j++) { var o = outcome(b.hands[j]); if (!o) return null; net += o.units; }
+    return net;
+  }
+  function bets(n) { var a = Math.abs(n), w = Math.floor(a); return (a % 1 ? (w ? w : '') + '½' : String(a)) + (a === 1 ? ' bet' : ' bets'); }
+  function resultText(o) {
+    if (o.r === 'blackjack') return 'Blackjack · won 1½ bets';
+    if (o.r === 'push') return 'Push · your bet back';
+    return (o.r === 'won' ? 'Won' : 'Lost') + (Math.abs(o.units) !== 1 ? ' ' + bets(o.units) : '');
+  }
+  function netText(n) { return n > 0 ? 'Won ' + bets(n) : n < 0 ? 'Lost ' + bets(n) : 'Even'; }
+  function netShort(n) {
+    var a = Math.abs(n), m = a === 1 ? '' : ' ' + (a % 1 ? (Math.floor(a) || '') + '½' : a);
+    return n > 0 ? 'Won' + m : n < 0 ? 'Lost' + m : 'Push';
+  }
+  function resCls(n) { return n > 0 ? 'res-win' : n < 0 ? 'res-lose' : 'res-push'; }
+  function dealerText() {
+    var v = value(look.dealer);
+    return v.total > 21 ? 'dealer bust (' + v.total + ')' : dealerBJ() ? 'dealer blackjack' : 'dealer ' + v.total;
+  }
+  /** Every box with cards settled: the round, box by box, and in all. */
+  function roundLine() {
+    var played = look.boxes.filter(function (b) { return b.hands[0].cards.length; });
+    if (!played.length || (played.length < 2 && look.boxes.length < 2 && played[0].hands.length < 2)) return '';
+    var total = 0, parts = [];
+    for (var i = 0; i < look.boxes.length; i++) {
+      var b = look.boxes[i];
+      if (!b.hands[0].cards.length) continue;
+      var n = boxNet(b);
+      if (n == null) return '';
+      total += n;
+      parts.push('Box ' + (i + 1) + ' ' + netShort(n).toLowerCase());
+    }
+    return '<div class="round-line ' + resCls(total) + '" id="roundLine">This round: ' + esc(parts.join(' · ')) + ' · <b>' + netText(total).replace('Even', 'even') + '</b></div>';
+  }
 
   // Every tap that changes the round goes through act(), so Undo can take it back.
   var history = [];
@@ -232,7 +311,7 @@
     for (var j = 0; j < b.hands.length; j++) if (!b.hands[j].closed) { b.cur = j; return; }
   }
   function statusText(h) {
-    var v = value(h.cards), t = (v.soft && v.total < 21 ? 'soft ' : '') + v.total, last = h.steps[h.steps.length - 1];
+    var v = value(h.cards), t = (v.soft && v.total < 21 ? 'soft ' : '') + v.total, st = stepsOf(h), last = st[st.length - 1];
     if (v.total > 21) return 'Bust (' + v.total + ')';
     if (h.doubled) return 'Doubled · ' + t;
     if (v.total === 21 && h.cards.length === 2 && !h.split) return 'Blackjack';
@@ -249,8 +328,8 @@
   /** Did he play it as the card said? Named plainly, not scored. */
   function verdict(hands) {
     var steps = [];
-    hands.forEach(function (h) { steps = steps.concat(h.steps); });
-    if (!steps.length) return 'Clear for the next round, or add the dealer\'s cards.';
+    hands.forEach(function (h) { steps = steps.concat(stepsOf(h)); });
+    if (!steps.length) return '';
     var off = steps.filter(function (x) { return x.did !== x.answer; });
     if (!off.length) return 'You played it as the card said.';
     return off.map(function (x) { return 'On ' + x.situation + ' the card said ' + H.NAMES[x.answer] + '; you ' + PAST[x.did] + '.'; }).join(' ');
@@ -281,7 +360,11 @@
       var h = hand(b), d = decideHand(h), text = '?', cls = '';
       if (d) { text = d.name; cls = ' a-' + d.action; }
       else if (h.pending) text = h.pending === 'D' ? 'Doubled…' : 'Hit…';
-      else if (allClosed(b) && h.cards.length) { text = b.hands.length > 1 ? 'Done' : shortStatus(h); cls = ' done'; }
+      else if (allFinished(b) && h.cards.length) {
+        var n = boxNet(b);
+        if (n != null) { text = netShort(n); cls = ' ' + resCls(n); }
+        else { text = b.hands.length > 1 ? 'Done' : shortStatus(h); cls = ' done'; }
+      }
       var cards = b.hands.map(function (x) { return x.cards.join(' '); }).filter(Boolean).join(' | ');
       return '<button type="button" class="boxchip' + (i === look.active ? ' on' : '') + cls + '" data-box="' + i + '"'
         + ' aria-pressed="' + (i === look.active) + '">'
@@ -314,25 +397,38 @@
     } else if (h.pending) {
       res = '<div class="answer pending" id="answer" role="status"><div class="answer-big">' + pre + (h.pending === 'D' ? 'Doubled' : 'Hit') + '</div>'
         + '<div class="answer-sit">Now tap the ' + (h.pending === 'D' ? 'one ' : '') + 'card you got</div></div>';
-    } else if (allClosed(b) && h.cards.length) {
-      res = '<div class="answer done" id="answer" role="status"><div class="answer-big">' + pre.replace(/<span class="answer-box">Hand \d+<\/span> /, '')
-        + esc(split ? 'All ' + b.hands.length + ' hands done' : statusText(h)) + '</div>'
-        + (split ? '<div class="answer-sit">' + b.hands.map(function (x, j) { return 'Hand ' + (j + 1) + ': ' + esc(statusText(x)); }).join(' · ') + '</div>' : '')
-        + '<div class="answer-note">' + esc(verdict(b.hands)) + '</div></div>';
+    } else if (allFinished(b) && h.cards.length) {
+      var net = boxNet(b), boxPre = pre.replace(/<span class="answer-box">Hand \d+<\/span> /, '');
+      var handLine = function (x, j) { var o = outcome(x); return 'Hand ' + (j + 1) + ': ' + statusText(x) + (o ? ', ' + resultText(o).toLowerCase() : ''); };
+      if (net != null) {
+        res = '<div class="answer done ' + resCls(net) + '" id="answer" role="status"><div class="answer-big">' + boxPre
+          + esc(split ? netText(net) : resultText(outcome(h))) + '</div>'
+          + '<div class="answer-sit">' + esc((split ? b.hands.map(handLine).join(' · ') : statusText(h)) + ' · ' + dealerText()) + '</div>'
+          + (verdict(b.hands) ? '<div class="answer-note">' + esc(verdict(b.hands)) + '</div>' : '') + '</div>';
+      } else {
+        res = '<div class="answer done" id="answer" role="status"><div class="answer-big">' + boxPre
+          + esc(split ? 'All ' + b.hands.length + ' hands done' : statusText(h)) + '</div>'
+          + (split ? '<div class="answer-sit">' + esc(b.hands.map(handLine).join(' · ')) + '</div>' : '')
+          + (verdict(b.hands) ? '<div class="answer-note">' + esc(verdict(b.hands)) + '</div>' : '')
+          + '<div class="answer-note muted" id="resultHint">Add the dealer\'s cards to see won or lost.</div></div>';
+      }
     } else {
       res = '<div class="answer empty" id="answer">'
         + (h.cards.length < 2 ? (split ? 'Tap ' + hname + '\'s next card' : many ? 'Tap ' + name + '\'s cards' : 'Tap your cards') : 'Tap the dealer\'s card') + '</div>';
     }
-    res += '<div class="saved-line" id="savedLine"></div>';
+    res += roundLine() + '<div class="saved-line" id="savedLine"></div>';
     var seat;
     if (!split) {
-      seat = '<div class="seat"><div class="seat-label">' + (many ? name : 'You') + (h.cards.length ? ' · ' + totalText(h.cards) : '') + (h.doubled ? ' · doubled' : '') + '</div>'
+      var o1 = outcome(h);
+      seat = '<div class="seat"><div class="seat-label">' + (many ? name : 'You') + (h.cards.length ? ' · ' + totalText(h.cards) : '') + (h.doubled ? ' · doubled' : '')
+        + (o1 ? ' · <b class="' + resCls(o1.units) + '">' + netShort(o1.units) + '</b>' : '') + '</div>'
         + '<div class="cards">' + (h.cards.length ? cardsHTML(h.cards) : '<span class="slot">?</span><span class="slot">?</span>') + '</div></div>';
     } else {
       seat = '<div class="seat"><div class="seat-label">' + (many ? name : 'You') + ' · split into ' + b.hands.length + ' hands</div>'
         + b.hands.map(function (x, j) {
           return '<div class="subhand' + (j === b.cur && !x.closed ? ' cur' : '') + '"><div class="seat-label">Hand ' + (j + 1)
-            + (x.cards.length ? ' · ' + totalText(x.cards) : '') + (x.closed ? ' · ' + shortStatus(x) : x.doubled ? ' · doubled' : '') + '</div>'
+            + (x.cards.length ? ' · ' + totalText(x.cards) : '') + (finished(x) ? ' · ' + shortStatus(x) : x.doubled ? ' · doubled' : '')
+            + (outcome(x) ? ' · <b class="' + resCls(outcome(x).units) + '">' + netShort(outcome(x).units) + '</b>' : '') + '</div>'
             + '<div class="cards">' + cardsHTML(x.cards) + (x.cards.length < 2 ? '<span class="slot">?</span>' : '') + '</div></div>';
         }).join('') + '</div>';
     }
@@ -361,7 +457,7 @@
       var b = box();
       if (allClosed(b)) resetBox(b);           // that hand is over: this card starts his next one
       var h = hand(b);
-      if (decideHand(h)) step(h, 'H');         // took a card without saying: a hit
+      if (open(h)) step(h, 'H');               // took a card without saying: a hit
       h.cards.push(r);                         // to the box he picked: never moved on by itself
       h.pending = null;
       closeIfDone(h);

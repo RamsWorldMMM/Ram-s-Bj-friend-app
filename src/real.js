@@ -79,7 +79,11 @@ export function cleanSession(raw) {
         answer: ACTIONS.includes(x && x.answer) ? x.answer : null,
         did: ACTIONS.includes(x && x.did) ? x.did : null,
         situation: str(x && x.situation, 60),
+        // Stood because the dealer drew (he had finished), not tapped.
+        ...(x && x.implied === true ? { implied: true } : {}),
       })).filter((x) => x.cards.length >= 2 && x.answer && x.did) } : {}),
+      // Won, lost or push, in bets (v1.4.36): a double counts two, a blackjack 1½.
+      ...(RESULTS.includes(l.result) && Number.isFinite(l.units) && Math.abs(l.units) <= 8 ? { result: l.result, units: l.units } : {}),
     })).filter((l) => l.cards.length >= 2 && l.up && l.answer),
     updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
   };

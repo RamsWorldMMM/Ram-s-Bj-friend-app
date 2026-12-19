@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.36',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'The Hippodrome card now tells you won, lost or push for every hand and every box, once the dealer\'s cards are in: a double counts as two bets and a blackjack pays 1½. With more than one box (or a split) it adds up the round. A dealer blackjack takes doubles and splits too, as at the Hippodrome. If you did not tap Stand, the card knows you stood once the dealer draws.' },
+      ],
+    },
+    {
       version: '1.4.35',
       date: '19 December 2026',
       items: [

@@ -179,3 +179,13 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 .subhand .cards { min-height: 0; }
 .subhand .card, .subhand .slot { width: 40px; height: 56px; }
 .subhand .card b { font-size: 18px; }
+
+/* Won or lost (v1.4.36): green, red, grey; on the answer, the box buttons, the felt and the round line. */
+.answer.res-win, .boxchip.res-win { background: #CDEFD9; border-color: #8FD3AA; }
+.answer.res-lose, .boxchip.res-lose { background: var(--danger-soft); border-color: #F0B9B9; }
+.answer.res-push, .boxchip.res-push { background: #EEF1EF; }
+.answer.res-win .answer-big { color: var(--win); } .answer.res-lose .answer-big { color: var(--danger); }
+.boxchip.res-win .bc-a { color: var(--win); } .boxchip.res-lose .bc-a { color: var(--danger); }
+.seat-label b.res-win { color: #9FF0C2; } .seat-label b.res-lose { color: #FFB4B4; } .seat-label b.res-push { color: #F1E3A8; }
+.round-line { border-radius: 12px; padding: 8px 12px; margin: -2px 0 10px; font-size: 15px; text-align: center; }
+.round-line.res-win { background: #CDEFD9; } .round-line.res-lose { background: var(--danger-soft); } .round-line.res-push { background: #EEF1EF; }
