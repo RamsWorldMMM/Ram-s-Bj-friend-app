@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.59',
+      appVersion: '1.4.60',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.59' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.60' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.59',
+      appVersion: '1.4.60',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -400,7 +400,7 @@ async function route(request, env, ctx, url) {
 
   // ---- real sessions: casino visits logged afterwards (v1.4.30) ----------
   if (path === '/api/real-sessions' && method === 'GET') {
-    return json({ sessions: await repo.listRealSessions(env.DB, user.id) });
+    return json({ sessions: await repo.listRealSessions(env.DB, user.id), deleted: await repo.deletedRealSessionIds(env.DB, user.id) });
   }
   const realMatch = path.match(/^\/api\/real-sessions\/([A-Za-z0-9_-]{8,64})$/);
   if (realMatch && method === 'PUT') {
@@ -411,6 +411,7 @@ async function route(request, env, ctx, url) {
     catch (err) { return error(String(err && err.message || err), 400); }
     try {
       const saved = await repo.saveRealSession(env.DB, user.id, s);
+      if (saved === 'deleted') return json({ error: 'That visit was deleted.', deleted: true, id: s.id }, { status: 410 });
       return json({ ok: true, saved, id: s.id });
     } catch (err) { return error(String(err && err.message || err), 409); }
   }

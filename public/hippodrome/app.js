@@ -188,6 +188,9 @@
           signedIn = true;
           var D = loadReal(), now = D.sessions[id];
           if (now && now.updated_at === s.updated_at) { D.pending = D.pending.filter(function (x) { return x !== id; }); saveReal(D); }
+        } else if (r.status === 410) {
+          signedIn = true;
+          dropVisits([id]);                     // deleted on his account: gone from this phone too (v1.4.60)
         } else if (r.status === 401) signedIn = false;
         savedLine();
         return r.ok;
@@ -1179,6 +1182,19 @@
     else fallback();
   }
 
+  /** Visits deleted on his account leave this phone too (v1.4.60). */
+  function dropVisits(ids) {
+    var D = loadReal(), gone = false;
+    ids.forEach(function (id) {
+      if (D.sessions[id]) { delete D.sessions[id]; gone = true; }
+      D.pending = D.pending.filter(function (x) { return x !== id; });
+    });
+    if (!gone) return;
+    saveReal(D);
+    // A hand on the table that was in that visit is saved again, into a new one.
+    look.boxes.forEach(function (b) { b.hands.forEach(function (h) { h.lookId = null; h.saved = ''; }); });
+    if (!$('tab-history').hidden) renderHistory();
+  }
   /** Brings his other phone's (and earlier) nights in, signed in; his unsent ones stay as they are. */
   var pulled = false;
   function pullNights() {
@@ -1188,6 +1204,7 @@
     }).then(function (j) {
       if (!j || !Array.isArray(j.sessions)) return;
       signedIn = true;
+      if (Array.isArray(j.deleted) && j.deleted.length) dropVisits(j.deleted);
       var D = loadReal(), changed = false;
       j.sessions.forEach(function (sv) {
         if (!sv || !sv.id || D.deleted.indexOf(sv.id) !== -1 || D.pending.indexOf(sv.id) !== -1) return;

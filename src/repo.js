@@ -755,6 +755,8 @@ export async function listRealSessions(db, userId) {
 export async function saveRealSession(db, userId, s) {
   const prev = await db.prepare(`SELECT user_id, data_json, deleted FROM real_sessions WHERE id = ?`).bind(s.id).first();
   if (prev && prev.user_id !== userId) throw new Error('That session belongs to another account.');
+  // Deleted stays deleted (v1.4.60): a phone still holding a copy must not bring it back.
+  if (prev && prev.deleted) return 'deleted';
   if (prev && !prev.deleted) {
     let old = null; try { old = JSON.parse(prev.data_json); } catch { old = null; }
     if (old && String(old.updated_at || '') > String(s.updated_at || '')) return false;
@@ -765,6 +767,11 @@ export async function saveRealSession(db, userId, s) {
         data_json = excluded.data_json, deleted = 0, updated_at = excluded.updated_at`)
     .bind(s.id, userId, s.casino, s.played_on, JSON.stringify(s)).run();
   return true;
+}
+/** The ids of his deleted visits, so a phone holding a copy can drop it (v1.4.60). */
+export async function deletedRealSessionIds(db, userId) {
+  const r = await db.prepare(`SELECT id FROM real_sessions WHERE user_id = ? AND deleted = 1`).bind(userId).all();
+  return (r.results || []).map((x) => x.id);
 }
 export async function deleteRealSession(db, userId, id) {
   await db.prepare(`UPDATE real_sessions SET deleted = 1, updated_at = datetime('now') WHERE id = ? AND user_id = ?`).bind(id, userId).run();

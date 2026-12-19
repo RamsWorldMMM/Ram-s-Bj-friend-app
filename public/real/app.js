@@ -79,6 +79,11 @@
       signedIn = me && me.user ? me.user.username : null;
       setStatus();
       return api('/api/real-sessions').then(function (res) {
+        // Deleted on his account (from any phone): gone from this one too (v1.4.60).
+        (res.deleted || []).forEach(function (id) {
+          delete D.sessions[id];
+          D.pending = D.pending.filter(function (x) { return x !== id; });
+        });
         (res.sessions || []).forEach(function (s) {
           var mine = D.sessions[s.id];
           if (D.deleted.indexOf(s.id) !== -1) return;
@@ -89,7 +94,12 @@
           var s = D.sessions[id];
           if (!s) { D.pending = D.pending.filter(function (x) { return x !== id; }); return null; }
           return api('/api/real-sessions/' + id, { method: 'PUT', body: JSON.stringify(s) })
-            .then(function () { D.pending = D.pending.filter(function (x) { return x !== id; }); });
+            .then(function () { D.pending = D.pending.filter(function (x) { return x !== id; }); },
+              function (err) {
+                if (!err || err.status !== 410) throw err;
+                delete D.sessions[id];             // deleted on his account: not brought back
+                D.pending = D.pending.filter(function (x) { return x !== id; });
+              });
         }).concat(D.deleted.slice().map(function (id) {
           return api('/api/real-sessions/' + id, { method: 'DELETE' })
             .then(function () { D.deleted = D.deleted.filter(function (x) { return x !== id; }); });

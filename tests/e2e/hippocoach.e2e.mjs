@@ -117,6 +117,20 @@ await p2.waitForFunction(() => document.querySelectorAll('#tab-history .hround')
 ok('another phone, signed in: History brings in the same night, both rounds', (await p2.$$('#tab-history .hround')).length === 2, String((await p2.$$('#tab-history .hround')).length));
 ok('…and the coach\'s latest answers', /Side bets/.test(await p2.innerText('#coachPanel')));
 await ctx2.close();
+console.log('\nA VISIT DELETED ON HIS ACCOUNT STAYS DELETED (v1.4.60)');
+const oldId = d1(`SELECT id FROM real_sessions WHERE user_id = 'u-e2e-coach' AND deleted = 0`)[0].id;
+await context.request.delete('/api/real-sessions/' + oldId);
+await page.click('[data-tab="lookup"]');
+await page.click('#clearBtn');
+for (const r of ['10', '7']) await K('you', r);
+await K('dealer', '9');
+await page.waitForTimeout(2500);                            // the card sends the old visit: refused (410), dropped
+await page.click('[data-did="S"]');
+await page.waitForTimeout(2500);                            // the hand saved again, into a new visit
+const live = d1(`SELECT id, deleted, json_array_length(json_extract(data_json, '$.lookups')) AS n FROM real_sessions WHERE user_id = 'u-e2e-coach'`);
+ok('the phone still held it, but the deleted visit stays deleted', live.find((x) => x.id === oldId).deleted === 1, JSON.stringify(live));
+ok('…the phone dropped it, and the new hand went into a new visit (1 hand)', live.filter((x) => !x.deleted).length === 1 && live.find((x) => !x.deleted).n === 1
+  && !(await page.evaluate((id) => !!JSON.parse(localStorage.getItem('bjfReal.v1')).sessions[id], oldId)), JSON.stringify(live));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);

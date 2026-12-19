@@ -153,5 +153,17 @@ const sent = files.has('data/real_sessions.json') ? JSON.parse(files.get('data/r
 ok('data/real_sessions.json goes up with the practice files', !!sent && sent.sessions.length === 1 && sent.real_play.visits === 1, [...files.keys()].join());
 ok('…saying what it is, and that remembered hands are not a fair sample', sent && /not a fair sample/.test(sent.what_this_is));
 
+console.log('\nDELETED STAYS DELETED (v1.4.60)');
+{
+  const v = cleanSession({ id: 'visit-del-0001', casino: 'hippodrome', played_on: '2026-12-19', updated_at: '2026-12-19T10:00:00.000Z',
+    lookups: [{ cards: ['A', 'A'], up: 'A', answer: 'H' }] });
+  await repo.saveRealSession(db, 'u-ram', v);
+  await repo.deleteRealSession(db, 'u-ram', v.id);
+  const back = await repo.saveRealSession(db, 'u-ram', { ...v, updated_at: '2026-12-19T23:00:00.000Z' });
+  ok('a phone still holding a deleted visit cannot bring it back (even a newer copy)', back === 'deleted'
+    && !(await repo.listRealSessions(db, 'u-ram')).some((x) => x.id === v.id), String(back));
+  ok('…and phones are told which visits were deleted', (await repo.deletedRealSessionIds(db, 'u-ram')).includes(v.id));
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
