@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.43',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: on the Side bets tab, tap the side bets you play (Pairs, TriLux, Super3); the card remembers. Then it asks for suits and shows, under the answer, what each one won or lost. If you play none, it asks for no suits at all.' },
+        { kind: 'change', text: 'The Side bets tab explains each bet in plain words, with example cards. The "Double allowed" and "Split allowed" boxes are gone: both are simply allowed.' },
+      ],
+    },
+    {
       version: '1.4.42',
       date: '19 December 2026',
       items: [

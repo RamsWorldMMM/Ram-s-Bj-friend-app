@@ -92,6 +92,8 @@ ok('…won or lost kept in bets (doubled win +2, loss −1); a broken one droppe
   && !('result' in d4e) && !('units' in d4e) && !('result' in d2e));
 ok('…suits, the dealer\'s suit and the side bets kept; unknown suits and names dropped', d1e.suits.join() === 'H,,' && d1e.up_suit === 'D'
   && d1e.side.pairs === 'No pair' && d1e.side.trilux === 'Straight' && !('super3' in d1e.side) && !('suits' in d2e) && !('side' in d2e), JSON.stringify(d1e));
+ok('…a side bet played without Pairs (TriLux only) is kept too', cleanSession({ id: 'visit-0007-abcd', casino: 'hippodrome', played_on: '2026-12-24',
+  lookups: [{ cards: ['9', '9'], up: '7', answer: 'S', side: { trilux: 'Flush' } }] }).lookups[0].side.trilux === 'Flush');
 ok('…a stand the card worked out (the dealer drew) is marked as such', d3e.steps[0].implied === true && !('implied' in d1e.steps[0]));
 const R4 = summariseReal([did], ['Hard 16 v 10']);
 const L4 = R4.looked_up_on_the_card;

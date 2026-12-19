@@ -307,3 +307,22 @@ main { padding: 8px 10px; }
 .bc-a { font-size: 14px; line-height: 1.15; }
 .felt .card, .felt .slot { width: 46px; height: 66px; }
 .felt .card .center { font-size: 24px; }
+
+/* Side bets he plays (v1.4.43): picked on the Side bets tab, shown under the keypad. */
+.sideplay { font-size: 14px; margin: 2px 4px 8px; }
+.sidepicks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+.sidepick { border: 2px solid var(--border); background: var(--panel); border-radius: 12px; padding: 12px 4px; font-weight: 800; font-size: 16px; color: var(--muted); }
+.sidepick.on { border-color: var(--green); background: var(--good-soft); color: var(--green); }
+.sidetable td:nth-child(2) { white-space: nowrap; }
+.ex { font-family: Georgia, "Times New Roman", serif; font-weight: 700; }
+.ex.red { color: #b21f2d; } .ex.black { color: #111; }
+.sb-lost { color: var(--muted); }
+/* Dealer and his cards side by side on the felt, and the side bets in one row (v1.4.43): one screen even with two boxes and all three side bets. */
+.felt { display: flex; align-items: flex-start; gap: 6px; }
+.felt .seat + .seat { margin-top: 0; }
+.felt .seat-dealer { flex: 0 1 auto; min-width: 64px; max-width: 46%; }
+.felt .seat-you { flex: 1 1 0; min-width: 0; }
+.side-line { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 5px; padding: 0; background: none; border: 0; }
+.side-line .sb { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 4px 6px; font-size: 12px; line-height: 1.2; min-width: 0; }
+.side-line .sb b { font-size: 11px; color: var(--muted); font-weight: 700; }
+.side-line .sb-win { background: #E3F5EA; border-color: #8FD3AA; color: var(--win); font-weight: 700; }

@@ -88,8 +88,9 @@ export function cleanSession(raw) {
       // Suits where he tapped them, and what the side bets paid (v1.4.39).
       ...(Array.isArray(l.suits) && l.suits.some((x) => SUITS.includes(x)) ? { suits: l.suits.slice(0, 8).map((x) => (SUITS.includes(x) ? x : '')) } : {}),
       ...(SUITS.includes(l.up_suit) ? { up_suit: l.up_suit } : {}),
-      ...(l.side && typeof l.side === 'object' && SIDE_NAMES.includes(l.side.pairs) ? { side: {
-        pairs: l.side.pairs,
+      // Only the side bets he plays are there (v1.4.43): any of the three.
+      ...(l.side && typeof l.side === 'object' && ['pairs', 'trilux', 'super3'].some((k) => SIDE_NAMES.includes(l.side[k])) ? { side: {
+        ...(SIDE_NAMES.includes(l.side.pairs) ? { pairs: l.side.pairs } : {}),
         ...(SIDE_NAMES.includes(l.side.trilux) ? { trilux: l.side.trilux } : {}),
         ...(SIDE_NAMES.includes(l.side.super3) ? { super3: l.side.super3 } : {}),
       } } : {}),

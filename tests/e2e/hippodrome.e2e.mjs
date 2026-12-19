@@ -49,9 +49,7 @@ const tap = async (you, dealer) => {
 ok('10, 6 v 10: Hit', /^Hit/.test(await tap(['10', '6'], '10')), await page.textContent('#answer'));
 ok('10, 6 v 6: Stand', /^Stand/.test(await tap(['10', '6'], '6')));
 ok('A, 7 v 2: Double (the game\'s chart)', /^Double/.test(await tap(['A', '7'], '2')));
-await page.click('#optDouble');
-ok('…double not allowed: Stand', /^Stand.*Double is not open: stand/.test((await page.textContent('#answer')).replace(/\s+/g, ' ')));
-await page.click('#optDouble');
+ok('Double and Split are simply allowed: no boxes to tick', !(await page.$('#optDouble')) && !(await page.$('#optSplit')));
 ok('8, 8 v 9: Split; v A: Hit (no hole card)', /^Split/.test(await tap(['8', '8'], '9')) && /^Hit/.test(await tap(['8', '8'], 'A')));
 ok('5, 6 v 10: Hit, not Double (no hole card)', /^Hit/.test(await tap(['5', '6'], '10')));
 ok('three cards: A, 2, 5 v 4 is Stand (soft 18, no double)', /^Stand/.test(await tap(['A', '2', '5'], '4')));
@@ -65,8 +63,11 @@ ok('chart: four tables, A,7 v 2 = D, 11 v 10 = H', await page.evaluate(() => {
 }));
 await page.click('[data-tab="side"]');
 const side = await page.textContent('#tab-side');
-ok('side bets: what each costs per £100 (Pairs £5.79, TriLux £5.99, Super3 £11.07)', /Pairs loses £5\.79/.test(side) && /TriLux loses £5\.99/.test(side) && /Super3 loses £11\.07/.test(side), side.slice(0, 300));
-ok('…and the 33 vs 30 to 1 TriLux question is flagged', /33 to 1.*30 to 1.*Check the felt/.test(side));
+ok('side bets: what each costs, plainly (Pairs £5.79, TriLux £5.99, Super3 £11.07 of every £100)', /about £5\.79 of every £100 you put on Pairs/.test(side)
+  && /about £5\.99 of every £100 you put on TriLux/.test(side) && /about £11\.07 of every £100 you put on Super3/.test(side), side.slice(0, 300));
+ok('…each bet explained with cards (Perfect pair 7♦ 7♦), and the 33 vs 30 TriLux question flagged', /your first two cards are a pair/.test(side) && /same suit: 7♦ 7♦/.test(side)
+  && /30 to 1 \*/.test(side) && /33 to 1: check the felt/.test(side));
+ok('…with a choice of the side bets he plays, none at first', (await page.$$('#tab-side [data-sidebet]')).length === 3 && !(await page.$('#tab-side .sidepick.on')));
 ok('three tabs, Lookup, Chart, Side bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,Chart,Side bets'
   && !(await page.$('#tab-rules')));
 
@@ -77,7 +78,7 @@ await page.reload();
 await page.waitForSelector('#tab-lookup .pad', { timeout: 15000 }).catch(() => {});
 ok('no network: it still opens and answers', /^Hit/.test(await tap(['10', '6'], '10').catch(() => '')));
 await page.click('[data-tab="side"]');
-ok('…side-bet costs too (the odds file is kept)', /Pairs loses £5\.79/.test(await page.textContent('#tab-side')));
+ok('…side-bet costs too (the odds file is kept)', /about £5\.79 of every £100/.test(await page.textContent('#tab-side')));
 await context.setOffline(false);
 
 console.log('\nEVERY LOOK-UP SAVED TO TODAY\'S VISIT (signed out here)');
@@ -312,6 +313,21 @@ const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .s
 const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
 const suitT = (st) => page.click(`#suits [data-suit="${st}"]`);
+ok('no side bets chosen: no suit keys, and the card says so ("Side bets you play: none · choose")', !(await page.$('#suits'))
+  && /Side bets you play: none · choose/.test(await page.textContent('#sidePlay')));
+await page.click('#sidePlay [data-tab="side"]');
+await page.click('[data-sidebet="pairs"]');
+await page.click('[data-tab="lookup"]');
+ok('Pairs chosen on the Side bets tab: the suit keys appear; "Side bets you play: Pairs"', !!(await page.$('#suits')) && /Side bets you play: Pairs · change/.test(await page.textContent('#sidePlay')));
+await page.click('#clearBtn');
+await suitT('H'); await K('you', '5');
+await suitT('H'); await K('you', '5');
+await K('dealer', '6');
+ok('…only Pairs is shown: 5♥ 5♥, "Pairs · Perfect pair · won 30×"', /^Pairs Perfect pair · won 30×$/.test(await sideT()), await sideT());
+await page.click('[data-tab="side"]');
+await page.click('[data-sidebet="super3"]');
+ok('Super3 chosen: TriLux comes with it (Super3 only goes with TriLux)', (await page.$$eval('#tab-side .sidepick.on', (b) => b.map((x) => x.dataset.sidebet).join())) === 'pairs,trilux,super3');
+await page.click('[data-tab="lookup"]');
 ok('the keypad has 13 card keys and four suits in red and black', (await page.$$('#keys .cardkey')).length === 13 && (await page.$$('#suits .suitkey')).length === 4
   && !!(await page.$('#suits .suitkey.red[data-suit="H"]')) && !!(await page.$('#suits .suitkey.black[data-suit="S"]')));
 await page.click('#clearBtn');
@@ -331,10 +347,10 @@ ok('…drawn like the practice game\'s cards: rank and suit in the corner, the s
     && getComputedStyle(c.querySelector('.corner.tl')).backgroundColor === 'rgba(0, 0, 0, 0)'
     && /Georgia/.test(getComputedStyle(c).fontFamily) && c.getAttribute('aria-label') === '7 of diamonds';
 }));
-ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs: Perfect pair, pays 30 to 1/.test(await sideT()) && /TriLux, Super3: tap the dealer's suit/.test(await sideT()), await sideT());
+ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs Perfect pair · won 30×/.test(await sideT()) && /TriLux, Super3 tap the dealer's suit/.test(await sideT()), await sideT());
 await suitT('D');
 await K('dealer', '7');
-ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux: Three of a kind, pays 30 to 1/.test(await sideT()) && /Super3: Suited trips, pays 270 to 1/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
+ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux Three of a kind · won 30×\*/.test(await sideT()) && /Super3 Suited trips · won 270×/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
 ok('…the play does not care about suits: 7, 7 v 7, Split', /^Split/.test(await ans()), await ans());
 e = await lastE();
 ok('saved with the suits, the dealer\'s suit and the side bets', e.suits.join() === 'D,D' && e.up_suit === 'D' && e.side.pairs === 'Perfect pair'
@@ -343,18 +359,18 @@ await page.click('#clearBtn');
 await suitT('H'); await K('you', 'K');
 await suitT('H'); await K('you', 'Q');
 await suitT('H'); await K('dealer', 'A');
-ok('K♥ Q♥ v A♥: a pair of 10s for the play (Stand), but No pair for the side bet', /^Stand Pair of 10s v A/.test(await ans()) && /Pairs: no win/.test(await sideT()), (await ans()) + ' | ' + (await sideT()));
-ok('…TriLux Mini Royal 100 to 1, Super3 Straight flush 180 to 1', /TriLux: Mini Royal, pays 100 to 1/.test(await sideT()) && /Super3: Straight flush, pays 180 to 1/.test(await sideT()), await sideT());
+ok('K♥ Q♥ v A♥: a pair of 10s for the play (Stand), but No pair for the side bet', /^Stand Pair of 10s v A/.test(await ans()) && /Pairs lost/.test(await sideT()), (await ans()) + ' | ' + (await sideT()));
+ok('…TriLux Mini Royal 100 to 1, Super3 Straight flush 180 to 1', /TriLux Mini Royal · won 100×/.test(await sideT()) && /Super3 Straight flush · won 180×/.test(await sideT()), await sideT());
 await page.click('#undoBtn');
 ok('a wrong suit: Undo takes the A♥ back', (await dealerC()) === '');
 await suitT('S'); await K('dealer', 'A');
-ok('…A♠ instead: TriLux Straight 10 to 1, Super3 no win', (await dealerC()) === 'black:A♠' && /TriLux: Straight, pays 10 to 1/.test(await sideT()) && /Super3: no win/.test(await sideT()), await sideT());
+ok('…A♠ instead: TriLux Straight 10 to 1, Super3 no win', (await dealerC()) === 'black:A♠' && /TriLux Straight · won 10×/.test(await sideT()) && /Super3 lost/.test(await sideT()), await sideT());
 await suitT('C'); await suitT('C');
 ok('a suit tapped twice is dropped again (the keys plain)', !(await page.$('#suits .suitkey.on')) && !(await page.$('#keys .cardkey .k-s')));
 await page.click('#clearBtn');
 await suitT('H'); await K('you', '8');
 await suitT('S'); await K('you', '8');
-ok('8♥ 8♠: Mixed pair, pays 5 to 1', /Pairs: Mixed pair, pays 5 to 1/.test(await sideT()) && (await mine()) === 'red:8♥,black:8♠', (await sideT()) + ' ' + (await mine()));
+ok('8♥ 8♠: Mixed pair, pays 5 to 1', /Pairs Mixed pair · won 5×/.test(await sideT()) && (await mine()) === 'red:8♥,black:8♠', (await sideT()) + ' ' + (await mine()));
 await taps(['9', '9'], '5');
 ok('no suits tapped: no side-bet line, nothing asked (he may play no side bets)', !(await page.$('#sideLine')) && (await mine()) === 'black:9,black:9');
 await taps(['A', 'K'], 'K');
@@ -371,12 +387,13 @@ ok('the felt, the answer, "What you did" and the whole keypad fit without scroll
 await page.click('#clearBtn');
 await page.click('#addBox');
 await page.click('[data-box="0"]');
-for (const r of ['10', '6']) await K('you', r);
+await suitT('H'); await K('you', '7');
+await suitT('D'); await K('you', '7');
 for (const r of ['9', '9']) await K('you', r);
-await K('dealer', '9');
+await suitT('H'); await K('dealer', '7');
 await page.evaluate(() => window.scrollTo(0, 0));
-ok('…with two boxes too', (await inView('#boxBar')) && (await inView('#answer')) && (await inView('#didRow')) && (await inView('#padbox')),
-  J(await page.evaluate(() => ['#boxBar', '#answer', '#didRow', '#padbox'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)))));
+ok('…with two boxes and all three side bets showing too', (await inView('#boxBar')) && (await inView('#answer')) && (await inView('#didRow')) && (await inView('#sideLine')) && (await inView('#padbox')),
+  J(await page.evaluate(() => ['#boxBar', '#answer', '#didRow', '#sideLine', '#padbox'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)))));
 await page.click('#removeBox');
 await page.setViewportSize({ width: 390, height: 844 });
 
