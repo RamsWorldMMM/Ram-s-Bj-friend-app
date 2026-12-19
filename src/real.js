@@ -67,6 +67,8 @@ export function cleanSession(raw) {
       at: str(l.at, 40),
       // Which box, when he played several (v1.4.33); older entries have none.
       ...(Number.isInteger(l.box) && l.box >= 1 && l.box <= 7 ? { box: l.box } : {}),
+      // The dealer's cards, face-up card first, when he added his draws (v1.4.34).
+      ...(Array.isArray(l.dealer) && l.dealer.length > 1 ? { dealer: l.dealer.slice(0, 12).map((c) => str(c, 3)) } : {}),
     })).filter((l) => l.cards.length >= 2 && l.up && l.answer),
     updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
   };

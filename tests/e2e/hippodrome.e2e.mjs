@@ -112,13 +112,41 @@ await page.click('[data-you="3"]');
 L = (await visits())[0].lookups;
 ok('Box 1 takes a 3: its own entry updates (10, 6, 3: Stand), no new one', L.length === n0 + 2 && byBox(L, 1).cards.join() === '10,6,3' && byBox(L, 1).answer === 'S'
   && /Box 2 Stand 9 9/.test(await chip(1)), JSON.stringify(L.slice(-2)));
+await page.click('#undoDealer');
 await page.click('[data-dealer="2"]');
 L = (await visits())[0].lookups;
-ok('dealer card changed to 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
+ok('"Undo dealer card", then 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
   && /Box 2 Split/.test(await chip(1)) && byBox(L, 2).answer === 'P' && byBox(L, 2).up === '2' && byBox(L, 1).up === '2', JSON.stringify(L.slice(-2)));
 await page.click('#clearBox');
 ok('"Clear Box 1" empties Box 1 only; Box 2 and the dealer card stay', /Box 1 \? no cards/.test(await chip(0)) && /Box 2 Split 9 9/.test(await chip(1))
   && /^Tap Box 1's cards/.test(await ans()), (await chip(0)) + ' | ' + (await ans()));
+
+console.log('\nTHE DEALER\'S CARDS, ONE AFTER ANOTHER');
+const dealerCards = async () => (await page.$$eval('#dealerCards .card', (els) => els.map((e) => e.textContent))).join();
+const label = async () => (await page.innerText('#dealerLabel')).replace(/\s+/g, ' ').trim();
+await page.click('[data-box="1"]');
+await page.click('[data-dealer="10"]');
+ok('the dealer draws a 10: his cards show 2, 10 (12), the first marked', (await dealerCards()) === '2,10' && /Dealer · 12 · the plays go by his first card/.test(await label())
+  && !!(await page.$('#dealerCards .card.up')), (await dealerCards()) + ' | ' + (await label()));
+ok('…the plays still go by his first card (Box 2: Split v 2)', /Box 2 Split 9 9/.test(await chip(1)) && /v 2$/.test(await ans()), await ans());
+await page.click('[data-dealer="9"]');
+L = (await visits())[0].lookups;
+ok('then a 9: 21, "round over"; the hand saved with the dealer\'s cards 2, 10, 9', (await dealerCards()) === '2,10,9' && /Dealer · 21 · round over/.test(await label())
+  && byBox(L, 2).dealer.join() === '2,10,9' && byBox(L, 2).up === '2' && L.length === n0 + 2, JSON.stringify(byBox(L, 2)));
+await page.click('[data-dealer="5"]');
+L = (await visits())[0].lookups;
+ok('his next card after that starts the next round: dealer 5, the boxes empty', (await dealerCards()) === '5' && /Box 1 \? no cards/.test(await chip(0)) && /Box 2 \? no cards/.test(await chip(1)));
+ok('…and what the last round saved stays as it was', L.length === n0 + 2 && byBox(L, 2).dealer.join() === '2,10,9');
+await page.click('[data-box="0"]');
+for (const r of ['10', '7']) await page.click(`[data-you="${r}"]`);
+for (const r of ['6', '4', '10']) await page.click(`[data-dealer="${r}"]`);
+ok('a dealer bust shows as one: 5, 6, 4, 10 → "bust (25)"', /Dealer · bust \(25\) · round over/.test(await label()), await label());
+L = (await visits())[0].lookups;
+ok('…the new round\'s hand is a new entry (10, 7 v 5: Stand, with the dealer\'s 5, 6, 4, 10)', L.length === n0 + 3 && byBox(L, 1).cards.join() === '10,7'
+  && byBox(L, 1).answer === 'S' && byBox(L, 1).dealer.join() === '5,6,4,10', JSON.stringify(byBox(L, 1)));
+await page.click('#clearBtn');
+ok('"Clear all" empties the dealer too', (await dealerCards()) === '' && !(await page.$('#undoDealer')));
+
 for (let i = 0; i < 5; i++) await page.click('#addBox');
 ok('up to seven boxes, then no more "+ Box"', (await page.$$('[data-box]')).length === 7 && !(await page.$('#addBox')));
 if (process.env.BJF_SHOT) await page.screenshot({ path: process.env.BJF_SHOT, fullPage: true });
@@ -127,7 +155,7 @@ await page.waitForSelector('#tab-lookup .pad');
 ok('the phone remembers how many boxes he plays (7 after a reload)', (await page.$$('[data-box]')).length === 7);
 for (let i = 0; i < 6; i++) await page.click('#removeBox');
 ok('"Remove" takes boxes away, back to one: the plain card again', !(await page.$('[data-box]')) && /Add a box/.test(await page.textContent('#addBox')) && (await page.textContent('#clearBtn')) === 'Clear');
-ok('…removing a box keeps what it saved', (await visits())[0].lookups.length === n0 + 2);
+ok('…removing a box keeps what it saved', (await visits())[0].lookups.length === n0 + 3);
 ok('signed out: only the save to his account was tried (refused), nothing else', api.every((u) => /\/api\/real-sessions\//.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 

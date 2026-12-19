@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.34',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'On the Hippodrome card the dealer\'s cards now build up one after another, like yours: tap his face-up card, then each card he draws, during the round or straight after it. The plays still go by his face-up card (it is marked), and the card shows his total or bust. Once he has finished, his next card starts the next round. Undo takes back a wrong dealer card.' },
+      ],
+    },
+    {
       version: '1.4.33',
       date: '19 December 2026',
       items: [
