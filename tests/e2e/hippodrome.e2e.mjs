@@ -1,5 +1,5 @@
 // End-to-end: the Hippodrome card (/hippodrome/) on a phone-sized screen.
-// Tap cards, get the play; the chart, side-bet costs and rules; works with no
+// Tap cards, get the play; the chart and side-bet costs; works with no
 // network once opened; linked from the practice game. Signed out, sends nothing.
 //
 //   npx wrangler dev --local --persist-to "$(mktemp -d)" --port 8787 &
@@ -67,8 +67,8 @@ await page.click('[data-tab="side"]');
 const side = await page.textContent('#tab-side');
 ok('side bets: what each costs per £100 (Pairs £5.79, TriLux £5.99, Super3 £11.07)', /Pairs loses £5\.79/.test(side) && /TriLux loses £5\.99/.test(side) && /Super3 loses £11\.07/.test(side), side.slice(0, 300));
 ok('…and the 33 vs 30 to 1 TriLux question is flagged', /33 to 1.*30 to 1.*Check the felt/.test(side));
-await page.click('[data-tab="rules"]');
-ok('rules: what to check at the table, phone included', /Your phone/.test(await page.textContent('#tab-rules')));
+ok('three tabs, Lookup, Chart, Side bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,Chart,Side bets'
+  && !(await page.$('#tab-rules')));
 
 await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
 if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) { await page.reload(); await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {}); }

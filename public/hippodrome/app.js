@@ -1,8 +1,8 @@
 /* Ram's BJ Friend — HIPPODROME CARD: the page.
  *
  * Lookup (tap your cards and the dealer's card: the play, at once; one box or
- * several), the full chart, the side-bet paytables with what each costs per
- * £100, and the rules to check at the table. Every hand looked up is saved to
+ * several), the full chart, and the side-bet paytables with what each costs per
+ * £100. (The Rules tab was ours, not Ram's: taken out in v1.4.42.) Every hand looked up is saved to
  * today's visit (below); it works signed out and, once opened, with no signal
  * (sw.js).
  */
@@ -14,7 +14,7 @@
   // side bet does not (a K and a Q are not a pair).
   var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var SUITS = ['S', 'H', 'D', 'C'];
-  var TABS = ['lookup', 'chart', 'side', 'rules'];
+  var TABS = ['lookup', 'chart', 'side'];
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -729,24 +729,6 @@
       + (edge != null ? ' For comparison, the main bet played to the chart loses about ' + pounds(-edge * 100) + ' per £100.' : '') + '</li></ul>';
   }
 
-  // ----------------------------------------------------------------- rules
-  function renderRules() {
-    $('tab-rules').innerHTML =
-      '<h2>Check at the table</h2><ul class="notes">'
-      + '<li><b>Dealer blackjack:</b> does it take your doubles and splits too (full loss)? This card assumes it does. If only your original bet is lost, the plays in "No-hole-card plays" change: tell Vijay.</li>'
-      + '<li><b>Soft 17:</b> the dealer stands on it.</li>'
-      + '<li><b>Splits:</b> how many times you may split again, and double after a split.</li>'
-      + '<li><b>TriLux:</b> what three of a kind pays (30 or 33 to 1).</li>'
-      + '<li><b>Your phone:</b> ask whether you may look at it at the table. If not, learn the memory strip.</li></ul>'
-      + '<h2>The rules this card uses</h2><ul class="notes">'
-      + '<li>6 decks. The dealer gets one card; the second comes after the players.</li>'
-      + '<li>Blackjack pays 3 to 2; a split Ace and a 10 is 21, not blackjack.</li>'
-      + '<li>Double on any first two cards, after a split too. One card to each split Ace.</li>'
-      + '<li>No surrender. No insurance needed: never take it.</li></ul>'
-      + '<h2>Your visit</h2><ul class="notes"><li>The Hippodrome lists itself as open 24 hours except Christmas Day (25 December).</li></ul>'
-      + '<h2>Install</h2><p class="muted" id="installNote">' + installText() + '</p>';
-  }
-
   // ------------------------------------------------------------------ tabs
   function showTab(t) {
     if (TABS.indexOf(t) === -1) t = 'lookup';
@@ -758,15 +740,9 @@
     if (t === 'lookup') renderLookup();
     if (t === 'chart') renderChart();
     if (t === 'side') renderSide();
-    if (t === 'rules') renderRules();
   }
 
   var installEvent = null;
-  function installText() {
-    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return 'Installed: it opens on its own and works without a signal.';
-    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) return 'On iPhone: tap Share, then "Add to Home Screen". It then works without a signal.';
-    return 'Once opened here it works without a signal. To install: the browser menu, "Install app" or "Add to Home screen".';
-  }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvent = e; var b = $('installBtn'); if (b) b.hidden = false; });
 
   document.addEventListener('click', function (e) {
