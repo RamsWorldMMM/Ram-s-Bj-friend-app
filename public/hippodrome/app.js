@@ -1207,16 +1207,17 @@
     var html = '<section class="coach" id="coachPanel"><div class="coach-head"><h2>AI coach</h2>'
       + '<button type="button" class="primary" id="coachRun"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Analyse with AI') + '</button></div>'
       + '<div class="coach-ask">' + (coach.asking
-        ? '<label for="coachAskText">What do you want from the coach?</label><textarea id="coachAskText" rows="3" maxlength="500" placeholder="e.g. Tell me if I should stop the side bets tonight, and which hands I keep getting wrong">' + esc(ask) + '</textarea>'
+        ? '<label for="coachAskText">What kind of analysis do you want from the AI?</label><textarea id="coachAskText" rows="3" maxlength="500" placeholder="e.g. Focus on my side bets and tell me straight if I should stop them; list the hands I keep getting wrong">' + esc(ask) + '</textarea>'
+          + '<p class="ask-note">Saved as your instruction: the AI follows it in every analysis, after every round and when you tap Analyse with AI.</p>'
           + '<div class="tn-row"><button type="button" class="primary" id="coachAskSave">Save</button><button type="button" class="link" id="coachAskCancel">Cancel</button></div>'
-        : (ask ? '<span>You asked for: <b>' + esc(ask) + '</b></span> <button type="button" class="link" id="coachAskEdit">change</button>'
-          : '<button type="button" class="link" id="coachAskEdit">Tell the coach what you want from it</button>')) + '</div>';
+        : (ask ? '<span>Your instruction to the AI: <b>' + esc(ask) + '</b></span> <span class="ask-note">saved, followed every time</span> <button type="button" class="link" id="coachAskEdit">change</button>'
+          : '<button type="button" class="link" id="coachAskEdit">Tell the AI what kind of analysis you want</button>')) + '</div>';
     if (signedIn === false) html += '<p class="muted">Sign in on the practice game to use the AI coach: it needs your account.</p>';
     if (coach.error) html += '<p class="warn">' + esc(coach.error) + '</p>';
     if (coach.busy && !a) html += '<p class="muted">Looking at tonight…</p>';
     if (a) {
       var row = function (t, v) { return v ? '<div class="coach-row"><h3>' + t + '</h3><p>' + esc(v) + '</p></div>' : ''; };
-      html += (a.your_request ? row('What you asked for', a.your_request) : '')
+      html += (a.your_request ? row('Your instruction', a.your_request) : '')
         + row('Tonight', a.summary)
         + row('Where the money goes', a.where_the_money_goes)
         + ((a.side_bets_advice || []).length ? '<div class="coach-row"><h3>Side bets</h3>' + a.side_bets_advice.map(function (x) {

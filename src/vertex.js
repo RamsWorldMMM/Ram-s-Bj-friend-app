@@ -431,7 +431,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.1';
+export const CARD_PROMPT_VERSION = 'card-1.2';
 
 /* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
    side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
@@ -492,9 +492,12 @@ Answer seven things, in plain simple English, short sentences, with his £:
 6. next_actions: two to four concrete, numbered-in-£ things for the next
    rounds, from the biggest costs (e.g. "Drop Super3: at £100 a round it costs
    you about £11 a round.").
-7. your_request: if his_request is in the facts, answer it directly in under 80
-   words, from the facts only (say what is missing if they cannot answer it);
-   otherwise an empty string.
+7. your_request: if his_request is in the facts, it is his standing
+   instruction for the kind of analysis he wants (card-1.2): follow it in ALL
+   your answers (what to focus on, what to leave out, how to say it), as far
+   as these rules allow; and here answer it directly in under 80 words, from
+   the facts only (say what is missing if they cannot answer it). Otherwise an
+   empty string.
 
 Round every £ to whole pounds. Never encourage bigger bets to win back losses.
 No main-wager sizing advice beyond not raising it after losses. Be brief and
