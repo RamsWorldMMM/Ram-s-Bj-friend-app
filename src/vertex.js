@@ -431,7 +431,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.2';
+export const CARD_PROMPT_VERSION = 'card-1.3';
 
 /* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
    side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
@@ -447,17 +447,20 @@ table, round by round. You get facts the app has worked out from them, with its
 engine's figures. They are AUTHORITATIVE: use them as given, never recompute or
 contradict them, never invent a number.
 
+Call it "this session" (he may play by day or by night): never "tonight" or
+"the night".
+
 HOW TO THINK
 - Judge by what each part of his game COSTS OVER TIME at his stakes, never by
-  what happened tonight. night.where_the_money_goes has it: the expected cost
+  what happened this session. session.where_the_money_goes has it: the expected cost
   from the house edge on his main bets, from his mistakes (each decision priced
   by the engine: what it gave up against the card's play), and from each side
   bet (its house edge times what he staked), with each one's share and per
   round. actual_result is what happened; luck is the difference. A bet that won
-  tonight is not good, one that lost is not bad: two bets with the same cost
-  get the same advice. Never say "lost tonight, so stop" or "won, so keep".
+  this session is not good, one that lost is not bad: two bets with the same cost
+  get the same advice. Never say "lost this session, so stop" or "won, so keep".
 - normal_swing_of_the_main_result is one normal swing for his main bets over
-  these rounds: use it to say whether tonight's main result is within the
+  these rounds: use it to say whether this session's main result is within the
   usual ups and downs.
 - The card's play comes from the app's validated chart for these rules. Some
   plays look unusual because of no hole card (11 v 10 or A, 8,8 v 10 or A,
@@ -468,11 +471,11 @@ HOW TO THINK
   costs pounds, however often.
 
 Answer seven things, in plain simple English, short sentences, with his £:
-1. summary: one or two sentences: tonight's result and what really drove it
+1. summary: one or two sentences: this session's result and what really drove it
    (luck, or the cost of his choices).
-2. where_the_money_goes: what tonight is costing him over time and from where,
+2. where_the_money_goes: what this session is costing him over time and from where,
    biggest first, with £ and shares (e.g. "Your side bets are 70% of it: £35 of
-   the £50 the night is expected to cost you"), then tonight's result against
+   the £50 the session is expected to cost you"), then this session's result against
    that as luck. Under 70 words.
 3. where_mistakes_happen: the costliest spots first, each with what he does,
    what the card says, its £ cost, and the rule to remember in a few words
@@ -481,14 +484,14 @@ Answer seven things, in plain simple English, short sentences, with his £:
    none: "You followed the card on every decision you entered."
 4. behaviour: chasing with its counts, or "No chasing."; how often the main
    bet changed. Never write the facts' field names.
-5. side_bets_advice: one entry per side bet he played tonight, from its cost
-   over time and its share of the night's cost, NOT from tonight's result. All
+5. side_bets_advice: one entry per side bet he played this session, from its cost
+   over time and its share of the session's cost, NOT from this session's result. All
    three lose money on average: never advise raising one. Super3 costs about
    twice as much as the others. "Stop playing it" when it is a big part of the
-   night's cost; "Lower it" when it is a fair part; "Keep as is" only when its
+   session's cost; "Lower it" when it is a fair part; "Keep as is" only when its
    cost is small beside the main bet's; "Do not raise" if he chased it. The
-   reason: its cost per £100, what it is expected to cost him tonight at his
-   stake, and (if it won or lost) that tonight's result was luck.
+   reason: its cost per £100, what it is expected to cost him this session at his
+   stake, and (if it won or lost) that this session's result was luck.
 6. next_actions: two to four concrete, numbered-in-£ things for the next
    rounds, from the biggest costs (e.g. "Drop Super3: at £100 a round it costs
    you about £11 a round.").
@@ -512,13 +515,13 @@ const CARD_SCHEMA = {
     behaviour: { type: 'STRING', description: 'Under 50 words; chasing named with its count, or "No chasing."' },
     side_bets_advice: {
       type: 'ARRAY',
-      description: 'One entry per side bet he played tonight; empty if none.',
+      description: 'One entry per side bet he played this session; empty if none.',
       items: {
         type: 'OBJECT',
         properties: {
           product: { type: 'STRING', enum: ['Pairs', 'TriLux', 'Super3'] },
           advice: { type: 'STRING', enum: ['Lower it', 'Stop playing it', 'Do not raise', 'Keep as is'] },
-          reason: { type: 'STRING', description: 'One sentence: its cost per £100 on average, tonight\'s result as luck.' },
+          reason: { type: 'STRING', description: 'One sentence: its cost per £100 on average, this session\'s result as luck.' },
         },
         required: ['product', 'advice', 'reason'],
       },
@@ -534,10 +537,10 @@ const CARD_SCHEMA = {
 export async function analyseCard(env, { facts }) {
   const started = Date.now();
   if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
-    const n = facts.night;
+    const n = facts.session;
     const json = {
       summary: `Mock: ${n.rounds} rounds, ${n.hands} hands` + (n.money ? `, £${n.money.total}.` : '.'),
-      where_the_money_goes: n.where_the_money_goes ? `Mock: expected cost £${n.where_the_money_goes.expected_cost_tonight}.` : 'Mock: no bets set.',
+      where_the_money_goes: n.where_the_money_goes ? `Mock: expected cost £${n.where_the_money_goes.expected_cost_this_session}.` : 'Mock: no bets set.',
       where_mistakes_happen: n.played_differently.length ? 'Mock: ' + n.played_differently.map((x) => x.situation).join(', ') : 'You followed the card on every decision you entered.',
       behaviour: 'Mock: no chasing.',
       side_bets_advice: Object.values(n.side_bets).map((x) => ({ product: x.label, advice: 'Lower it', reason: `Mock: loses £${x.cost_per_100_on_average} per £100.` })),
@@ -547,7 +550,7 @@ export async function analyseCard(env, { facts }) {
     return { model: 'mock', promptVersion: CARD_PROMPT_VERSION, json, text: renderAnalysis(json),
       promptTokens: 0, candidateTokens: 0, totalTokens: 0, latencyMs: Date.now() - started };
   }
-  const userText = 'THE NIGHT AT THE HIPPODROME\n\nFACTS (JSON, worked out by the app; authoritative)\n' + JSON.stringify(facts);
+  const userText = 'THE SESSION AT THE HIPPODROME\n\nFACTS (JSON, worked out by the app; authoritative)\n' + JSON.stringify(facts);
   return structuredAnalysis(env, CARD_PROMPT, userText, started, { schema: CARD_SCHEMA, version: CARD_PROMPT_VERSION, maxTokens: 3000 });
 }
 

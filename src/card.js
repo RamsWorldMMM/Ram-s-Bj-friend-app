@@ -134,7 +134,7 @@ export function cardFacts(sessions, { visitId } = {}) {
   const pct = (x) => (expected > 0 ? Math.round(x / expected * 100) : 0);
   const actualTotal = withMoney || sideNet ? mainNet + sideNet : null;
   const moneyGoes = mainStaked || sideCostTotal ? {
-    expected_cost_tonight: r2(expected),
+    expected_cost_this_session: r2(expected),
     from_the_house_edge_on_main_bets: r2(house),
     from_mistakes: r2(mistakesCost),
     from_side_bets: r2(sideCostTotal),
@@ -174,7 +174,7 @@ export function cardFacts(sessions, { visitId } = {}) {
   }
 
   return {
-    night: {
+    session: {
       date: night.played_on,
       rounds: rounds.length,
       hands,
@@ -190,7 +190,7 @@ export function cardFacts(sessions, { visitId } = {}) {
       side_bets: sidePlayed,
       behaviour: { main_raised_after_a_losing_round: mainRaisedAfterLoss, side_bet_raised_straight_after_it_paid: sideRaisedAfterHit, main_bet_changes: betChanges },
     },
-    earlier_nights: visits.filter((v) => v !== night).slice(-10).map((v) => ({ date: v.played_on, result: v.net, hands: (v.lookups || []).length })),
+    earlier_sessions: visits.filter((v) => v !== night).slice(-10).map((v) => ({ date: v.played_on, result: v.net, hands: (v.lookups || []).length })),
     main_bet_cost_per_100_played_to_the_chart: MAIN_COST_PER_100,
     note: 'Only the hands he entered on the card. matched_card counts decisions that matched the card, of decisions_entered.',
   };

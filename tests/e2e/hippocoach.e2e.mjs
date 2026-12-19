@@ -58,7 +58,7 @@ await page.click('[data-tab="side"]');
 await page.click('[data-bset="main"][data-v="400"]');
 await page.click('[data-bset="pairs"][data-v="100"]');
 await page.click('[data-tab="lookup"]');
-ok('before any round: the strip says the coach looks after every round', /AI coach The AI coach looks at the night after every round you finish/i.test(await strip()), await strip());
+ok('before any round: the strip says the coach looks after every round', /AI coach The AI coach looks at the session after every round you finish/i.test(await strip()), await strip());
 await KS('you', '10', 'H');
 await KS('you', '10', 'D');
 await K('dealer', '6');
@@ -78,7 +78,7 @@ console.log('\nHISTORY AND "ANALYSE WITH AI"');
 await page.click('#coachStrip [data-tab="history"]');
 await page.waitForSelector('#coachPanel');
 const panel = async () => (await page.innerText('#coachPanel')).replace(/\s+/g, ' ');
-ok('"more": History, the coach\'s answers in full, "Where the money goes" among them', /Tonight/.test(await panel()) && /Where the money goes/.test(await panel()) && /Side bets/.test(await panel())
+ok('"more": History, the coach\'s answers in full, "Where the money goes" among them', /This session/.test(await panel()) && /Where the money goes/.test(await panel()) && /Side bets/.test(await panel())
   && /Where the mistakes are/.test(await panel()) && /Next/.test(await panel()), (await panel()).slice(0, 300));
 ok('…and the round below it, with the dealer bust and "Won £400"', /Won £400/.test(await page.innerText('#tab-history .hround')) && /Bust 26/.test(await page.innerText('#tab-history .hround')));
 await page.click('#coachAskEdit');

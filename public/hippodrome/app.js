@@ -220,7 +220,7 @@
       : anyStake(look.active) ? 'updates after every hand' : 'set your bets on the Bets tab and it adds up in pounds';
     return '<div class="tonight-live ' + cls + '" id="tonight" role="status" aria-live="polite">'
       + '<span class="tl-dot" aria-hidden="true"></span>'
-      + '<span class="tl-text"><span class="tl-label">Tonight</span><span class="tl-note">' + note + '</span></span>'
+      + '<span class="tl-text"><span class="tl-label">This session</span><span class="tl-note">' + note + '</span></span>'
       + '<span class="tl-sum" id="tonightSum">' + big + '</span></div>';
   }
   window.addEventListener('online', function () {
@@ -1148,7 +1148,7 @@
       var rounds = roundsOfNight(v).filter(function (r) { return !onlyPicked || picked[v.id + ':' + r.id]; });
       if (!rounds.length) return;
       var tally = tallyOf(v);
-      out.push('NIGHT OF ' + v.played_on + (tally.n ? ' — on the card: ' + signedMoney(tally.sum) + ' from ' + tally.n + ' hands' : '') + (v.net != null && v.net_source !== 'card' ? ' — his own figure: ' + signedMoney(v.net) : ''));
+      out.push('SESSION ON ' + v.played_on + (tally.n ? ' — on the card: ' + signedMoney(tally.sum) + ' from ' + tally.n + ' hands' : '') + (v.net != null && v.net_source !== 'card' ? ' — his own figure: ' + signedMoney(v.net) : ''));
       rounds.forEach(function (r) {
         n += 1;
         var t = r.at ? new Date(r.at) : null;
@@ -1310,7 +1310,7 @@
     var inner = coach.busy ? '<span class="cs-busy">AI coach is looking at the last round…</span>'
       : a ? (a.side_bets_advice || []).map(function (x) { return '<span class="cs-chip ' + (/Lower|Stop/.test(x.advice) ? 'warn' : '') + '"><b>' + esc(x.product) + '</b> ' + esc(x.advice) + '</span>'; }).join('')
         + '<span class="cs-next">' + esc((a.next_actions || [])[0] || a.summary || '') + '</span>'
-      : coach.error ? '<span class="muted">' + esc(coach.error) + '</span>' : '<span class="muted">The AI coach looks at the night after every round you finish.</span>';
+      : coach.error ? '<span class="muted">' + esc(coach.error) + '</span>' : '<span class="muted">The AI coach looks at the session after every round you finish.</span>';
     return '<div class="coach-strip" id="coachStrip"><span class="cs-title">AI coach</span>' + inner
       + '<button type="button" class="link" data-tab="history">more</button></div>';
   }
@@ -1326,11 +1326,11 @@
           : '<button type="button" class="link" id="coachAskEdit">Tell the AI what kind of analysis you want</button>')) + '</div>';
     if (signedIn === false) html += '<p class="muted">The AI coach needs your account. <button type="button" class="link" id="signInOpen">Sign in</button></p>';
     if (coach.error) html += '<p class="warn">' + esc(coach.error) + '</p>';
-    if (coach.busy && !a) html += '<p class="muted">Looking at tonight…</p>';
+    if (coach.busy && !a) html += '<p class="muted">Looking at this session…</p>';
     if (a) {
       var row = function (t, v) { return v ? '<div class="coach-row"><h3>' + t + '</h3><p>' + esc(v) + '</p></div>' : ''; };
       html += (a.your_request ? row('Your instruction', a.your_request) : '')
-        + row('Tonight', a.summary)
+        + row('This session', a.summary)
         + row('Where the money goes', a.where_the_money_goes)
         + ((a.side_bets_advice || []).length ? '<div class="coach-row"><h3>Side bets</h3>' + a.side_bets_advice.map(function (x) {
           return '<p><span class="cs-chip ' + (/Lower|Stop/.test(x.advice) ? 'warn' : '') + '"><b>' + esc(x.product) + '</b> ' + esc(x.advice) + '</span> ' + esc(x.reason) + '</p>';
@@ -1339,7 +1339,7 @@
         + row('Behaviour', a.behaviour)
         + ((a.next_actions || []).length ? '<div class="coach-row"><h3>Next</h3><ul>' + a.next_actions.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '')
         + '<p class="muted small">' + (coach.at ? 'Looked at ' + ('0' + coach.at.getHours()).slice(-2) + ':' + ('0' + coach.at.getMinutes()).slice(-2) : '')
-        + (a.rounds ? ' · ' + a.rounds + ' round' + (a.rounds === 1 ? '' : 's') + ' of the night of ' + esc(a.night || '') : '') + '</p>';
+        + (a.rounds ? ' · ' + a.rounds + ' round' + (a.rounds === 1 ? '' : 's') + ' of the session on ' + esc(a.session || a.night || '') : '') + '</p>';
     }
     return html + '</section>';
   }

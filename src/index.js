@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.62',
+      appVersion: '1.4.63',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.62' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.63' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.62',
+      appVersion: '1.4.63',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -432,17 +432,17 @@ async function route(request, env, ctx, url) {
     const id = crypto.randomUUID();
     try {
       const result = await analyseCard(env, { facts });
-      const out = { ...result.json, asked: ask || undefined, night: facts.night.date, rounds: facts.night.rounds, hands: facts.night.hands };
+      const out = { ...result.json, asked: ask || undefined, session: facts.session.date, rounds: facts.session.rounds, hands: facts.session.hands };
       await repo.saveLifetimeAnalysis(env.DB, {
         id, userId: user.id, status: 'complete', model: result.model, promptVersion: result.promptVersion,
-        sessions: 1 + facts.earlier_nights.length, rounds: facts.night.rounds, analysisText: result.text, analysisJson: out,
+        sessions: 1 + facts.earlier_sessions.length, rounds: facts.session.rounds, analysisText: result.text, analysisJson: out,
         promptTokens: result.promptTokens, candidateTokens: result.candidateTokens, totalTokens: result.totalTokens, latencyMs: result.latencyMs,
       });
       return json({ analysis: { id, status: 'complete', model: result.model, latency_ms: result.latencyMs, analysis_json: out } });
     } catch (err) {
       const message = String(err && err.message || err).slice(0, 2000);
       await repo.saveLifetimeAnalysis(env.DB, { id, userId: user.id, status: 'error', promptVersion: 'card-1.0', errorMessage: message,
-        rounds: facts.night.rounds });
+        rounds: facts.session.rounds });
       return error('The coach could not answer: ' + message, 502);
     }
   }
