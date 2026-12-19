@@ -1264,6 +1264,7 @@
     { name: 'Betting discipline', text: 'Tell me if I am chasing losses or changing my bets too much, and what to do about it.' },
   ];
   var askEdit = null;   // null, or { i: index (-1 for a new one) }
+  var askOpen = false;  // folded away until he opens it (v1.4.65)
   function asks() {
     var list = null;
     try { list = JSON.parse(localStorage.getItem(ASKS) || 'null'); } catch (e) { list = null; }
@@ -1341,8 +1342,11 @@
   }
   /** His instructions as chips, + Add, one-tap suggestions; the form when adding or editing. */
   function askHTML() {
-    var list = asks(), html = '<div class="coach-ask" id="askBox"><div class="ask-head"><b>Your instructions to the AI</b>'
-      + '<span class="ask-note">saved · followed in every analysis</span></div><div class="ask-chips">'
+    var list = asks(), open = askOpen || !!askEdit;
+    var html = '<div class="coach-ask' + (open ? ' open' : '') + '" id="askBox"><button type="button" class="ask-toggle" id="askToggle" aria-expanded="' + open + '">'
+      + '<b>Your instructions to the AI</b><span class="ask-count">' + (list.length ? ' · ' + list.length : ' · none yet') + '</span><span class="ask-caret">' + (open ? '▾' : '▸') + '</span></button>';
+    if (!open) return html + '</div>';
+    html += '<p class="ask-note">Saved · followed in every analysis</p><div class="ask-chips">'
       + list.map(function (x, i) {
         return '<span class="ask-chip' + (askEdit && askEdit.i === i ? ' on' : '') + '"><button type="button" class="ac-name" data-ask="' + i + '" title="' + esc(x.text) + '">' + esc(x.name) + '</button>'
           + '<button type="button" class="ac-x" data-ask-rm="' + i + '" aria-label="Remove ' + esc(x.name) + '">×</button></span>';
@@ -1498,6 +1502,7 @@
     if (t.id === 'analyseNow') { if (signedIn === false) { openSignIn(); return; } showTab('history'); runCoach(true); return; }
     if (t.id === 'signInOpen') { openSignIn(); return; }
     if (t.id === 'siCancel') { closeSignIn(); return; }
+    if (t.id === 'askToggle') { askOpen = !(askOpen || askEdit); askEdit = null; refreshCoach(); return; }
     if (t.id === 'askAdd') { askEdit = { i: -1 }; refreshCoach(); var an = $('askName'); if (an) an.focus(); return; }
     if (t.dataset.ask) { askEdit = { i: +t.dataset.ask }; refreshCoach(); return; }
     if (t.dataset.askRm) { var la = asks(); la.splice(+t.dataset.askRm, 1); keepAsks(la); askEdit = null; refreshCoach(); return; }
