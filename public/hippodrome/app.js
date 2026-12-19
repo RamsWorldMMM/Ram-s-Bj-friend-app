@@ -1,9 +1,10 @@
 /* Ram's BJ Friend — HIPPODROME CARD: the page.
  *
- * Lookup (tap your cards and the dealer's card: the play, at once), the full
- * chart, the side-bet paytables with what each costs per £100, and the rules to
- * check at the table. Nothing is stored and nothing is sent; it works signed out
- * and, once opened, with no signal (sw.js).
+ * Lookup (tap your cards and the dealer's card: the play, at once; one box or
+ * several), the full chart, the side-bet paytables with what each costs per
+ * £100, and the rules to check at the table. Every hand looked up is saved to
+ * today's visit (below); it works signed out and, once opened, with no signal
+ * (sw.js).
  */
 (function () {
   'use strict';
@@ -23,9 +24,10 @@
      Real sessions (/real/) shows, where he later adds Won/Lost. Same storage as
      that page (localStorage 'bjfReal.v1'), so it works signed out and with no
      signal; sent to his account when it can be. A hand that grows (a third card,
-     another dealer card) updates its own entry; Clear starts the next one. */
+     another dealer card) updates its own entry; Clear starts the next one. Each
+     entry says which box it was (v1.4.33). */
   var RKEY = 'bjfReal.v1';
-  var lookId = null, signedIn = null, pushTimer = null, savedCount = 0;
+  var signedIn = null, pushTimer = null, savedCount = 0;
   function loadReal() {
     try { var s = JSON.parse(localStorage.getItem(RKEY) || 'null'); if (s && s.v === 1) return s; } catch (e) { /* fresh */ }
     return { v: 1, sessions: {}, pending: [], deleted: [] };
@@ -51,16 +53,30 @@
     D.sessions[v.id] = v;
     return v;
   }
-  function record(d) {
-    var D = loadReal(), v = currentVisit(D);
+  /** Saves every box whose answer is new or changed, to the visit he is in:
+   *  one entry per hand, which a hand that grows (a third card, another
+   *  dealer card) keeps updating. One write and one send for them all. */
+  function recordAll() {
+    var todo = [];
+    look.boxes.forEach(function (b, i) {
+      var d = decideBox(b);
+      if (!d) return;
+      var key = b.cards.join() + '|' + look.up + '|' + d.action + '|' + (i + 1);
+      if (b.saved !== key) todo.push({ b: b, i: i, d: d, key: key });
+    });
+    if (!todo.length) return;
+    var D = loadReal(), v = currentVisit(D), now = new Date().toISOString();
     v.lookups = v.lookups || [];
-    var entry = { cards: look.cards.slice(), up: look.up, answer: d.action,
-      situation: H.label(look.cards.map(function (r) { return r + 'S'; }), look.up + 'S'), at: new Date().toISOString() };
-    var i = -1;
-    if (lookId) for (var k = 0; k < v.lookups.length; k++) if (v.lookups[k].id === lookId) i = k;
-    if (i >= 0) { entry.id = lookId; entry.at = v.lookups[i].at; v.lookups[i] = entry; }
-    else { entry.id = uid().slice(0, 10); lookId = entry.id; v.lookups.push(entry); }
-    v.updated_at = new Date().toISOString();
+    todo.forEach(function (t) {
+      var entry = { cards: t.b.cards.slice(), up: look.up, answer: t.d.action, box: t.i + 1,
+        situation: H.label(t.b.cards.map(suit), look.up + 'S'), at: now };
+      var k = -1;
+      if (t.b.lookId) for (var j = 0; j < v.lookups.length; j++) if (v.lookups[j].id === t.b.lookId) k = j;
+      if (k >= 0) { entry.id = t.b.lookId; entry.at = v.lookups[k].at; v.lookups[k] = entry; }
+      else { entry.id = uid().slice(0, 10); t.b.lookId = entry.id; v.lookups.push(entry); }
+      t.b.saved = t.key;
+    });
+    v.updated_at = now;
     if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
     saveReal(D);
     savedCount = v.lookups.length;
@@ -99,7 +115,26 @@
 
   // ---------------------------------------------------------------- lookup
   // Cards are held as rank + a neutral suit: suits never change the play.
-  var look = { cards: [], up: null, canDouble: true, canSplit: true };
+  /* Boxes (v1.4.33): he may play several, up to the seven seats of a table.
+     The dealer's card is tapped once and counts for every box; each box has its
+     own hand, its own answer and its own saved entry. How many boxes he plays is
+     remembered on the phone, so the next round starts the same. */
+  var MAX_BOXES = 7, BKEY = 'bjfHippo.boxes';
+  function newBox() { return { cards: [], lookId: null, saved: '' }; }
+  function resetBox(b) { b.cards = []; b.lookId = null; b.saved = ''; }
+  var look = { boxes: [], active: 0, up: null, canDouble: true, canSplit: true };
+  (function () {
+    var n = 1;
+    try { n = parseInt(localStorage.getItem(BKEY) || '1', 10) || 1; } catch (e) { /* storage off */ }
+    n = Math.max(1, Math.min(MAX_BOXES, n));
+    for (var i = 0; i < n; i++) look.boxes.push(newBox());
+  })();
+  function keepCount() { try { localStorage.setItem(BKEY, String(look.boxes.length)); } catch (e) { /* storage off */ } }
+  function suit(r) { return r + 'S'; }
+  function decideBox(b) {
+    return b.cards.length >= 2 && look.up
+      ? H.decide(b.cards.map(suit), look.up + 'S', { canDouble: look.canDouble, canSplit: look.canSplit }) : null;
+  }
 
   function keypad(id, label) {
     return '<div class="pad-label">' + label + '</div><div class="pad" id="' + id + '">'
@@ -108,37 +143,70 @@
   }
   function cardHTML(r) { return '<span class="card black"><b>' + esc(r) + '</b></span>'; }
 
+  /** One button per box: its number, its answer, its cards. Tap to work on it. */
+  function boxBar() {
+    var many = look.boxes.length > 1;
+    var add = look.boxes.length < MAX_BOXES
+      ? '<button type="button" class="boxchip add" id="addBox">' + (many ? '+ Box' : '+ Add a box') + '</button>' : '';
+    if (!many) return '<div class="boxbar one">' + add + '</div>';
+    return '<div class="boxbar" id="boxBar">' + look.boxes.map(function (b, i) {
+      var d = decideBox(b);
+      return '<button type="button" class="boxchip' + (i === look.active ? ' on' : '') + (d ? ' a-' + d.action : '') + '" data-box="' + i + '"'
+        + ' aria-pressed="' + (i === look.active) + '">'
+        + '<span class="bc-n">Box ' + (i + 1) + '</span><b class="bc-a">' + (d ? d.name : '?') + '</b>'
+        + '<span class="bc-c">' + (b.cards.length ? esc(b.cards.join(' ')) : 'no cards') + '</span></button>';
+    }).join('') + add + '</div>';
+  }
+
   function renderLookup() {
-    var cards = look.cards.map(function (r) { return r + 'S'; });
-    var res = '';
-    if (cards.length >= 2 && look.up) {
-      var d = H.decide(cards, look.up + 'S', { canDouble: look.canDouble, canSplit: look.canSplit });
-      res = '<div class="answer a-' + d.action + '" id="answer" role="status"><div class="answer-big">' + d.name + '</div>'
+    var b = look.boxes[look.active], many = look.boxes.length > 1, name = 'Box ' + (look.active + 1);
+    var cards = b.cards.map(suit), d = decideBox(b), res;
+    if (d) {
+      res = '<div class="answer a-' + d.action + '" id="answer" role="status"><div class="answer-big">' + (many ? '<span class="answer-box">' + name + '</span> ' : '') + d.name + '</div>'
         + '<div class="answer-sit">' + esc(H.label(cards, look.up + 'S')) + '</div>'
         + (d.note ? '<div class="answer-note">' + esc(d.note) + '</div>' : '') + '</div>'
         + '<div class="saved-line" id="savedLine"></div>';
-      record(d);
     } else {
-      res = '<div class="answer empty" id="answer">' + (cards.length < 2 ? 'Tap your cards' : 'Tap the dealer\'s card') + '</div>';
+      res = '<div class="answer empty" id="answer">'
+        + (cards.length < 2 ? (many ? 'Tap ' + name + '\'s cards' : 'Tap your cards') : 'Tap the dealer\'s card') + '</div>';
     }
     var v = cards.length ? H.handValue(cards) : null;
-    $('tab-lookup').innerHTML =
-      '<div class="felt">'
-      + '<div class="seat"><div class="seat-label">Dealer</div><div class="cards">' + (look.up ? cardHTML(look.up) : '<span class="slot">?</span>') + '</div></div>'
-      + '<div class="seat"><div class="seat-label">You' + (v ? ' · ' + (v.soft ? 'soft ' : '') + v.total : '') + '</div><div class="cards">'
-      + (cards.length ? look.cards.map(cardHTML).join('') : '<span class="slot">?</span><span class="slot">?</span>') + '</div></div>'
+    $('tab-lookup').innerHTML = boxBar()
+      + '<div class="felt">'
+      + '<div class="seat"><div class="seat-label">Dealer' + (many ? ' · counts for every box' : '') + '</div><div class="cards">' + (look.up ? cardHTML(look.up) : '<span class="slot">?</span>') + '</div></div>'
+      + '<div class="seat"><div class="seat-label">' + (many ? name : 'You') + (v ? ' · ' + (v.soft ? 'soft ' : '') + v.total : '') + '</div><div class="cards">'
+      + (cards.length ? b.cards.map(cardHTML).join('') : '<span class="slot">?</span><span class="slot">?</span>') + '</div></div>'
       + '</div>' + res
       + '<div class="opts"><label><input type="checkbox" id="optDouble"' + (look.canDouble ? ' checked' : '') + '> Double allowed</label>'
       + '<label><input type="checkbox" id="optSplit"' + (look.canSplit ? ' checked' : '') + '> Split allowed</label>'
-      + '<button type="button" class="link" id="clearBtn">Clear</button></div>'
-      + keypad('you', 'Your cards (tap each one; 10 for J, Q, K)')
+      + '<button type="button" class="link" id="clearBtn">' + (many ? 'Clear all' : 'Clear') + '</button></div>'
+      + (many ? '<div class="boxacts"><button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
+        + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button></div>' : '')
+      + keypad('you', (many ? name + '\'s cards' : 'Your cards') + ' (tap each one; 10 for J, Q, K)')
       + keypad('dealer', 'Dealer\'s card')
-      + '<p class="muted small">Double is only on your first two cards; after a third card the play is shown without it.</p>';
+      + '<p class="muted small">Double is only on your first two cards; after a third card the play is shown without it.'
+      + (many ? ' The dealer\'s card counts for every box. Tap a box, then its cards; Clear all for the next round.' : '') + '</p>';
+    recordAll();
     savedLine();
   }
   function addCard(r) {
-    if (look.cards.length >= 6 || (look.cards.length && H.handValue(look.cards.map(function (x) { return x + 'S'; })).total >= 21)) { look.cards = []; lookId = null; }
-    look.cards.push(r);
+    var b = look.boxes[look.active];
+    if (b.cards.length >= 6 || (b.cards.length && H.handValue(b.cards.map(suit)).total >= 21)) resetBox(b);
+    b.cards.push(r);           // to the box he picked: never moved on by itself
+    renderLookup();
+  }
+  function addBox() {
+    if (look.boxes.length >= MAX_BOXES) return;
+    look.boxes.push(newBox());
+    look.active = look.boxes.length - 1;
+    keepCount();
+    renderLookup();
+  }
+  function removeBox() {
+    if (look.boxes.length < 2) return;
+    look.boxes.splice(look.active, 1);           // what it saved stays saved
+    look.active = Math.min(look.active, look.boxes.length - 1);
+    keepCount();
     renderLookup();
   }
 
@@ -242,7 +310,11 @@
     if (t.dataset.tab) { showTab(t.dataset.tab); return; }
     if (t.dataset.you) { addCard(t.dataset.you); return; }
     if (t.dataset.dealer) { look.up = t.dataset.dealer; renderLookup(); return; }
-    if (t.id === 'clearBtn') { look.cards = []; look.up = null; lookId = null; renderLookup(); return; }
+    if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); renderLookup(); return; }
+    if (t.id === 'addBox') { addBox(); return; }
+    if (t.id === 'removeBox') { removeBox(); return; }
+    if (t.id === 'clearBox') { resetBox(look.boxes[look.active]); renderLookup(); return; }
+    if (t.id === 'clearBtn') { look.boxes.forEach(resetBox); look.up = null; look.active = 0; renderLookup(); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
   document.addEventListener('change', function (e) {

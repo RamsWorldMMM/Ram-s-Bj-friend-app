@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.33',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'The Hippodrome card handles more than one box: tap "+ Add a box" (up to seven). Tap the dealer\'s card once and it counts for every box; tap a box, then its cards, and each box shows its own play. Every hand is saved with its box number, and the card remembers how many boxes you play.' },
+      ],
+    },
+    {
       version: '1.4.32',
       date: '18 December 2026',
       items: [

@@ -55,10 +55,12 @@ const card = cleanSession({ id: 'visit-0004-abcd', casino: 'hippodrome', played_
   lookups: [
     { id: 'a1', cards: ['A', '7'], up: '9', answer: 'H', situation: 'Soft 18 v 9', at: '2026-12-24T21:00:00Z' },
     { id: 'a2', cards: ['A', '7'], up: '10', answer: 'H', situation: 'Soft 18 v 10', at: '2026-12-24T21:05:00Z' },
-    { id: 'a3', cards: ['A', '7'], up: '9', answer: 'H', situation: 'Soft 18 v 9', at: '2026-12-24T21:30:00Z' },
+    { id: 'a3', cards: ['A', '7'], up: '9', answer: 'H', situation: 'Soft 18 v 9', at: '2026-12-24T21:30:00Z', box: 2 },
     { cards: ['10'], up: '9', answer: 'H' },
   ] });
 ok('hands looked up on the card are kept (a broken one dropped)', card.lookups.length === 3 && card.lookups[0].id === 'a1');
+ok('…with the box it was, when he played several (none on older entries)', card.lookups[2].box === 2 && !('box' in card.lookups[0])
+  && !('box' in cleanSession({ id: 'visit-0005-abcd', casino: 'hippodrome', played_on: '2026-12-24', lookups: [{ cards: ['9', '9'], up: '7', answer: 'S', box: 9 }] }).lookups[0]));
 const R3 = summariseReal([card], ['Soft 18 v 9']);
 ok('…summarised: 3 look-ups, Soft 18 v 9 twice — also a practice leak', R3.looked_up_on_the_card.hands === 3
   && R3.looked_up_on_the_card.most_looked_up[0].situation === 'Soft 18 v 9' && R3.looked_up_on_the_card.most_looked_up[0].times === 2

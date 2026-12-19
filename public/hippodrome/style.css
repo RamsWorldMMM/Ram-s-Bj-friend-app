@@ -144,3 +144,17 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 .cost { margin: 6px 2px 0; }
 
 .saved-line { font-size: 13px; color: var(--muted); margin: -4px 4px 8px; text-align: center; }
+
+/* Hippodrome card: several boxes (v1.4.33) — one button per box, its answer at a glance. */
+.boxbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 2px; }
+.boxbar.one { display: flex; justify-content: flex-end; }
+.boxchip { border: 1px solid var(--border); background: var(--panel); border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; color: var(--text); }
+.boxchip.on { outline: 3px solid var(--gold); outline-offset: -1px; }
+.boxchip.add { color: var(--green); font-weight: 700; justify-content: center; border-style: dashed; }
+.boxbar.one .boxchip.add { padding: 6px 14px; font-size: 14px; }
+.bc-n { font-size: 12px; color: var(--muted); }
+.bc-a { font-size: 17px; }
+.bc-c { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.answer-box { font-size: 18px; font-weight: 700; color: var(--muted); vertical-align: middle; }
+.boxacts { display: flex; gap: 16px; margin: -6px 2px 6px; font-size: 14px; }
+.boxchip.a-H { background: #E5E9E7; } .boxchip.a-S { background: #FBE7A1; } .boxchip.a-D { background: #A9E2BF; } .boxchip.a-P { background: #B7D3FF; }

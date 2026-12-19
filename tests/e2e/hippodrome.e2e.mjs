@@ -84,6 +84,50 @@ ok('Clear and a new hand: a new entry (9,9 v 7: Stand)', v[0].lookups.length ===
 await page.waitForFunction(() => /Saved to today's Hippodrome visit/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
 ok('the card says where: "Saved to today\'s Hippodrome visit · … · on this phone"', /Saved to today's Hippodrome visit · \d+ hands · on this phone/.test(await page.textContent('#savedLine')), await page.textContent('#savedLine'));
 ok('…with a link to add the result', (await page.getAttribute('#savedLine a', 'href')) === '/real/');
+
+console.log('\nSEVERAL BOXES (up to the seven seats of a table)');
+const chip = async (i) => (await page.innerText(`[data-box="${i}"]`)).replace(/\s+/g, ' ').trim();
+const ans = async () => (await page.innerText("#answer")).replace(/\s+/g, ' ').trim();
+const byBox = (L, b) => L.filter((l) => l.box === b).pop();
+ok('one box: just a "+ Add a box" button, no box buttons', /Add a box/.test(await page.textContent('#addBox')) && !(await page.$('[data-box]')));
+await page.click('#clearBtn');
+await page.click('#addBox');
+ok('"+ Add a box": Box 1 and Box 2, Box 2 picked', (await page.$$('[data-box]')).length === 2 && !!(await page.$('[data-box="1"].on')));
+const n0 = (await visits())[0].lookups.length;
+await page.click('[data-box="0"]');
+for (const r of ['10', '6']) await page.click(`[data-you="${r}"]`);
+ok('Box 1 stays picked after its two cards (never moves on by itself)', !!(await page.$('[data-box="0"].on')));
+await page.click('[data-box="1"]');
+for (const r of ['9', '9']) await page.click(`[data-you="${r}"]`);
+await page.click('[data-dealer="7"]');
+ok('one dealer card (7) answers both: Box 1 (10, 6) Hit · Box 2 (9, 9) Stand', /Box 1 Hit 10 6/.test(await chip(0)) && /Box 2 Stand 9 9/.test(await chip(1)), (await chip(0)) + ' | ' + (await chip(1)));
+ok('…the big answer is the box picked: "Box 2 Stand"', /^Box 2 Stand Pair of 9s v 7/.test(await ans()), await ans());
+v = await visits();
+let L = v[0].lookups;
+ok('both saved, each with its box number', L.length === n0 + 2
+  && byBox(L, 1).cards.join() === '10,6' && byBox(L, 1).up === '7' && byBox(L, 1).answer === 'H'
+  && byBox(L, 2).cards.join() === '9,9' && byBox(L, 2).answer === 'S', JSON.stringify(L.slice(-2)));
+await page.click('[data-box="0"]');
+await page.click('[data-you="3"]');
+L = (await visits())[0].lookups;
+ok('Box 1 takes a 3: its own entry updates (10, 6, 3: Stand), no new one', L.length === n0 + 2 && byBox(L, 1).cards.join() === '10,6,3' && byBox(L, 1).answer === 'S'
+  && /Box 2 Stand 9 9/.test(await chip(1)), JSON.stringify(L.slice(-2)));
+await page.click('[data-dealer="2"]');
+L = (await visits())[0].lookups;
+ok('dealer card changed to 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
+  && /Box 2 Split/.test(await chip(1)) && byBox(L, 2).answer === 'P' && byBox(L, 2).up === '2' && byBox(L, 1).up === '2', JSON.stringify(L.slice(-2)));
+await page.click('#clearBox');
+ok('"Clear Box 1" empties Box 1 only; Box 2 and the dealer card stay', /Box 1 \? no cards/.test(await chip(0)) && /Box 2 Split 9 9/.test(await chip(1))
+  && /^Tap Box 1's cards/.test(await ans()), (await chip(0)) + ' | ' + (await ans()));
+for (let i = 0; i < 5; i++) await page.click('#addBox');
+ok('up to seven boxes, then no more "+ Box"', (await page.$$('[data-box]')).length === 7 && !(await page.$('#addBox')));
+if (process.env.BJF_SHOT) await page.screenshot({ path: process.env.BJF_SHOT, fullPage: true });
+await page.reload();
+await page.waitForSelector('#tab-lookup .pad');
+ok('the phone remembers how many boxes he plays (7 after a reload)', (await page.$$('[data-box]')).length === 7);
+for (let i = 0; i < 6; i++) await page.click('#removeBox');
+ok('"Remove" takes boxes away, back to one: the plain card again', !(await page.$('[data-box]')) && /Add a box/.test(await page.textContent('#addBox')) && (await page.textContent('#clearBtn')) === 'Clear');
+ok('…removing a box keeps what it saved', (await visits())[0].lookups.length === n0 + 2);
 ok('signed out: only the save to his account was tried (refused), nothing else', api.every((u) => /\/api\/real-sessions\//.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 

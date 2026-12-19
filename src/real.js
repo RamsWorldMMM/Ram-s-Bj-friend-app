@@ -65,6 +65,8 @@ export function cleanSession(raw) {
       answer: ACTIONS.includes(l.answer) ? l.answer : null,
       situation: str(l.situation, 60),
       at: str(l.at, 40),
+      // Which box, when he played several (v1.4.33); older entries have none.
+      ...(Number.isInteger(l.box) && l.box >= 1 && l.box <= 7 ? { box: l.box } : {}),
     })).filter((l) => l.cards.length >= 2 && l.up && l.answer),
     updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
   };
