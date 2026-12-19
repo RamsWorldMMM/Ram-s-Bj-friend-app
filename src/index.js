@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.63',
+      appVersion: '1.4.64',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.63' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.64' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.63',
+      appVersion: '1.4.64',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -427,12 +427,17 @@ async function route(request, env, ctx, url) {
     const body = await request.json().catch(() => ({}));
     const facts = cardFacts(await repo.listRealSessions(env.DB, user.id), { visitId: typeof body.visit_id === 'string' ? body.visit_id : undefined });
     if (!facts) return error('No Hippodrome hands to look at yet.', 400);
-    const ask = String(body.request || '').trim().slice(0, 500);
+    // His instructions (v1.4.64): a list of chips, each a short name and what to do; or one text (before).
+    const asks = (Array.isArray(body.requests) ? body.requests : []).slice(0, 8)
+      .map((x) => ({ name: String(x && x.name || '').trim().slice(0, 24), text: String(x && x.text || '').trim().slice(0, 300) }))
+      .filter((x) => x.text);
+    const ask = asks.length ? asks.map((x, i) => `${i + 1}. ${x.name || 'Instruction'}: ${x.text}`).join('\n')
+      : String(body.request || '').trim().slice(0, 500);
     if (ask) facts.his_request = ask;
     const id = crypto.randomUUID();
     try {
       const result = await analyseCard(env, { facts });
-      const out = { ...result.json, asked: ask || undefined, session: facts.session.date, rounds: facts.session.rounds, hands: facts.session.hands };
+      const out = { ...result.json, asked: ask || undefined, asked_list: asks.length ? asks : undefined, session: facts.session.date, rounds: facts.session.rounds, hands: facts.session.hands };
       await repo.saveLifetimeAnalysis(env.DB, {
         id, userId: user.id, status: 'complete', model: result.model, promptVersion: result.promptVersion,
         sessions: 1 + facts.earlier_sessions.length, rounds: facts.session.rounds, analysisText: result.text, analysisJson: out,

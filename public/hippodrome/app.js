@@ -1252,7 +1252,31 @@
      "Analyse with AI". What he asks for is kept on the phone and sent each time. */
   var AKEY = 'bjfHippo.coachAsk';
   var coach = { busy: false, again: false, data: null, error: '', at: null, doneRound: null, asking: false, loaded: false };
-  function askText() { try { return localStorage.getItem(AKEY) || ''; } catch (e) { return ''; } }
+  /* His instructions to the AI as chips (v1.4.64): each a short name and what
+     the AI should do, all followed in every analysis. Kept on the phone (and in
+     each analysis, so another phone picks them up). The single instruction he
+     may have saved before becomes his first chip. */
+  var ASKS = 'bjfHippo.coachAsks';
+  var SUGGEST = [
+    { name: 'Side bets verdict', text: 'Tell me straight whether to stop, lower or keep each side bet, with what it costs me in £.' },
+    { name: 'Top mistakes', text: 'List my three costliest mistakes and the rule to remember for each.' },
+    { name: 'Short answers', text: 'Keep every answer to one or two short sentences.' },
+    { name: 'Betting discipline', text: 'Tell me if I am chasing losses or changing my bets too much, and what to do about it.' },
+  ];
+  var askEdit = null;   // null, or { i: index (-1 for a new one) }
+  function asks() {
+    var list = null;
+    try { list = JSON.parse(localStorage.getItem(ASKS) || 'null'); } catch (e) { list = null; }
+    if (!Array.isArray(list)) {
+      list = [];
+      var old = ''; try { old = localStorage.getItem(AKEY) || ''; } catch (e) { /* */ }
+      if (old) list.push({ name: shortName(old), text: old });
+    }
+    return list.filter(function (x) { return x && x.text; }).slice(0, 8);
+  }
+  function keepAsks(list) { try { localStorage.setItem(ASKS, JSON.stringify(list.slice(0, 8))); } catch (e) { /* storage off */ } }
+  function shortName(t) { var w = String(t).trim().split(/\s+/).slice(0, 3).join(' '); return w.length > 24 ? w.slice(0, 24) : w; }
+  function askText() { return asks().map(function (x, i) { return (i + 1) + '. ' + x.name + ': ' + x.text; }).join('\n'); }
   function coachLoad() {
     if (coach.loaded) return;
     coach.loaded = true;
@@ -1264,7 +1288,8 @@
         signedIn = true;
         coach.data = j.analysis.analysis_json;
         coach.at = j.analysis.created_at ? new Date(j.analysis.created_at.replace(' ', 'T') + 'Z') : null;
-        if (!askText() && coach.data.asked) { try { localStorage.setItem(AKEY, coach.data.asked); } catch (e) { /* */ } }
+        if (!asks().length && Array.isArray(coach.data.asked_list) && coach.data.asked_list.length) keepAsks(coach.data.asked_list);
+        else if (!asks().length && coach.data.asked) keepAsks([{ name: shortName(coach.data.asked), text: coach.data.asked }]);
         refreshCoach();
       }
     }).catch(function () { /* no signal */ });
@@ -1281,7 +1306,7 @@
     pushNow(v.id).then(function () {
       if (signedIn === false) { if (asked) openSignIn(); throw new Error('Sign in to use the AI coach.'); }
       return fetch('/api/card/analyse', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visit_id: v.id, request: askText() }) });
+        body: JSON.stringify({ visit_id: v.id, request: askText(), requests: asks() }) });
     }).then(function (r) {
       if (r.status === 401) { signedIn = false; if (asked) openSignIn(); throw new Error('Sign in to use the AI coach.'); }
       return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'The coach could not answer.'); return j; });
@@ -1314,22 +1339,42 @@
     return '<div class="coach-strip" id="coachStrip"><span class="cs-title">AI coach</span>' + inner
       + '<button type="button" class="link" data-tab="history">more</button></div>';
   }
+  /** His instructions as chips, + Add, one-tap suggestions; the form when adding or editing. */
+  function askHTML() {
+    var list = asks(), html = '<div class="coach-ask" id="askBox"><div class="ask-head"><b>Your instructions to the AI</b>'
+      + '<span class="ask-note">saved · followed in every analysis</span></div><div class="ask-chips">'
+      + list.map(function (x, i) {
+        return '<span class="ask-chip' + (askEdit && askEdit.i === i ? ' on' : '') + '"><button type="button" class="ac-name" data-ask="' + i + '" title="' + esc(x.text) + '">' + esc(x.name) + '</button>'
+          + '<button type="button" class="ac-x" data-ask-rm="' + i + '" aria-label="Remove ' + esc(x.name) + '">×</button></span>';
+      }).join('')
+      + (list.length < 8 ? '<button type="button" class="ask-add" id="askAdd">+ Add</button>' : '') + '</div>';
+    if (askEdit) {
+      var cur = askEdit.i >= 0 ? list[askEdit.i] : { name: '', text: '' };
+      html += '<div class="ask-form"><label for="askName">Short name</label><input id="askName" maxlength="24" placeholder="e.g. Side bets verdict" value="' + esc(cur.name) + '">'
+        + '<label for="askText">What should the AI do?</label><textarea id="askText" rows="3" maxlength="300" placeholder="e.g. Tell me straight whether to stop my side bets">' + esc(cur.text) + '</textarea>'
+        + '<div class="tn-row"><button type="button" class="primary" id="askSave">Save</button><button type="button" class="link" id="askCancel">Cancel</button></div></div>';
+    } else {
+      var have = list.map(function (x) { return x.name; });
+      var sugg = SUGGEST.filter(function (x) { return have.indexOf(x.name) === -1; });
+      if (sugg.length && list.length < 8) {
+        html += '<div class="ask-sugg"><span class="ask-note">Add with one tap:</span>' + sugg.map(function (x) {
+          return '<button type="button" class="sugg-chip" data-sugg="' + esc(x.name) + '" title="' + esc(x.text) + '">+ ' + esc(x.name) + '</button>';
+        }).join('') + '</div>';
+      }
+    }
+    return html + '</div>';
+  }
   function coachPanel() {
-    var a = coach.data, ask = askText();
+    var a = coach.data;
     var html = '<section class="coach" id="coachPanel"><div class="coach-head"><h2>AI coach</h2>'
       + '<button type="button" class="primary" id="coachRun"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Analyse with AI') + '</button></div>'
-      + '<div class="coach-ask">' + (coach.asking
-        ? '<label for="coachAskText">What kind of analysis do you want from the AI?</label><textarea id="coachAskText" rows="3" maxlength="500" placeholder="e.g. Focus on my side bets and tell me straight if I should stop them; list the hands I keep getting wrong">' + esc(ask) + '</textarea>'
-          + '<p class="ask-note">Saved as your instruction: the AI follows it in every analysis, after every round and when you tap Analyse with AI.</p>'
-          + '<div class="tn-row"><button type="button" class="primary" id="coachAskSave">Save</button><button type="button" class="link" id="coachAskCancel">Cancel</button></div>'
-        : (ask ? '<span>Your instruction to the AI: <b>' + esc(ask) + '</b></span> <span class="ask-note">saved, followed every time</span> <button type="button" class="link" id="coachAskEdit">change</button>'
-          : '<button type="button" class="link" id="coachAskEdit">Tell the AI what kind of analysis you want</button>')) + '</div>';
+      + askHTML();
     if (signedIn === false) html += '<p class="muted">The AI coach needs your account. <button type="button" class="link" id="signInOpen">Sign in</button></p>';
     if (coach.error) html += '<p class="warn">' + esc(coach.error) + '</p>';
     if (coach.busy && !a) html += '<p class="muted">Looking at this session…</p>';
     if (a) {
       var row = function (t, v) { return v ? '<div class="coach-row"><h3>' + t + '</h3><p>' + esc(v) + '</p></div>' : ''; };
-      html += (a.your_request ? row('Your instruction', a.your_request) : '')
+      html += (a.your_request ? row('Your instructions', a.your_request) : '')
         + row('This session', a.summary)
         + row('Where the money goes', a.where_the_money_goes)
         + ((a.side_bets_advice || []).length ? '<div class="coach-row"><h3>Side bets</h3>' + a.side_bets_advice.map(function (x) {
@@ -1453,12 +1498,23 @@
     if (t.id === 'analyseNow') { if (signedIn === false) { openSignIn(); return; } showTab('history'); runCoach(true); return; }
     if (t.id === 'signInOpen') { openSignIn(); return; }
     if (t.id === 'siCancel') { closeSignIn(); return; }
-    if (t.id === 'coachAskEdit') { coach.asking = true; refreshCoach(); var ta = $('coachAskText'); if (ta) ta.focus(); return; }
-    if (t.id === 'coachAskCancel') { coach.asking = false; refreshCoach(); return; }
-    if (t.id === 'coachAskSave') {
-      var txt = ($('coachAskText') || {}).value || '';
-      try { if (txt.trim()) localStorage.setItem(AKEY, txt.trim().slice(0, 500)); else localStorage.removeItem(AKEY); } catch (e2) { /* storage off */ }
-      coach.asking = false; refreshCoach(); return;
+    if (t.id === 'askAdd') { askEdit = { i: -1 }; refreshCoach(); var an = $('askName'); if (an) an.focus(); return; }
+    if (t.dataset.ask) { askEdit = { i: +t.dataset.ask }; refreshCoach(); return; }
+    if (t.dataset.askRm) { var la = asks(); la.splice(+t.dataset.askRm, 1); keepAsks(la); askEdit = null; refreshCoach(); return; }
+    if (t.dataset.sugg) {
+      var sg = SUGGEST.filter(function (x) { return x.name === t.dataset.sugg; })[0], ls = asks();
+      if (sg && ls.length < 8) { ls.push({ name: sg.name, text: sg.text }); keepAsks(ls); }
+      refreshCoach(); return;
+    }
+    if (t.id === 'askCancel') { askEdit = null; refreshCoach(); return; }
+    if (t.id === 'askSave') {
+      var nm = (($('askName') || {}).value || '').trim(), tx = (($('askText') || {}).value || '').trim(), lv = asks();
+      if (tx) {
+        var item = { name: (nm || shortName(tx)).slice(0, 24), text: tx.slice(0, 300) };
+        if (askEdit && askEdit.i >= 0) lv[askEdit.i] = item; else lv.push(item);
+        keepAsks(lv);
+      }
+      askEdit = null; refreshCoach(); return;
     }
     if (t.dataset.rmbox) { removeBox(+t.dataset.rmbox); return; }
     if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); look.target = 'you'; pick = null; renderLookup(); return; }

@@ -81,18 +81,23 @@ const panel = async () => (await page.innerText('#coachPanel')).replace(/\s+/g, 
 ok('"more": History, the coach\'s answers in full, "Where the money goes" among them', /This session/.test(await panel()) && /Where the money goes/.test(await panel()) && /Side bets/.test(await panel())
   && /Where the mistakes are/.test(await panel()) && /Next/.test(await panel()), (await panel()).slice(0, 300));
 ok('…and the round below it, with the dealer bust and "Won £400"', /Won £400/.test(await page.innerText('#tab-history .hround')) && /Bust 26/.test(await page.innerText('#tab-history .hround')));
-await page.click('#coachAskEdit');
-ok('the box: "What kind of analysis do you want from the AI?", noting it is saved and followed', /What kind of analysis do you want from the AI\?/.test(await panel())
-  && /Saved as your instruction: the AI follows it in every analysis/.test(await panel()), await panel());
-await page.fill('#coachAskText', 'Tell me if I should stop the side bets tonight.');
-await page.click('#coachAskSave');
-ok('his instruction is kept, and it says so: "Your instruction to the AI: … saved, followed every time"', /Your instruction to the AI: Tell me if I should stop the side bets tonight\. saved, followed every time/.test(await panel()), await panel());
+ok('his instructions to the AI: chips, "+ Add", one-tap suggestions (saved, followed in every analysis)', /Your instructions to the AI saved · followed in every analysis/.test(await panel())
+  && !!(await page.$('#askAdd')) && (await page.$$('#askBox .sugg-chip')).length === 4, await panel());
+await page.click('#askAdd');
+await page.fill('#askName', 'Stop side bets?');
+await page.fill('#askText', 'Tell me if I should stop the side bets tonight.');
+await page.click('#askSave');
+ok('…"+ Add", a short name and what to do, Save: a chip "Stop side bets?"', (await page.$$eval('#askBox .ac-name', (b) => b.map((x) => x.textContent).join())) === 'Stop side bets?');
+await page.click('#askBox [data-sugg="Top mistakes"]');
+ok('…a suggestion with one tap: "Top mistakes" is a chip too', (await page.$$eval('#askBox .ac-name', (b) => b.map((x) => x.textContent).join())) === 'Stop side bets?,Top mistakes');
 await page.click('#coachRun');
 ok('"Analyse with AI": asked again, with his request', await waitCoach(2) && cardRows().length === 2);
-await page.waitForFunction(() => /Your instruction\n/.test(document.getElementById('coachPanel').innerText), null, { timeout: 30000 }).catch(() => {});
+await page.waitForFunction(() => /Your instructions\n/.test(document.getElementById('coachPanel').innerText), null, { timeout: 30000 }).catch(() => {});
 rows = cardRows(); A = JSON.parse(rows[1].analysis_json);
-ok('…and the AI follows it: "Your instruction" answered first', A.asked === 'Tell me if I should stop the side bets tonight.' && A.your_request && A.your_request.length > 10
-  && /Your instruction [^:]/.test(await panel()), JSON.stringify(A).slice(0, 400));
+ok('…and the AI gets both, numbered, and answers them first: "Your instructions"', A.asked === '1. Stop side bets?: Tell me if I should stop the side bets tonight.\n2. Top mistakes: List my three costliest mistakes and the rule to remember for each.'
+  && A.asked_list.length === 2 && A.your_request && A.your_request.length > 10 && /Your instructions [^t]/.test(await panel()), JSON.stringify(A).slice(0, 500));
+await page.click('#askBox [data-ask-rm="1"]');
+ok('× removes a chip', (await page.$$eval('#askBox .ac-name', (b) => b.map((x) => x.textContent).join())) === 'Stop side bets?');
 if (!mock) console.log('        your_request: ' + A.your_request);
 ok('the practice game\'s lifetime review does not pick these up', (await (await context.request.get('/api/analyses/lifetime/latest')).json()).analysis === null);
 

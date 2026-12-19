@@ -492,3 +492,17 @@ span.ask-note { margin: 0; }
 .sheet-box label { display: block; font-weight: 700; font-size: 14px; margin-top: 10px; }
 .sheet-box input { display: block; width: 100%; margin-top: 4px; font: inherit; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
 .saved-line .link { padding: 0; font-size: inherit; }
+
+/* v1.4.64: his instructions to the AI as chips. */
+.ask-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin-bottom: 6px; }
+.ask-chips, .ask-sugg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ask-sugg { margin-top: 8px; }
+.ask-chip { display: inline-flex; align-items: center; border: 1.5px solid var(--green); background: var(--good-soft); border-radius: 999px; overflow: hidden; }
+.ask-chip.on { box-shadow: 0 0 0 2px var(--gold); }
+.ask-chip .ac-name { border: 0; background: none; color: var(--green); font-weight: 800; font-size: 14px; padding: 6px 4px 6px 12px; }
+.ask-chip .ac-x { border: 0; background: none; color: var(--danger); font-weight: 800; font-size: 16px; padding: 4px 10px 4px 6px; }
+.ask-add { border: 1.5px dashed var(--green); background: #fff; color: var(--green); border-radius: 999px; font-weight: 800; font-size: 14px; padding: 6px 12px; }
+.sugg-chip { border: 1px dashed var(--border); background: #fff; color: var(--text); border-radius: 999px; font-size: 13px; font-weight: 600; padding: 5px 10px; }
+.ask-form { margin-top: 8px; }
+.ask-form label { display: block; font-weight: 700; font-size: 13px; margin: 6px 0 3px; }
+.ask-form input, .ask-form textarea { width: 100%; font: inherit; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
