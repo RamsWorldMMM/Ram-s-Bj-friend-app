@@ -297,6 +297,43 @@ const L6 = (await visits())[0].lookups.slice(-2);
 ok('split, the dealer busts: "Won 3 bets · Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won"',
   /^Won 3 bets Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won · dealer bust \(26\)/.test(await ans()) && L6[0].units === 2 && L6[1].units === 1, (await ans()) + ' ' + J(L6));
 ok('…the round line adds them up: "Box 1 won 3 · Won 3 bets"', /This round: Box 1 won 3 · Won 3 bets/.test(await page.innerText('#roundLine')), await page.innerText('#roundLine').catch(() => ''));
+console.log('\nSUITS AND SIDE BETS');
+const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .seat:nth-child(2) .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.textContent).join());
+const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.textContent).join());
+const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
+const suitT = (pad, st) => page.click(`[data-pad="${pad}"][data-suit="${st}"]`);
+ok('his keypad has J, Q and K, and four suits in red and black', (await page.$$('#you .key')).length === 13 && (await page.$$('#youSuits .suitkey')).length === 4
+  && !!(await page.$('#youSuits .suitkey.red[data-suit="H"]')) && !!(await page.$('#dealerSuits .suitkey.black[data-suit="S"]')));
+await page.click('#clearBtn');
+await page.click('[data-you="7"]'); await suitT('you', 'D');
+await page.click('[data-you="7"]'); await suitT('you', 'D');
+ok('7♦ 7♦: his cards show their suit, in red', (await mine()) === 'red:7♦,red:7♦', await mine());
+ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs: Perfect pair, pays 30 to 1/.test(await sideT()) && /TriLux, Super3: tap the dealer's suit/.test(await sideT()), await sideT());
+await page.click('[data-dealer="7"]'); await suitT('dealer', 'D');
+ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux: Three of a kind, pays 30 to 1/.test(await sideT()) && /Super3: Suited trips, pays 270 to 1/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
+ok('…the play does not care about suits: 7, 7 v 7, Split', /^Split/.test(await ans()), await ans());
+e = await lastE();
+ok('saved with the suits, the dealer\'s suit and the side bets', e.suits.join() === 'D,D' && e.up_suit === 'D' && e.side.pairs === 'Perfect pair'
+  && e.side.trilux === 'Three of a kind' && e.side.super3 === 'Suited trips', J(e));
+await page.click('#clearBtn');
+await page.click('[data-you="K"]'); await suitT('you', 'H');
+await page.click('[data-you="Q"]'); await suitT('you', 'H');
+await page.click('[data-dealer="A"]'); await suitT('dealer', 'H');
+ok('K♥ Q♥ v A♥: a pair of 10s for the play (Stand), but No pair for the side bet', /^Stand Pair of 10s v A/.test(await ans()) && /Pairs: no win/.test(await sideT()), (await ans()) + ' | ' + (await sideT()));
+ok('…TriLux Mini Royal 100 to 1, Super3 Straight flush 180 to 1', /TriLux: Mini Royal, pays 100 to 1/.test(await sideT()) && /Super3: Straight flush, pays 180 to 1/.test(await sideT()), await sideT());
+await suitT('dealer', 'S');
+ok('a second suit tap changes it (A♠): TriLux Straight 10 to 1, Super3 no win', (await dealerC()) === 'black:A♠' && /TriLux: Straight, pays 10 to 1/.test(await sideT()) && /Super3: no win/.test(await sideT()), await sideT());
+await page.click('#undoBtn');
+ok('…Undo puts back A♥ (Mini Royal again)', (await dealerC()) === 'red:A♥' && /Mini Royal/.test(await sideT()));
+await page.click('#clearBtn');
+await page.click('[data-you="8"]'); await suitT('you', 'H');
+await page.click('[data-you="8"]'); await suitT('you', 'S');
+ok('8♥ 8♠: Mixed pair, pays 5 to 1', /Pairs: Mixed pair, pays 5 to 1/.test(await sideT()) && (await mine()) === 'red:8♥,black:8♠', (await sideT()) + ' ' + (await mine()));
+await taps(['9', '9'], '5');
+ok('no suits tapped: no side-bet line, nothing asked (he may play no side bets)', !(await page.$('#sideLine')) && (await mine()) === 'black:9,black:9');
+await taps(['A', 'K'], 'K');
+ok('A, K v a K: a 10 card showing, so his blackjack waits for the dealer\'s second card', /^Blackjack Add the dealer's cards to see won or lost/.test(await ans()), await ans());
+
 console.log('\nTONIGHT\'S TOTAL, TYPED ON THE CARD');
 await page.click('#tonightBtn');
 await page.fill('#tonightAmount', '200');

@@ -19,6 +19,9 @@ export const CASINOS = {
 };
 const ACTIONS = ['H', 'S', 'D', 'P', 'R'];
 const RESULTS = ['won', 'lost', 'push', 'blackjack', 'bust', 'surrendered'];
+const SUITS = ['S', 'H', 'D', 'C'];
+const SIDE_NAMES = ['No pair', 'Perfect pair', 'Colour pair', 'Mixed pair', 'Mini Royal', 'Straight flush', 'Three of a kind',
+  'Straight', 'Flush', 'Suited trips', 'No qualifying hand'];
 // Empty is unknown, not zero: Number(null) and Number('') are both 0, which
 // turned "hours not given" into "0 hours" and "result not given yet" into £0.
 const num = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
@@ -82,6 +85,14 @@ export function cleanSession(raw) {
         // Stood because the dealer drew (he had finished), not tapped.
         ...(x && x.implied === true ? { implied: true } : {}),
       })).filter((x) => x.cards.length >= 2 && x.answer && x.did) } : {}),
+      // Suits where he tapped them, and what the side bets paid (v1.4.39).
+      ...(Array.isArray(l.suits) && l.suits.some((x) => SUITS.includes(x)) ? { suits: l.suits.slice(0, 8).map((x) => (SUITS.includes(x) ? x : '')) } : {}),
+      ...(SUITS.includes(l.up_suit) ? { up_suit: l.up_suit } : {}),
+      ...(l.side && typeof l.side === 'object' && SIDE_NAMES.includes(l.side.pairs) ? { side: {
+        pairs: l.side.pairs,
+        ...(SIDE_NAMES.includes(l.side.trilux) ? { trilux: l.side.trilux } : {}),
+        ...(SIDE_NAMES.includes(l.side.super3) ? { super3: l.side.super3 } : {}),
+      } } : {}),
       // Won, lost or push, in bets (v1.4.36): a double counts two, a blackjack 1½.
       ...(RESULTS.includes(l.result) && Number.isFinite(l.units) && Math.abs(l.units) <= 8 ? { result: l.result, units: l.units } : {}),
     })).filter((l) => l.cards.length >= 2 && l.up && l.answer),

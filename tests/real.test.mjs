@@ -73,6 +73,7 @@ ok('…no "what he did" entered: no such figures', !('played_differently_from_th
 const did = cleanSession({ id: 'visit-0006-abcd', casino: 'hippodrome', played_on: '2026-12-26', updated_at: '2026-12-26T23:00:00.000Z',
   lookups: [
     { id: 'd1', cards: ['5', '6', '8'], up: '5', answer: 'D', situation: 'Hard 11 v 5', box: 1, doubled: true, result: 'won', units: 2,
+      suits: ['H', 'X', ''], up_suit: 'D', side: { pairs: 'No pair', trilux: 'Straight', super3: 'paid me a fortune' },
       steps: [{ cards: ['5', '6'], answer: 'D', did: 'D', situation: 'Hard 11 v 5' }] },
     { id: 'd2', cards: ['8', '3', '10'], up: '6', answer: 'D', situation: 'Hard 11 v 6', box: 1, hand: 1, split: true, doubled: true,
       steps: [{ cards: ['8', '8'], answer: 'P', did: 'P', situation: 'Pair of 8s v 6' }, { cards: ['8', '3'], answer: 'D', did: 'D', situation: 'Hard 11 v 6' }] },
@@ -89,6 +90,8 @@ ok('what he did is kept: doubled, split hand 1, each decision with what the card
 ok('…broken decisions dropped, odd fields ignored (hand 7, split "yes")', d3e.steps.length === 1 && !('hand' in d4e) && !('split' in d4e) && !('doubled' in d3e));
 ok('…won or lost kept in bets (doubled win +2, loss −1); a broken one dropped', d1e.result === 'won' && d1e.units === 2 && d3e.result === 'lost' && d3e.units === -1
   && !('result' in d4e) && !('units' in d4e) && !('result' in d2e));
+ok('…suits, the dealer\'s suit and the side bets kept; unknown suits and names dropped', d1e.suits.join() === 'H,,' && d1e.up_suit === 'D'
+  && d1e.side.pairs === 'No pair' && d1e.side.trilux === 'Straight' && !('super3' in d1e.side) && !('suits' in d2e) && !('side' in d2e), JSON.stringify(d1e));
 ok('…a stand the card worked out (the dealer drew) is marked as such', d3e.steps[0].implied === true && !('implied' in d1e.steps[0]));
 const R4 = summariseReal([did], ['Hard 16 v 10']);
 const L4 = R4.looked_up_on_the_card;

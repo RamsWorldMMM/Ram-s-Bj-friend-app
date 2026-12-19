@@ -99,8 +99,50 @@
     super: [['Suited three of a kind', 270], ['Straight flush', 180], ['Three of a kind', 90]],
   };
 
+  /* What the side bets pay on cards he typed in with their suits (v1.4.39),
+     settled exactly as index.html does (pairOutcome, classifyThree,
+     triluxOutcome, superOutcome; tests/hippodrome.test compares every
+     combination). Cards here are { r: 'K', s: 'H' }: the rank as dealt (a K
+     and a Q are not a pair), the suit as S, H, D or C. */
+  var SUIT_ICON = { S: '♠', H: '♥', D: '♦', C: '♣' };
+  function isRed(s) { return s === 'H' || s === 'D'; }
+  function pairOutcome(cards) {
+    if (cards[0].r !== cards[1].r) return { name: 'No pair', mult: 0 };
+    if (cards[0].s === cards[1].s) return { name: 'Perfect pair', mult: 30 };
+    if (isRed(cards[0].s) === isRed(cards[1].s)) return { name: 'Colour pair', mult: 10 };
+    return { name: 'Mixed pair', mult: 5 };
+  }
+  function pokerValues(cards) {
+    return cards.map(function (c) { return c.r === 'A' ? 14 : c.r === 'K' ? 13 : c.r === 'Q' ? 12 : c.r === 'J' ? 11 : Number(c.r); })
+      .sort(function (a, b) { return a - b; });
+  }
+  function classifyThree(cards) {
+    var v = pokerValues(cards);
+    var flush = cards.every(function (c) { return c.s === cards[0].s; }), trips = v[0] === v[2];
+    var straight = (v[1] === v[0] + 1 && v[2] === v[1] + 1) || (v[0] === 2 && v[1] === 3 && v[2] === 14);
+    return { flush: flush, trips: trips, straight: straight, straightFlush: flush && straight,
+      miniRoyal: flush && v[0] === 12 && v[1] === 13 && v[2] === 14, suitedTrips: flush && trips };
+  }
+  function triluxOutcome(cards) {
+    var x = classifyThree(cards);
+    if (x.miniRoyal) return { name: 'Mini Royal', mult: 100 };
+    if (x.straightFlush) return { name: 'Straight flush', mult: 35 };
+    if (x.trips) return { name: 'Three of a kind', mult: 30 };
+    if (x.straight) return { name: 'Straight', mult: 10 };
+    if (x.flush) return { name: 'Flush', mult: 5 };
+    return { name: 'No qualifying hand', mult: 0 };
+  }
+  function superOutcome(cards) {
+    var x = classifyThree(cards);
+    if (x.suitedTrips) return { name: 'Suited trips', mult: 270 };
+    if (x.straightFlush) return { name: 'Straight flush', mult: 180 };
+    if (x.trips) return { name: 'Three of a kind', mult: 90 };
+    return { name: 'No qualifying hand', mult: 0 };
+  }
+
   root.BJFHippo = {
     UPS: UPS, CHART: { hard: HARD, soft: SOFT, pairs: PAIRS }, NAMES: NAMES, SIDE: SIDE,
     rankOf: rankOf, upKey: upKey, handValue: handValue, pairKey: pairKey, decide: decide, label: label,
+    SUIT_ICON: SUIT_ICON, isRed: isRed, pairOutcome: pairOutcome, triluxOutcome: triluxOutcome, superOutcome: superOutcome,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

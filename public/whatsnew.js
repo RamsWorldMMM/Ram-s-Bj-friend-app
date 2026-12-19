@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.39',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'The Hippodrome card now takes suits: tap a card, then its suit (♠ ♥ ♦ ♣), and it shows in red or black. With your two cards\' suits it tells you what Pairs paid; add the dealer\'s suit and it tells you TriLux and Super3 too, settled exactly as in the practice game. Suits are optional: if you play no side bets, skip them.' },
+        { kind: 'change', text: 'J, Q and K now have their own keys on the Hippodrome card. For the play they count as 10; for the side bets they are their own rank (a K and a Q are not a pair).' },
+      ],
+    },
+    {
       version: '1.4.38',
       date: '19 December 2026',
       items: [

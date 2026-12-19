@@ -212,3 +212,17 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 .tn-amt { display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 18px; }
 .tn-amt input { width: 120px; font: inherit; font-weight: 700; padding: 8px 10px; border: 2px solid var(--border); border-radius: 10px; }
 .tn-msg { color: var(--danger); font-size: 14px; font-weight: 600; }
+
+/* Suits and side bets (v1.4.39): 13 ranks, then the four suits in red and black. */
+.pad { grid-template-columns: repeat(7, 1fr); }
+.pad .key { font-size: 18px; padding: 11px 0; }
+.suits { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 6px; align-items: center; margin-top: 6px; }
+.suits-label { font-size: 11px; color: var(--muted); line-height: 1.15; }
+.suitkey { border: 1px solid var(--border); background: var(--panel); border-radius: 10px; padding: 6px 0; font-size: 24px; line-height: 1.1; }
+.suitkey.red { color: #C21F1F; } .suitkey.black { color: #111; }
+.suitkey.on { outline: 3px solid var(--gold); outline-offset: -2px; background: #FFFBEA; }
+.felt .card i { font-size: 20px; }
+.subhand .card i { font-size: 15px; }
+.side-line { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; margin: -2px 0 10px; font-size: 14px; }
+.sb-title { font-weight: 800; }
+.sb-win { color: var(--win); font-weight: 700; }
