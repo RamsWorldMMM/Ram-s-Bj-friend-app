@@ -313,12 +313,17 @@ const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .s
 const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
 const suitT = (st) => page.click(`#suits [data-suit="${st}"]`);
-ok('no side bets chosen: no suit keys, and the card says so ("Side bets you play: none · choose")', !(await page.$('#suits'))
-  && /Side bets you play: none · choose/.test(await page.textContent('#sidePlay')));
+ok('no side bets chosen: the suit keys are still there ("Tap the suit, then the card"); "Side bets you play: none · choose"', !!(await page.$('#suits'))
+  && /Tap the suit, then the card/.test((await page.innerText('#suits')).replace(/\s+/g, ' ')) && /Side bets you play: none · choose/.test(await page.textContent('#sidePlay')));
+await page.click('#clearBtn');
+await suitT('H');
+ok('…a suit tapped: "Now tap the card", the keys are hearts', /Now tap the card/.test((await page.innerText('#suits')).replace(/\s+/g, ' ')) && !!(await page.$('#keys .cardkey.red')));
+await K('you', '5'); await suitT('H'); await K('you', '5'); await K('dealer', '6');
+ok('…the cards come in their colour (5♥ 5♥), and with no side bets chosen there is no side-bet line', (await mine()) === 'red:5♥,red:5♥' && !(await page.$('#sideLine')), await mine());
 await page.click('#sidePlay [data-tab="side"]');
 await page.click('[data-sidebet="pairs"]');
 await page.click('[data-tab="lookup"]');
-ok('Pairs chosen on the Side bets tab: the suit keys appear; "Side bets you play: Pairs"', !!(await page.$('#suits')) && /Side bets you play: Pairs · change/.test(await page.textContent('#sidePlay')));
+ok('Pairs chosen on the Side bets tab: "Side bets you play: Pairs"', !!(await page.$('#suits')) && /Side bets you play: Pairs · change/.test(await page.textContent('#sidePlay')));
 await page.click('#clearBtn');
 await suitT('H'); await K('you', '5');
 await suitT('H'); await K('you', '5');

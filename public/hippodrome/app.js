@@ -251,7 +251,6 @@
     play[k] = !play[k];
     if (k === 'super3' && play.super3) play.trilux = true;     // Super3 needs TriLux
     if (k === 'trilux' && !play.trilux) play.super3 = false;
-    if (!playsSide()) armed = '';
     try { localStorage.setItem(SKEY, JSON.stringify(play)); } catch (e) { /* storage off */ }
   }
   var MAX_DEALER = 10;
@@ -437,7 +436,8 @@
       + '<button type="button" class="seg-dealer' + (you ? '' : ' on') + '" data-target="dealer">Dealer</button></div>'
       + (history.length ? '<button type="button" class="tool" id="undoBtn">Undo</button>' : '')
       + '<button type="button" class="tool" id="clearBtn">' + (many ? 'Clear all' : 'Clear') + '</button></div>'
-      + (playsSide() ? '<div class="suits" id="suits"><span class="suits-label">' + (armed ? 'Now the card' : 'Suit first<br>(side bets)') + '</span>' + suits + '</div>' : '')
+      // The suits are always there (v1.4.44): the cards in their colour, whether or not he plays side bets.
+      + '<div class="suits" id="suits"><span class="suits-label">' + (armed ? 'Now tap<br>the card' : 'Tap the suit,<br>then the card') + '</span>' + suits + '</div>'
       + '<div class="pad" id="keys">' + keys + '</div></div>';
   }
   /* Drawn as the practice game draws them (v1.4.40): rank and suit in the
@@ -599,7 +599,7 @@
       + '<p class="muted small">The keypad goes to the dealer after your two cards, and back to you after his face-up card; tap "Your cards" or "Dealer" (or the felt) to switch yourself. '
       + 'Took a card? Just tap it: that counts as a hit. Doubled: tap Double, then the one card you got. '
       + 'Split: tap Split, then each hand\'s next card, one hand at a time. Undo takes back the last tap. '
-      + 'Side bets: choose the ones you play on the Side bets tab; then tap the suit first, then the card, and it shows what each won or lost. '
+      + 'Suits: tap the suit, then the card (the play does not depend on the suit; the side bets do). Choose the side bets you play on the Side bets tab and it shows what each won or lost. '
       + 'The plays go by the dealer\'s face-up card (marked); add his draws when he takes them. Once the round is over, the next card you tap starts the next one.</p>';
     recordAll();
     var fv = findVisit(loadReal());
@@ -752,7 +752,7 @@
       '<h2>Which side bets do you play?</h2>'
       + '<div class="sidepicks">' + pick('pairs', 'Pairs') + pick('trilux', 'TriLux') + pick('super3', 'Super3') + '</div>'
       + '<p class="muted small">Tap the ones you put chips on; the card remembers. On Lookup, tap the suit first, then the card: under the answer it shows what each one won or lost. '
-      + 'If you play none, leave them all off and the card asks for no suits.</p>'
+      + 'If you play none, leave them all off: the suits are still there for the cards\' colours.</p>'
       + '<h2>Pairs</h2><p>A bet that <b>your first two cards are a pair</b> (the same rank: 7 and 7; a K and a Q are not a pair). Anything else loses the bet.</p>'
       + table([['Perfect pair', 'same suit: ' + c('7', 'D') + ' ' + c('7', 'D'), '30 to 1'], ['Colour pair', 'same colour: ' + c('7', 'D') + ' ' + c('7', 'H'), '10 to 1'],
         ['Mixed pair', 'red and black: ' + c('7', 'D') + ' ' + c('7', 'S'), '5 to 1']])
