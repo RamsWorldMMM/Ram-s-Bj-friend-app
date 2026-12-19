@@ -328,3 +328,22 @@ main { padding: 8px 10px; }
 .side-line .sb-win { background: #E3F5EA; border-color: #8FD3AA; color: var(--win); font-weight: 700; }
 /* The suit row's label (v1.4.44): two short lines. */
 .suits-label { font-size: 11px; line-height: 1.2; white-space: nowrap; }
+
+/* His bets (v1.4.45): the practice game's panel — box tabs, main wager, three side bets with steppers and quick amounts. */
+.betboxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.betbox { border: 2px solid var(--border); background: var(--panel); border-radius: 999px; padding: 10px 4px; font-weight: 800; font-size: 16px; color: var(--muted); }
+.betbox.on { background: var(--green); border-color: var(--green); color: #fff; }
+.betcard { border: 2px solid #8FC9A8; border-radius: 16px; background: var(--panel); padding: 10px; margin: 4px 0 8px; }
+.bc-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.bc-top b { font-size: 17px; } .bc-top span { font-size: 13px; color: var(--muted); }
+.brow { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 5px; }
+.brow .bl { font-weight: 800; color: #4A5A52; } .brow small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.bline { display: grid; grid-template-columns: 42px 66px 42px repeat(4, 1fr); gap: 5px; align-items: stretch; }
+.bline.bmain { grid-template-columns: 50px 1fr 50px; }
+.bst { border: 1px solid var(--border); background: #F7F9F8; border-radius: 12px; font-size: 22px; font-weight: 800; min-height: 46px; }
+.bval { width: 100%; min-width: 0; text-align: center; font: inherit; font-weight: 800; font-size: 19px; border: 1px solid var(--border); border-radius: 12px; background: #F7F9F8; padding: 6px 2px; }
+.bpresets.bmain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.bp { border: 1px solid var(--border); background: #fff; border-radius: 12px; font-weight: 800; font-size: 13px; padding: 6px 0; min-height: 40px; }
+.bpresets.bmain .bp { font-size: 16px; min-height: 46px; }
+.bp.on { background: var(--good-soft); border-color: var(--green); color: var(--green); }
+#betWarn { margin: 8px 0 0; font-size: 14px; }

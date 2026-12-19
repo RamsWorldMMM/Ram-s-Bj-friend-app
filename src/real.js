@@ -94,11 +94,23 @@ export function cleanSession(raw) {
         ...(SIDE_NAMES.includes(l.side.trilux) ? { trilux: l.side.trilux } : {}),
         ...(SIDE_NAMES.includes(l.side.super3) ? { super3: l.side.super3 } : {}),
       } } : {}),
+      // His bets on the box, in £, from the card's Bets tab (v1.4.45).
+      ...cleanBet(l.bet),
       // Won, lost or push, in bets (v1.4.36): a double counts two, a blackjack 1½.
       ...(RESULTS.includes(l.result) && Number.isFinite(l.units) && Math.abs(l.units) <= 8 ? { result: l.result, units: l.units } : {}),
     })).filter((l) => l.cards.length >= 2 && l.up && l.answer),
     updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
   };
+}
+
+function cleanBet(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const bet = {};
+  for (const k of ['main', 'pairs', 'trilux', 'super3']) {
+    const v = num(raw[k]);
+    if (v != null && v > 0 && v <= 100000) bet[k] = v;
+  }
+  return Object.keys(bet).length ? { bet } : {};
 }
 
 /** What the visit won or lost: the figure he gave, or cash out less cash in. */

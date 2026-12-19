@@ -67,8 +67,11 @@ ok('side bets: what each costs, plainly (Pairs £5.79, TriLux £5.99, Super3 £1
   && /about £5\.99 of every £100 you put on TriLux/.test(side) && /about £11\.07 of every £100 you put on Super3/.test(side), side.slice(0, 300));
 ok('…each bet explained with cards (Perfect pair 7♦ 7♦), and the 33 vs 30 TriLux question flagged', /your first two cards are a pair/.test(side) && /same suit: 7♦ 7♦/.test(side)
   && /30 to 1 \*/.test(side) && /33 to 1: check the felt/.test(side));
-ok('…with a choice of the side bets he plays, none at first', (await page.$$('#tab-side [data-sidebet]')).length === 3 && !(await page.$('#tab-side .sidepick.on')));
-ok('three tabs, Lookup, Chart, Side bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,Chart,Side bets'
+ok('…with the bet panel: Box 1, main wager and three side bets, all £0 at first', !!(await page.$('#betCard'))
+  && (await page.$$eval('#betCard .bval', (i) => i.map((x) => x.dataset.bfield + '=' + x.value).join())) === 'main=0,pairs=0,trilux=0,super3=0'
+  && (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£400,£700,£1,500'
+  && (await page.$$eval('#betCard [data-bset="pairs"]', (b) => b.map((x) => x.textContent).join())) === '£0,£100,£200,£400');
+ok('three tabs, Lookup, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,Chart,Bets'
   && !(await page.$('#tab-rules')));
 
 await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
@@ -313,25 +316,34 @@ const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .s
 const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
 const suitT = (st) => page.click(`#suits [data-suit="${st}"]`);
-ok('no side bets chosen: the suit keys are still there ("Tap the suit, then the card"); "Side bets you play: none · choose"', !!(await page.$('#suits'))
-  && /Tap the suit, then the card/.test((await page.innerText('#suits')).replace(/\s+/g, ' ')) && /Side bets you play: none · choose/.test(await page.textContent('#sidePlay')));
+ok('no bets set: the suit keys are still there ("Tap the suit, then the card"); "Your bets: not set · set them"', !!(await page.$('#suits'))
+  && /Tap the suit, then the card/.test((await page.innerText('#suits')).replace(/\s+/g, ' ')) && /Your bets: not set · set them/.test(await page.textContent('#sidePlay')));
 await page.click('#clearBtn');
 await suitT('H');
 ok('…a suit tapped: "Now tap the card", the keys are hearts', /Now tap the card/.test((await page.innerText('#suits')).replace(/\s+/g, ' ')) && !!(await page.$('#keys .cardkey.red')));
 await K('you', '5'); await suitT('H'); await K('you', '5'); await K('dealer', '6');
 ok('…the cards come in their colour (5♥ 5♥), and with no side bets chosen there is no side-bet line', (await mine()) === 'red:5♥,red:5♥' && !(await page.$('#sideLine')), await mine());
 await page.click('#sidePlay [data-tab="side"]');
-await page.click('[data-sidebet="pairs"]');
+await page.click('[data-bset="pairs"][data-v="200"]');
+ok('Pairs £200 set on the Bets tab (quick amount), remembered on the phone', (await page.inputValue('#bet-pairs')) === '200'
+  && JSON.parse(await page.evaluate(() => localStorage.getItem('bjfHippo.bets')))[0].pairs === 200);
 await page.click('[data-tab="lookup"]');
-ok('Pairs chosen on the Side bets tab: "Side bets you play: Pairs"', !!(await page.$('#suits')) && /Side bets you play: Pairs · change/.test(await page.textContent('#sidePlay')));
+ok('…the Lookup says so: "Your bets: Pairs £200 · change"', /Your bets: Pairs £200 · change/.test(await page.textContent('#sidePlay')), await page.textContent('#sidePlay'));
 await page.click('#clearBtn');
 await suitT('H'); await K('you', '5');
 await suitT('H'); await K('you', '5');
 await K('dealer', '6');
-ok('…only Pairs is shown: 5♥ 5♥, "Pairs · Perfect pair · won 30×"', /^Pairs Perfect pair · won 30×$/.test(await sideT()), await sideT());
+ok('…only Pairs is shown, at once: 5♥ 5♥, "Pairs £200 · Perfect pair · won £6,000"', /^Pairs £200 Perfect pair · won £6,000$/.test(await sideT()), await sideT());
 await page.click('[data-tab="side"]');
-await page.click('[data-sidebet="super3"]');
-ok('Super3 chosen: TriLux comes with it (Super3 only goes with TriLux)', (await page.$$eval('#tab-side .sidepick.on', (b) => b.map((x) => x.dataset.sidebet).join())) === 'pairs,trilux,super3');
+await page.click('[data-bset="super3"][data-v="100"]');
+ok('Super3 £100 without TriLux: "Super3 needs a TriLux bet"', /Super3 needs a TriLux bet/.test(await page.textContent('#betWarn')));
+await page.click('[data-bstep="trilux"][data-d="50"]');
+await page.click('[data-bstep="trilux"][data-d="50"]');
+ok('…TriLux + £50 twice: £100, and the warning goes', (await page.inputValue('#bet-trilux')) === '100' && !(await page.$('#betWarn')));
+await page.fill('#bet-main', '450');
+await page.press('#bet-main', 'Enter');
+await page.click('[data-bset="main"][data-v="400"]');
+ok('main wager typed (450), then the £400 quick amount: £400', (await page.inputValue('#bet-main')) === '400');
 await page.click('[data-tab="lookup"]');
 ok('the keypad has 13 card keys and four suits in red and black', (await page.$$('#keys .cardkey')).length === 13 && (await page.$$('#suits .suitkey')).length === 4
   && !!(await page.$('#suits .suitkey.red[data-suit="H"]')) && !!(await page.$('#suits .suitkey.black[data-suit="S"]')));
@@ -352,10 +364,10 @@ ok('…drawn like the practice game\'s cards: rank and suit in the corner, the s
     && getComputedStyle(c.querySelector('.corner.tl')).backgroundColor === 'rgba(0, 0, 0, 0)'
     && /Georgia/.test(getComputedStyle(c).fontFamily) && c.getAttribute('aria-label') === '7 of diamonds';
 }));
-ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs Perfect pair · won 30×/.test(await sideT()) && /TriLux, Super3 tap the dealer's suit/.test(await sideT()), await sideT());
+ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs £200 Perfect pair · won £6,000/.test(await sideT()) && /TriLux, Super3 tap the dealer's suit/.test(await sideT()), await sideT());
 await suitT('D');
 await K('dealer', '7');
-ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux Three of a kind · won 30×\*/.test(await sideT()) && /Super3 Suited trips · won 270×/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
+ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux £100 Three of a kind · won £3,000\*/.test(await sideT()) && /Super3 £100 Suited trips · won £27,000/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
 ok('…the play does not care about suits: 7, 7 v 7, Split', /^Split/.test(await ans()), await ans());
 e = await lastE();
 ok('saved with the suits, the dealer\'s suit and the side bets', e.suits.join() === 'D,D' && e.up_suit === 'D' && e.side.pairs === 'Perfect pair'
@@ -364,18 +376,29 @@ await page.click('#clearBtn');
 await suitT('H'); await K('you', 'K');
 await suitT('H'); await K('you', 'Q');
 await suitT('H'); await K('dealer', 'A');
-ok('K♥ Q♥ v A♥: a pair of 10s for the play (Stand), but No pair for the side bet', /^Stand Pair of 10s v A/.test(await ans()) && /Pairs lost/.test(await sideT()), (await ans()) + ' | ' + (await sideT()));
-ok('…TriLux Mini Royal 100 to 1, Super3 Straight flush 180 to 1', /TriLux Mini Royal · won 100×/.test(await sideT()) && /Super3 Straight flush · won 180×/.test(await sideT()), await sideT());
+ok('K♥ Q♥ v A♥: a pair of 10s for the play (Stand), but No pair for the side bet', /^Stand Pair of 10s v A/.test(await ans()) && /Pairs £200 lost/.test(await sideT()), (await ans()) + ' | ' + (await sideT()));
+ok('…TriLux Mini Royal 100 to 1, Super3 Straight flush 180 to 1', /TriLux £100 Mini Royal · won £10,000/.test(await sideT()) && /Super3 £100 Straight flush · won £18,000/.test(await sideT()), await sideT());
 await page.click('#undoBtn');
 ok('a wrong suit: Undo takes the A♥ back', (await dealerC()) === '');
 await suitT('S'); await K('dealer', 'A');
-ok('…A♠ instead: TriLux Straight 10 to 1, Super3 no win', (await dealerC()) === 'black:A♠' && /TriLux Straight · won 10×/.test(await sideT()) && /Super3 lost/.test(await sideT()), await sideT());
+ok('…A♠ instead: TriLux Straight 10 to 1, Super3 no win', (await dealerC()) === 'black:A♠' && /TriLux £100 Straight · won £1,000/.test(await sideT()) && /Super3 £100 lost/.test(await sideT()), await sideT());
 await suitT('C'); await suitT('C');
 ok('a suit tapped twice is dropped again (the keys plain)', !(await page.$('#suits .suitkey.on')) && !(await page.$('#keys .cardkey .k-s')));
 await page.click('#clearBtn');
 await suitT('H'); await K('you', '8');
 await suitT('S'); await K('you', '8');
-ok('8♥ 8♠: Mixed pair, pays 5 to 1', /Pairs Mixed pair · won 5×/.test(await sideT()) && (await mine()) === 'red:8♥,black:8♠', (await sideT()) + ' ' + (await mine()));
+ok('8♥ 8♠: Mixed pair, pays 5 to 1', /Pairs £200 Mixed pair · won £1,000/.test(await sideT()) && (await mine()) === 'red:8♥,black:8♠', (await sideT()) + ' ' + (await mine()));
+await page.click('#clearBtn');
+await suitT('S'); await K('you', 'K');
+await suitT('S'); await K('you', 'Q');
+await suitT('S'); await K('dealer', 'J');
+await page.click('[data-did="S"]');
+await K('dealer', '8');
+e = await lastE();
+ok('with his bets set, a whole hand in pounds: K♠ Q♠ v J♠, stood, dealer 18: "Won £400"', /^Won £400 Stood on 20 · dealer 18/.test(await ans()), await ans());
+ok('…and the side bets: Pairs £200 lost, TriLux £100 straight flush won £3,500, Super3 £100 straight flush won £18,000',
+  /Pairs £200 lost/.test(await sideT()) && /TriLux £100 Straight flush · won £3,500/.test(await sideT()) && /Super3 £100 Straight flush · won £18,000/.test(await sideT()), await sideT());
+ok('…saved with his bets', J(e.bet) === '{"main":400,"pairs":200,"trilux":100,"super3":100}' && e.result === 'won' && e.side.trilux === 'Straight flush', J(e));
 await taps(['9', '9'], '5');
 ok('no suits tapped: no side-bet line, nothing asked (he may play no side bets)', !(await page.$('#sideLine')) && (await mine()) === 'black:9,black:9');
 await taps(['A', 'K'], 'K');

@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.45',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: the "Bets" tab (was "Side bets") has the same bet panel as the practice game, box by box: main wager and Pairs, TriLux, Super3, remembered automatically. As soon as the cards that settle a side bet are in, the card says what it won or lost in pounds, e.g. "Pairs £200 · Colour pair · won £2,000". With the main wager set, won and lost for each box read in pounds too.' },
+      ],
+    },
+    {
       version: '1.4.44',
       date: '19 December 2026',
       items: [

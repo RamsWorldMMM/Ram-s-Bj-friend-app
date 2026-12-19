@@ -100,6 +100,11 @@
           if (sb.super3) entry.side.super3 = sb.super3.name;
           if (!Object.keys(entry.side).length) delete entry.side;
         }
+        if (j === 0 && anyStake(i)) {
+          var bx = stakeOf(i);
+          entry.bet = {};
+          ['main', 'pairs', 'trilux', 'super3'].forEach(function (k) { if (bx[k]) entry.bet[k] = bx[k]; });
+        }
         var key = JSON.stringify(entry);
         if (h.saved !== key) todo.push({ h: h, entry: entry, key: key });
       });
@@ -240,19 +245,30 @@
      card (armed), and the keys then show the cards of that suit. */
   var look = { boxes: [], active: 0, dealer: [], dealerSuits: [], target: 'you', canDouble: true, canSplit: true };
   var armed = '';
-  /* The side bets he plays (v1.4.43), chosen on the Side bets tab and kept on
-     the phone. None: no suit keys and no side-bet line. Super3 only goes with
-     TriLux, as at the table. */
-  var SKEY = 'bjfHippo.side';
-  var play = { pairs: false, trilux: false, super3: false };
-  try { var sv = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (sv) { play.pairs = !!sv.pairs; play.trilux = !!sv.trilux; play.super3 = !!sv.super3 && !!sv.trilux; } } catch (e) { /* none */ }
-  function playsSide() { return play.pairs || play.trilux || play.super3; }
-  function toggleSide(k) {
-    play[k] = !play[k];
-    if (k === 'super3' && play.super3) play.trilux = true;     // Super3 needs TriLux
-    if (k === 'trilux' && !play.trilux) play.super3 = false;
-    try { localStorage.setItem(SKEY, JSON.stringify(play)); } catch (e) { /* storage off */ }
+  /* His bets, box by box (v1.4.45), set on the Bets tab the way the practice
+     game's panel sets them (main in £100s: £400 / £700 / £1,500; Pairs, TriLux,
+     Super3 £0 to £400 in £50s) and kept on the phone. A side bet above £0 is one
+     he plays; Super3 only counts with a TriLux bet, as at the table. With the
+     main wager set, won and lost read in pounds. A new box starts with Box 1's. */
+  var BETKEY = 'bjfHippo.bets', MAIN_STEP = 100, SIDE_STEP = 50, SIDE_CAP = 400, MAIN_CAP = 100000;
+  var MAIN_PRESETS = [400, 700, 1500], SIDE_PRESETS = [0, 100, 200, 400];
+  var stakes = [], betBox = 0;
+  try { var sv = JSON.parse(localStorage.getItem(BETKEY) || 'null'); if (Array.isArray(sv)) stakes = sv; } catch (e) { /* none yet */ }
+  function stakeOf(i) {
+    i = Math.max(0, i);
+    if (!stakes[i] || typeof stakes[i] !== 'object') {
+      var f = stakes[0] && typeof stakes[0] === 'object' ? stakes[0] : null;
+      stakes[i] = { main: f ? f.main || 0 : 0, pairs: f ? f.pairs || 0 : 0, trilux: f ? f.trilux || 0 : 0, super3: f ? f.super3 || 0 : 0 };
+    }
+    return stakes[i];
   }
+  function setStake(i, k, v) {
+    v = Math.max(0, Math.min(k === 'main' ? MAIN_CAP : SIDE_CAP, Math.round(Number(String(v).replace(/[^0-9.]/g, '')) || 0)));
+    stakeOf(i)[k] = v;
+    try { localStorage.setItem(BETKEY, JSON.stringify(stakes)); } catch (e) { /* storage off */ }
+  }
+  function playsOf(i) { var x = stakeOf(i); return { pairs: x.pairs > 0, trilux: x.trilux > 0, super3: x.super3 > 0 && x.trilux > 0 }; }
+  function mainOf(b) { return stakeOf(look.boxes.indexOf(b)).main || 0; }
   var MAX_DEALER = 10;
   function upCard() { return look.dealer[0] || null; }
   function dealerDone() { return look.dealer.length > 1 && H.handValue(look.dealer.map(suit)).total >= 17; }
@@ -317,16 +333,23 @@
     return net;
   }
   function bets(n) { var a = Math.abs(n), w = Math.floor(a); return (a % 1 ? (w ? w : '') + '½' : String(a)) + (a === 1 ? ' bet' : ' bets'); }
-  function resultText(o) {
-    if (o.r === 'blackjack') return 'Blackjack · won 1½ bets';
+  // m: his main wager in £ for that box; with it, results read in pounds.
+  function resultText(o, m) {
+    if (o.r === 'blackjack') return 'Blackjack · won ' + (m ? money(1.5 * m) : '1½ bets');
     if (o.r === 'push') return 'Push · your bet back';
+    if (m) return (o.r === 'won' ? 'Won ' : 'Lost ') + money(o.units * m);
     return (o.r === 'won' ? 'Won' : 'Lost') + (Math.abs(o.units) !== 1 ? ' ' + bets(o.units) : '');
   }
-  function netText(n) { return n > 0 ? 'Won ' + bets(n) : n < 0 ? 'Lost ' + bets(n) : 'Even'; }
-  function netShort(n) {
-    var a = Math.abs(n), m = a === 1 ? '' : ' ' + (a % 1 ? (Math.floor(a) || '') + '½' : a);
-    return n > 0 ? 'Won' + m : n < 0 ? 'Lost' + m : 'Push';
+  function netText(n, m) {
+    if (m) return n > 0 ? 'Won ' + money(n * m) : n < 0 ? 'Lost ' + money(n * m) : 'Even';
+    return n > 0 ? 'Won ' + bets(n) : n < 0 ? 'Lost ' + bets(n) : 'Even';
   }
+  function netShort(n, m) {
+    if (m) return n > 0 ? 'Won ' + money(n * m) : n < 0 ? 'Lost ' + money(n * m) : 'Push';
+    var a = Math.abs(n), w = a === 1 ? '' : ' ' + (a % 1 ? (Math.floor(a) || '') + '½' : a);
+    return n > 0 ? 'Won' + w : n < 0 ? 'Lost' + w : 'Push';
+  }
+  function signed(x) { return (x > 0 ? '+' : x < 0 ? '−' : '') + money(x); }
   function resCls(n) { return n > 0 ? 'res-win' : n < 0 ? 'res-lose' : 'res-push'; }
   function dealerText() {
     var v = value(look.dealer);
@@ -336,16 +359,21 @@
   function roundLine() {
     var played = look.boxes.filter(function (b) { return b.hands[0].cards.length; });
     if (!played.length || (played.length < 2 && look.boxes.length < 2 && played[0].hands.length < 2)) return '';
-    var total = 0, parts = [];
+    var total = 0, pounds = 0, inPounds = true, side = 0, parts = [];
     for (var i = 0; i < look.boxes.length; i++) {
       var b = look.boxes[i];
       if (!b.hands[0].cards.length) continue;
-      var n = boxNet(b);
+      var n = boxNet(b), m = mainOf(b);
       if (n == null) return '';
       total += n;
-      parts.push('Box ' + (i + 1) + ' ' + netShort(n).toLowerCase());
+      if (m) pounds += n * m; else inPounds = false;
+      side += sideNet(b);
+      parts.push('Box ' + (i + 1) + ' ' + netShort(n, m).toLowerCase());
     }
-    return '<div class="round-line ' + resCls(total) + '" id="roundLine">This round: ' + esc(parts.join(' · ')) + ' · <b>' + netText(total).replace('Even', 'even') + '</b></div>';
+    if (side) parts.push('side bets ' + signed(side));
+    var all = inPounds ? pounds + side : null;
+    return '<div class="round-line ' + resCls(inPounds ? all : total) + '" id="roundLine">This round: ' + esc(parts.join(' · ')) + ' · <b>'
+      + (inPounds ? (all > 0 ? 'Won ' + money(all) : all < 0 ? 'Lost ' + money(all) : 'even') : netText(total).replace('Even', 'even')) + '</b></div>';
   }
 
   // Every tap that changes the round goes through act(), so Undo can take it back.
@@ -465,31 +493,45 @@
     return { cards: h.cards.slice(0, 2), suits: (h.suits || []).slice(0, 2) };
   }
   function sideBets(b) {
-    if (!playsSide()) return null;
+    var pl = playsOf(look.boxes.indexOf(b));
+    if (!pl.pairs && !pl.trilux) return null;
     var f = firstTwo(b);
     if (f.cards.length < 2 || !f.suits[0] || !f.suits[1]) return null;
     var two = [{ r: f.cards[0], s: f.suits[0] }, { r: f.cards[1], s: f.suits[1] }];
     var out = {};
-    if (play.pairs) out.pairs = H.pairOutcome(two);
-    if ((play.trilux || play.super3) && look.dealer.length && look.dealerSuits[0]) {
+    if (pl.pairs) out.pairs = H.pairOutcome(two);
+    if (pl.trilux && look.dealer.length && look.dealerSuits[0]) {
       var three = two.concat([{ r: look.dealer[0], s: look.dealerSuits[0] }]);
-      if (play.trilux) out.trilux = H.triluxOutcome(three);
-      if (play.super3) out.super3 = H.superOutcome(three);
+      out.trilux = H.triluxOutcome(three);
+      if (pl.super3) out.super3 = H.superOutcome(three);
     }
-    return Object.keys(out).length || play.trilux ? out : null;
+    return Object.keys(out).length || pl.trilux ? out : null;
+  }
+  /** What the side bets he plays on this box made, in £, once settled. */
+  function sideNet(b) {
+    var x = sideBets(b), st = stakeOf(look.boxes.indexOf(b)), n = 0;
+    if (!x) return 0;
+    [['pairs', 'pairs'], ['trilux', 'trilux'], ['super3', 'super3']].forEach(function (k) {
+      var o = x[k[0]];
+      if (o) n += o.mult ? st[k[1]] * o.mult : -st[k[1]];
+    });
+    return n;
   }
   /** Under the answer: each side bet he plays, won (so many times his bet) or lost. */
   function sideLine(b) {
     var x = sideBets(b);
     if (!x) return '';
     // One row of small boxes: the bet, then what it did ("Colour pair · won 10×").
-    var one = function (label, o) {
-      return '<span class="sb ' + (o.mult ? 'sb-win' : 'sb-lost') + '" title="' + esc(o.name) + '"><b>' + label + '</b>'
-        + (o.mult ? esc(o.name) + ' · won ' + o.mult + '×' + (label === 'TriLux' && o.name === 'Three of a kind' ? '*' : '') : 'lost') + '</span>';
+    var i = look.boxes.indexOf(b), st = stakeOf(i), pl = playsOf(i);
+    // Each bet with his stake, then what it did: "Pairs £200 · Colour pair · won £2,000" or "lost".
+    var one = function (label, o, stake) {
+      return '<span class="sb ' + (o.mult ? 'sb-win' : 'sb-lost') + '" title="' + esc(o.name) + '"><b>' + label + ' ' + money(stake) + '</b>'
+        + (o.mult ? esc(o.name) + ' · won ' + money(stake * o.mult) + (label === 'TriLux' && o.name === 'Three of a kind' ? '*' : '') : 'lost') + '</span>';
     };
-    var waiting = (play.trilux && !x.trilux) ? '<span class="sb muted"><b>' + (play.super3 ? 'TriLux, Super3' : 'TriLux') + '</b>tap the dealer\'s suit</span>' : '';
+    var waiting = (pl.trilux && !x.trilux) ? '<span class="sb muted"><b>' + (pl.super3 ? 'TriLux, Super3' : 'TriLux') + '</b>tap the dealer\'s suit</span>' : '';
     return '<div class="side-line" id="sideLine" aria-label="Side bets">'
-      + (x.pairs ? one('Pairs', x.pairs) : '') + (x.trilux ? one('TriLux', x.trilux) : '') + (x.super3 ? one('Super3', x.super3) : '') + waiting + '</div>';
+      + (x.pairs ? one('Pairs', x.pairs, st.pairs) : '') + (x.trilux ? one('TriLux', x.trilux, st.trilux) : '')
+      + (x.super3 ? one('Super3', x.super3, st.super3) : '') + waiting + '</div>';
   }
   function dealerLabel(many) {
     if (look.dealer.length < 2) return 'Dealer' + (many ? ' · for every box' : '');
@@ -511,7 +553,7 @@
       else if (h.pending) text = h.pending === 'D' ? 'Doubled…' : 'Hit…';
       else if (allFinished(b) && h.cards.length) {
         var n = boxNet(b);
-        if (n != null) { text = netShort(n); cls = ' ' + resCls(n); }
+        if (n != null) { text = netShort(n, mainOf(b)); cls = ' ' + resCls(n); }
         else { text = b.hands.length > 1 ? 'Done' : shortStatus(h); cls = ' done'; }
       }
       var cards = b.hands.map(function (x) { return x.cards.map(function (r, k) { return cardText(r, (x.suits || [])[k]); }).join(' '); }).filter(Boolean).join(' | ');
@@ -548,10 +590,11 @@
         + '<div class="answer-sit">Now tap the ' + (h.pending === 'D' ? 'one ' : '') + 'card you got</div></div>';
     } else if (allFinished(b) && h.cards.length) {
       var net = boxNet(b), boxPre = pre.replace(/<span class="answer-box">Hand \d+<\/span> /, '');
-      var handLine = function (x, j) { var o = outcome(x); return 'Hand ' + (j + 1) + ': ' + statusText(x) + (o ? ', ' + resultText(o).toLowerCase() : ''); };
+      var m0 = mainOf(b);
+      var handLine = function (x, j) { var o = outcome(x); return 'Hand ' + (j + 1) + ': ' + statusText(x) + (o ? ', ' + resultText(o, m0).toLowerCase() : ''); };
       if (net != null) {
         res = '<div class="answer done ' + resCls(net) + '" id="answer" role="status"><div class="answer-big">' + boxPre
-          + esc(split ? netText(net) : resultText(outcome(h))) + '</div>'
+          + esc(split ? netText(net, m0) : resultText(outcome(h), m0)) + '</div>'
           + '<div class="answer-sit">' + esc((split ? b.hands.map(handLine).join(' · ') : statusText(h)) + ' · ' + dealerText()) + '</div>'
           + (verdict(b.hands) ? '<div class="answer-note">' + esc(verdict(b.hands)) + '</div>' : '') + '</div>';
       } else {
@@ -570,14 +613,14 @@
     if (!split) {
       var o1 = outcome(h);
       seat = '<div class="seat"><div class="seat-label">' + (many ? name : 'You') + (h.cards.length ? ' · ' + totalText(h.cards) : '') + (h.doubled ? ' · doubled' : '')
-        + (o1 ? ' · <b class="' + resCls(o1.units) + '">' + netShort(o1.units) + '</b>' : '') + '</div>'
+        + (o1 ? ' · <b class="' + resCls(o1.units) + '">' + netShort(o1.units, mainOf(b)) + '</b>' : '') + '</div>'
         + '<div class="cards">' + (h.cards.length ? cardsHTML(h.cards, h.suits) : '<span class="slot">?</span><span class="slot">?</span>') + '</div></div>';
     } else {
       seat = '<div class="seat"><div class="seat-label">' + (many ? name : 'You') + ' · split into ' + b.hands.length + ' hands</div>'
         + b.hands.map(function (x, j) {
           return '<div class="subhand' + (j === b.cur && !x.closed ? ' cur' : '') + '"><div class="seat-label">Hand ' + (j + 1)
             + (x.cards.length ? ' · ' + totalText(x.cards) : '') + (finished(x) ? ' · ' + shortStatus(x) : x.doubled ? ' · doubled' : '')
-            + (outcome(x) ? ' · <b class="' + resCls(outcome(x).units) + '">' + netShort(outcome(x).units) + '</b>' : '') + '</div>'
+            + (outcome(x) ? ' · <b class="' + resCls(outcome(x).units) + '">' + netShort(outcome(x).units, mainOf(b)) + '</b>' : '') + '</div>'
             + '<div class="cards">' + cardsHTML(x.cards, x.suits) + (x.cards.length < 2 ? '<span class="slot">?</span>' : '') + '</div></div>';
         }).join('') + '</div>';
     }
@@ -590,9 +633,8 @@
       + res
       + keypadHTML(many, name, split, hname)
       + '<div class="saved-line" id="savedLine"></div>' + tonightHTML()
-      + '<div class="sideplay" id="sidePlay">Side bets you play: <b>' + (playsSide()
-        ? [play.pairs && 'Pairs', play.trilux && 'TriLux', play.super3 && 'Super3'].filter(Boolean).join(', ') : 'none') + '</b> · '
-        + '<button type="button" class="link" data-tab="side">' + (playsSide() ? 'change' : 'choose') + '</button></div>'
+      + '<div class="sideplay" id="sidePlay">' + betsLine(look.active, many) + ' · '
+        + '<button type="button" class="link" data-tab="side">' + (anyStake(look.active) ? 'change' : 'set them') + '</button></div>'
       + '<div class="boxacts">' + (look.boxes.length < MAX_BOXES && !many ? '<button type="button" class="link" id="addBox">+ Add a box</button>' : '')
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
         + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>'
@@ -669,6 +711,15 @@
       if (allClosed(b)) toNextBox();
     });
   }
+  function anyStake(i) { var x = stakeOf(i); return !!(x.main || x.pairs || x.trilux || x.super3); }
+  function betsLine(i, many) {
+    var x = stakeOf(i), parts = [];
+    if (x.main) parts.push(money(x.main));
+    if (x.pairs) parts.push('Pairs ' + money(x.pairs));
+    if (x.trilux) parts.push('TriLux ' + money(x.trilux));
+    if (x.super3) parts.push('Super3 ' + money(x.super3) + (x.trilux ? '' : ' (needs TriLux)'));
+    return (many ? 'Box ' + (i + 1) + ' bets: ' : 'Your bets: ') + '<b>' + (parts.length ? parts.join(' · ') : 'not set') + '</b>';
+  }
   function newRound() { look.boxes.forEach(resetBox); look.dealer = []; look.dealerSuits = []; look.active = 0; look.target = 'you'; }
   function addDealer(r) {
     if (!dealerDone() && look.dealer.length >= MAX_DEALER) return;
@@ -744,20 +795,38 @@
     var cost = function (name, v) {
       return v == null ? '' : '<p class="cost">Over time the casino keeps about <b>' + pounds(-v * 100) + ' of every £100</b> you put on ' + name + '.</p>';
     };
-    var pick = function (k, label) {
-      return '<button type="button" class="sidepick' + (play[k] ? ' on' : '') + '" data-sidebet="' + k + '" aria-pressed="' + play[k] + '">'
-        + (play[k] ? '✓ ' : '') + label + '</button>';
+    var bi = Math.min(betBox, look.boxes.length - 1), x = stakeOf(bi);
+    var line = function (k, label, step, presets) {
+      var main = k === 'main';
+      return '<div class="brow"><span class="bl">' + label + '</span><small>' + (main ? 'changes by £' + step : '£0–£' + SIDE_CAP + ' · changes by £' + step) + '</small></div>'
+        + '<div class="bline' + (main ? ' bmain' : '') + '">'
+        + '<button type="button" class="bst" data-bstep="' + k + '" data-d="' + (-step) + '" aria-label="' + label + ' down">−</button>'
+        + '<input class="bval" id="bet-' + k + '" data-bfield="' + k + '" inputmode="numeric" value="' + x[k] + '" aria-label="' + label + ' in pounds">'
+        + '<button type="button" class="bst" data-bstep="' + k + '" data-d="' + step + '" aria-label="' + label + ' up">+</button>'
+        + (main ? '</div><div class="bpresets bmain">' : '')
+        + presets.map(function (v) {
+          return '<button type="button" class="bp' + (x[k] === v ? ' on' : '') + '" data-bset="' + k + '" data-v="' + v + '">£' + v.toLocaleString('en-GB') + '</button>';
+        }).join('') + '</div>';
     };
     $('tab-side').innerHTML =
-      '<h2>Which side bets do you play?</h2>'
-      + '<div class="sidepicks">' + pick('pairs', 'Pairs') + pick('trilux', 'TriLux') + pick('super3', 'Super3') + '</div>'
-      + '<p class="muted small">Tap the ones you put chips on; the card remembers. On Lookup, tap the suit first, then the card: under the answer it shows what each one won or lost. '
-      + 'If you play none, leave them all off: the suits are still there for the cards\' colours.</p>'
-      + '<h2>Pairs</h2><p>A bet that <b>your first two cards are a pair</b> (the same rank: 7 and 7; a K and a Q are not a pair). Anything else loses the bet.</p>'
+      (look.boxes.length > 1 ? '<div class="betboxes">' + look.boxes.map(function (b2, i) {
+        return '<button type="button" class="betbox' + (i === bi ? ' on' : '') + '" data-betbox="' + i + '">Box ' + (i + 1) + '</button>';
+      }).join('') + '</div>' : '')
+      + '<div class="betcard" id="betCard"><div class="bc-top"><b>Box ' + (bi + 1) + '</b><span>Bets remembered automatically</span></div>'
+      + line('main', 'Main wager', MAIN_STEP, MAIN_PRESETS)
+      + line('pairs', 'Pairs', SIDE_STEP, SIDE_PRESETS)
+      + line('trilux', 'TriLux', SIDE_STEP, SIDE_PRESETS)
+      + line('super3', 'Super3', SIDE_STEP, SIDE_PRESETS)
+      + (x.super3 && !x.trilux ? '<p class="warn" id="betWarn">Super3 needs a TriLux bet: it is not counted until you put one on TriLux.</p>' : '')
+      + '</div>'
+      + '<p class="muted small">On Lookup, tap the suit, then the card: as soon as the cards that settle a side bet are in, it says what it won or lost, in pounds. '
+      + 'With the main wager set, won and lost for each box read in pounds too.</p>'
+      + '<h2>How the side bets work</h2>'
+      + '<h3>Pairs</h3><p>A bet that <b>your first two cards are a pair</b> (the same rank: 7 and 7; a K and a Q are not a pair). Anything else loses the bet.</p>'
       + table([['Perfect pair', 'same suit: ' + c('7', 'D') + ' ' + c('7', 'D'), '30 to 1'], ['Colour pair', 'same colour: ' + c('7', 'D') + ' ' + c('7', 'H'), '10 to 1'],
         ['Mixed pair', 'red and black: ' + c('7', 'D') + ' ' + c('7', 'S'), '5 to 1']])
       + cost('Pairs', e && e.pairs)
-      + '<h2>TriLux</h2><p><b>Your two cards and the dealer\'s face-up card</b>, read as a three-card poker hand. Anything else loses the bet.</p>'
+      + '<h3>TriLux</h3><p><b>Your two cards and the dealer\'s face-up card</b>, read as a three-card poker hand. Anything else loses the bet.</p>'
       + table([['Mini Royal', 'Q, K, A of one suit: ' + c('Q', 'S') + ' ' + c('K', 'S') + ' ' + c('A', 'S'), '100 to 1'],
         ['Straight flush', 'in a row, one suit: ' + c('7', 'H') + ' ' + c('8', 'H') + ' ' + c('9', 'H'), '35 to 1'],
         ['Three of a kind', c('7', 'C') + ' ' + c('7', 'H') + ' ' + c('7', 'S'), '30 to 1 *'],
@@ -765,11 +834,11 @@
         ['Flush', 'one suit: ' + c('2', 'H') + ' ' + c('9', 'H') + ' ' + c('K', 'H'), '5 to 1']])
       + '<p class="note">* Your ChatGPT card says 33 to 1: check the felt. An Ace counts high or low (Q-K-A and A-2-3 are both in a row).</p>'
       + cost('TriLux', e && e.trilux)
-      + '<h2>Super3</h2><p>Only <b>with TriLux</b>, on the same three cards.</p>'
+      + '<h3>Super3</h3><p>Only <b>with TriLux</b>, on the same three cards.</p>'
       + table([['Suited three of a kind', c('7', 'D') + ' ' + c('7', 'D') + ' ' + c('7', 'D'), '270 to 1'],
         ['Straight flush', c('7', 'H') + ' ' + c('8', 'H') + ' ' + c('9', 'H'), '180 to 1'], ['Three of a kind', c('7', 'C') + ' ' + c('7', 'H') + ' ' + c('7', 'S'), '90 to 1']])
       + cost('Super3', e && e.super)
-      + '<h2>Are they worth it?</h2><p>All three cost more than the main bet'
+      + '<h3>Are they worth it?</h3><p>All three cost more than the main bet'
       + (edge != null ? ' (played to the chart, the casino keeps only about ' + pounds(-edge * 100) + ' of every £100 on it)' : '')
       + '. A big win is luck, not a reason to raise them.</p>';
   }
@@ -784,7 +853,7 @@
     });
     if (t === 'lookup') renderLookup();
     if (t === 'chart') renderChart();
-    if (t === 'side') renderSide();
+    if (t === 'side') { betBox = look.active; renderSide(); }
   }
 
   var installEvent = null;
@@ -796,7 +865,9 @@
     var t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.tab) { showTab(t.dataset.tab); return; }
-    if (t.dataset.sidebet) { toggleSide(t.dataset.sidebet); renderSide(); return; }
+    if (t.dataset.betbox) { betBox = +t.dataset.betbox; renderSide(); return; }
+    if (t.dataset.bstep) { var bi = Math.min(betBox, look.boxes.length - 1); setStake(bi, t.dataset.bstep, (stakeOf(bi)[t.dataset.bstep] || 0) + Number(t.dataset.d)); renderSide(); return; }
+    if (t.dataset.bset) { setStake(Math.min(betBox, look.boxes.length - 1), t.dataset.bset, t.dataset.v); renderSide(); return; }
     if (t.dataset.you) { addCard(t.dataset.you); return; }
     if (t.dataset.dealer) { addDealer(t.dataset.dealer); return; }
     if (t.dataset.suit) { armed = armed === t.dataset.suit ? '' : t.dataset.suit; renderLookup(); return; }
@@ -817,6 +888,7 @@
     if (e.target.id === 'tonightAmount') tonight.amount = e.target.value;
   });
   document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.bfield) { setStake(Math.min(betBox, look.boxes.length - 1), e.target.dataset.bfield, e.target.value); renderSide(); return; }
   });
 
   showTab('lookup');
