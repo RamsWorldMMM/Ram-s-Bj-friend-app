@@ -162,3 +162,20 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 /* The dealer's cards one after another (v1.4.34): the first, the one the plays go by, is marked. */
 .felt .card.up { outline: 3px solid var(--gold); outline-offset: 1px; }
 .pad-label .link { font-size: 13px; padding: 0 0 0 8px; }
+
+/* What he did (v1.4.35): the four plays under the card's answer, its own marked; split hands. */
+.did { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 6px; align-items: center; margin: -2px 0 10px; }
+.did-label { font-size: 12px; color: var(--muted); line-height: 1.1; max-width: 52px; }
+.didbtn { border: 1px solid var(--border); background: var(--panel); border-radius: 10px; padding: 10px 0; font-weight: 700; font-size: 15px; color: var(--text); }
+.didbtn.advised { border: 2px solid var(--green); background: var(--good-soft); }
+.didbtn:disabled { opacity: .35; cursor: default; }
+.answer.pending { background: var(--gold-soft); border-color: var(--gold); }
+.answer.done { background: var(--panel); }
+.answer.done .answer-big { font-size: 26px; }
+.boxchip.done { background: #EEF1EF; }
+.subhand { padding: 4px 6px; border-radius: 10px; border: 2px solid transparent; }
+.subhand + .subhand { margin-top: 6px; }
+.subhand.cur { border-color: var(--gold); background: rgba(201,162,39,.12); }
+.subhand .cards { min-height: 0; }
+.subhand .card, .subhand .slot { width: 40px; height: 56px; }
+.subhand .card b { font-size: 18px; }

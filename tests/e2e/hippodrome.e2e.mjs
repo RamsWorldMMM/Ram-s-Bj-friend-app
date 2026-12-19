@@ -112,11 +112,15 @@ await page.click('[data-you="3"]');
 L = (await visits())[0].lookups;
 ok('Box 1 takes a 3: its own entry updates (10, 6, 3: Stand), no new one', L.length === n0 + 2 && byBox(L, 1).cards.join() === '10,6,3' && byBox(L, 1).answer === 'S'
   && /Box 2 Stand 9 9/.test(await chip(1)), JSON.stringify(L.slice(-2)));
-await page.click('#undoDealer');
+await page.click('#undoBtn');                            // the 3
+L = (await visits())[0].lookups;
+ok('"Undo" takes back the last tap (Box 1\'s 3): its entry is 10, 6 again', L.length === n0 + 2 && byBox(L, 1).cards.join() === '10,6' && !byBox(L, 1).steps, JSON.stringify(byBox(L, 1)));
+await page.click('#undoBtn');                            // the dealer's 7
 await page.click('[data-dealer="2"]');
 L = (await visits())[0].lookups;
-ok('"Undo dealer card", then 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
+ok('Undo again (the dealer\'s 7), then 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
   && /Box 2 Split/.test(await chip(1)) && byBox(L, 2).answer === 'P' && byBox(L, 2).up === '2' && byBox(L, 1).up === '2', JSON.stringify(L.slice(-2)));
+await page.click('[data-box="0"]');
 await page.click('#clearBox');
 ok('"Clear Box 1" empties Box 1 only; Box 2 and the dealer card stay', /Box 1 \? no cards/.test(await chip(0)) && /Box 2 Split 9 9/.test(await chip(1))
   && /^Tap Box 1's cards/.test(await ans()), (await chip(0)) + ' | ' + (await ans()));
@@ -145,7 +149,7 @@ L = (await visits())[0].lookups;
 ok('…the new round\'s hand is a new entry (10, 7 v 5: Stand, with the dealer\'s 5, 6, 4, 10)', L.length === n0 + 3 && byBox(L, 1).cards.join() === '10,7'
   && byBox(L, 1).answer === 'S' && byBox(L, 1).dealer.join() === '5,6,4,10', JSON.stringify(byBox(L, 1)));
 await page.click('#clearBtn');
-ok('"Clear all" empties the dealer too', (await dealerCards()) === '' && !(await page.$('#undoDealer')));
+ok('"Clear all" empties the dealer too', (await dealerCards()) === '');
 
 for (let i = 0; i < 5; i++) await page.click('#addBox');
 ok('up to seven boxes, then no more "+ Box"', (await page.$$('[data-box]')).length === 7 && !(await page.$('#addBox')));
@@ -156,6 +160,68 @@ ok('the phone remembers how many boxes he plays (7 after a reload)', (await page
 for (let i = 0; i < 6; i++) await page.click('#removeBox');
 ok('"Remove" takes boxes away, back to one: the plain card again', !(await page.$('[data-box]')) && /Add a box/.test(await page.textContent('#addBox')) && (await page.textContent('#clearBtn')) === 'Clear');
 ok('…removing a box keeps what it saved', (await visits())[0].lookups.length === n0 + 3);
+
+console.log('\nWHAT YOU DID: HIT, STAND, DOUBLE, SPLIT');
+const lastE = async () => { const X = (await visits())[0].lookups; return X[X.length - 1]; };
+const taps = async (you, dealer) => {
+  await page.click('#clearBtn');
+  for (const r of you) await page.click(`[data-you="${r}"]`);
+  if (dealer) await page.click(`[data-dealer="${dealer}"]`);
+};
+await taps(['5', '6'], '5');
+ok('the play comes with "What you did", the card\'s own play marked (11 v 5: Double; no Split)', /^Double/.test(await ans())
+  && (await page.getAttribute('[data-did="D"]', 'class')).includes('advised') && !!(await page.$('[data-did="P"][disabled]')));
+await page.click('[data-did="D"]');
+ok('Double: "Doubled · Now tap the one card you got"', /^Doubled Now tap the one card you got/.test(await ans()), await ans());
+await page.click('[data-you="8"]');
+let e = await lastE();
+ok('…the 8: the hand is over, "Doubled · 19 · You played it as the card said."', /^Doubled · 19 You played it as the card said\./.test(await ans()) && !(await page.$('#didRow')), await ans());
+ok('…saved: doubled, 5, 6, 8, with the decision (card Double, he doubled)', e.doubled === true && e.cards.join() === '5,6,8' && e.answer === 'D'
+  && e.situation === 'Hard 11 v 5' && e.steps.length === 1 && e.steps[0].did === 'D', JSON.stringify(e));
+await taps(['10', '6'], '10');
+await page.click('[data-did="S"]');
+e = await lastE();
+ok('Stand on 16 v 10 (the card said Hit): "Stood on 16", and it says so plainly', /^Stood on 16 On Hard 16 v 10 the card said Hit; you stood\./.test(await ans())
+  && e.steps[0].answer === 'H' && e.steps[0].did === 'S' && e.answer === 'H', (await ans()) + ' ' + JSON.stringify(e));
+await page.click('#undoBtn');
+e = await lastE();
+ok('Undo takes the Stand back: the play and "What you did" again, the saved decision gone', /^Hit/.test(await ans()) && !!(await page.$('#didRow')) && !e.steps, JSON.stringify(e));
+await page.click('[data-you="5"]');
+e = await lastE();
+ok('a card tapped is a hit: 10, 6, 5 makes "21", saved as a hit as the card said', /^21 You played it as the card said/.test(await ans()) && e.steps[0].did === 'H' && e.cards.join() === '10,6,5', (await ans()) + ' ' + JSON.stringify(e));
+await taps(['10', '2'], '2');
+await page.click('[data-did="H"]');
+ok('Hit: "Now tap the card you got"', /^Hit Now tap the card you got/.test(await ans()), await ans());
+await page.click('[data-you="4"]');
+ok('…the 4: 16 v 2, the next play (Stand), Double no longer offered', /^Stand Hard 16, 3 cards v 2/.test(await ans()) && !!(await page.$('[data-did="D"][disabled]')), await ans());
+await page.click('[data-did="S"]');
+e = await lastE();
+ok('…stood: both decisions saved (Hit, then Stand), as the card said', e.steps.map((x) => x.did).join() === 'H,S' && /^Stood on 16 You played it as the card said/.test(await ans()), await ans());
+await taps(['8', '8'], '6');
+ok('8, 8 v 6: Split, and Split can be tapped', /^Split/.test(await ans()) && !(await page.$('[data-did="P"][disabled]')));
+await page.click('[data-did="P"]');
+ok('Split: two hands on the felt, "Tap Hand 1\'s next card"', /split into 2 hands/.test(await page.innerText('#tab-lookup .felt')) && /^Tap Hand 1's next card/.test(await ans()), await ans());
+await page.click('[data-you="3"]');
+ok('Hand 1 gets a 3: 8, 3 v 6, Double (allowed after a split)', /^Hand 1 Double/.test(await ans()), await ans());
+await page.click('[data-did="D"]');
+await page.click('[data-you="10"]');
+ok('…doubled, a 10: Hand 1 is over, on to Hand 2', /^Tap Hand 2's next card/.test(await ans()), await ans());
+await page.click('[data-you="9"]');
+ok('Hand 2 gets a 9: 8, 9 v 6, Stand', /^Hand 2 Stand/.test(await ans()), await ans());
+await page.click('[data-did="S"]');
+ok('…"All 2 hands done · Hand 1: Doubled · 21 · Hand 2: Stood on 17"', /^All 2 hands done Hand 1: Doubled · 21 · Hand 2: Stood on 17 You played it as the card said/.test(await ans()), await ans());
+const L5 = (await visits())[0].lookups.slice(-2);
+ok('…saved as two hands of the box: hand 1 (split, then doubled), hand 2 (stood)', L5[0].hand === 1 && L5[0].split && L5[0].doubled
+  && L5[0].steps.map((x) => x.did).join() === 'P,D' && L5[0].cards.join() === '8,3,10'
+  && L5[1].hand === 2 && L5[1].split && L5[1].steps.map((x) => x.did).join() === 'S' && L5[1].cards.join() === '8,9', JSON.stringify(L5));
+await taps(['A', 'A'], '6');
+await page.click('[data-did="P"]');
+await page.click('[data-you="9"]');
+ok('split Aces get one card each: Hand 1 (A, 9) is over at once', /^Tap Hand 2's next card/.test(await ans()), await ans());
+await page.click('[data-you="5"]');
+ok('…and Hand 2 (A, 5): "Split ace · soft 16"', /Hand 1: Split ace · soft 20 · Hand 2: Split ace · soft 16/.test(await ans()), await ans());
+await page.click('[data-you="10"]');
+ok('a card after that starts his next hand (one hand again)', !/split/.test(await page.innerText('#tab-lookup .felt')) && /^Tap your cards/.test(await ans()), await ans());
 ok('signed out: only the save to his account was tried (refused), nothing else', api.every((u) => /\/api\/real-sessions\//.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 

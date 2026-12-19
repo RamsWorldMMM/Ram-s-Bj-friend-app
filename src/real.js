@@ -69,6 +69,17 @@ export function cleanSession(raw) {
       ...(Number.isInteger(l.box) && l.box >= 1 && l.box <= 7 ? { box: l.box } : {}),
       // The dealer's cards, face-up card first, when he added his draws (v1.4.34).
       ...(Array.isArray(l.dealer) && l.dealer.length > 1 ? { dealer: l.dealer.slice(0, 12).map((c) => str(c, 3)) } : {}),
+      // What he did (v1.4.35): each decision with what the card said then; a
+      // split box's hands are numbered; a doubled hand is marked.
+      ...(Number.isInteger(l.hand) && l.hand >= 1 && l.hand <= 4 ? { hand: l.hand } : {}),
+      ...(l.split === true ? { split: true } : {}),
+      ...(l.doubled === true ? { doubled: true } : {}),
+      ...(Array.isArray(l.steps) && l.steps.length ? { steps: l.steps.slice(0, 12).map((x) => ({
+        cards: (Array.isArray(x && x.cards) ? x.cards : []).slice(0, 8).map((c) => str(c, 3)),
+        answer: ACTIONS.includes(x && x.answer) ? x.answer : null,
+        did: ACTIONS.includes(x && x.did) ? x.did : null,
+        situation: str(x && x.situation, 60),
+      })).filter((x) => x.cards.length >= 2 && x.answer && x.did) } : {}),
     })).filter((l) => l.cards.length >= 2 && l.up && l.answer),
     updated_at: str(raw.updated_at, 40) || new Date().toISOString(),
   };
@@ -120,12 +131,32 @@ export function summariseReal(sessions, practiceLeaks = []) {
     const e = bySpot[k] || (bySpot[k] = { situation: k, times: 0, card_said: l.answer });
     e.times += 1;
   }
+  // Where he also told the card what he did (v1.4.35): the spots where he did
+  // not do what it said. Named, never scored: these are hands he chose to enter.
+  let decisions = 0;
+  const off = {};
+  for (const l of looks) for (const x of l.steps || []) {
+    decisions += 1;
+    if (x.did === x.answer) continue;
+    const k = x.situation || '?';
+    const e = off[k] || (off[k] = { situation: k, times: 0, card_said: x.answer, he_did: {} });
+    e.times += 1;
+    e.he_did[x.did] = (e.he_did[x.did] || 0) + 1;
+  }
   const lookedUp = looks.length ? {
     hands: looks.length,
     most_looked_up: Object.values(bySpot).sort((a, b) => b.times - a.times).slice(0, 12)
       .map((e) => ({ ...e, also_a_practice_leak: practice.has(lc(e.situation)) })),
+    ...(decisions ? {
+      decisions_entered: decisions,
+      doubled_hands: looks.filter((l) => l.doubled).length,
+      played_differently_from_the_card: Object.values(off).sort((a, b) => b.times - a.times).slice(0, 12)
+        .map((e) => ({ ...e, also_a_practice_leak: practice.has(lc(e.situation)) })),
+    } : {}),
     note: 'Hands he checked on the Hippodrome card at the table: the spots he was unsure of, not mistakes. '
-      + 'Where they are also practice leaks, that is the habit to fix.',
+      + 'Where they are also practice leaks, that is the habit to fix. '
+      + 'played_differently_from_the_card (when present): spots where he told the card what he did and it was not what the card said, '
+      + 'so real mistakes at the table; name them. They are hands he chose to enter, so give no accuracy figure.',
   } : null;
   const mistakes = Object.values(bySit).sort((a, b) => b.times - a.times).slice(0, 12)
     .map((e) => ({ ...e, also_a_practice_leak: practice.has(lc(e.situation)) }));

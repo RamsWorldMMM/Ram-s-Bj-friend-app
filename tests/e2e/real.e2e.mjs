@@ -119,6 +119,7 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
   const tapC = async (you, dealer) => { await pc.click('#clearBtn'); for (const r of you) await pc.click(`[data-you="${r}"]`); await pc.click(`[data-dealer="${dealer}"]`); };
   await tapC(['A', '7'], '9');
   await tapC(['10', '6'], '10');
+  await pc.click('[data-did="S"]');                       // he stood on 16 v 10: the card said Hit
   await pc.waitForFunction(() => /in your account/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
   ok('the card: "Saved to today\'s Hippodrome visit · 2 hands · in your account"', /2 hands · in your account/.test(await pc.textContent('#savedLine')), await pc.textContent('#savedLine'));
   const today = new Date(); const t = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
@@ -127,6 +128,8 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
   let cv = cardVisit();
   ok('in his account: today\'s Hippodrome visit with both look-ups', cv.length === 1 && cv[0].lookups.length === 2
     && cv[0].lookups[0].situation === 'Soft 18 v 9' && cv[0].net == null, JSON.stringify(cv).slice(0, 300));
+  ok('…with what he did on the second: stood on Hard 16 v 10, where the card said Hit', cv.length === 1 && cv[0].lookups[1].steps
+    && cv[0].lookups[1].steps[0].did === 'S' && cv[0].lookups[1].steps[0].answer === 'H', JSON.stringify(cv.length && cv[0].lookups[1]));
   await ctx2.close();
   await page.evaluate(() => window.BJF_REAL.sync());
   await page.click('[data-tab="visits"]');
@@ -153,6 +156,8 @@ const life = d1(`SELECT status, analysis_json FROM ai_lifetime_analyses ORDER BY
 const lj = life && JSON.parse(life.analysis_json || '{}');
 ok('…stored, complete, with the new answer', life && life.status === 'complete' && typeof lj.practice_vs_real === 'string' && lj.practice_vs_real.length > 10, JSON.stringify(life).slice(0, 200));
 console.log('        practice_vs_real: ' + (lj.practice_vs_real || '').slice(0, 300));
+console.log('        mistakes: ' + JSON.stringify(lj.mistakes || lj.where_mistakes || '').slice(0, 400));
+ok('…it names the 16 v 10 he stood on at the table (the card said Hit)', /16 v(s\.?|ersus)? 10|16 against (a )?10/i.test(JSON.stringify(lj)), JSON.stringify(lj).slice(0, 600));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 const p2 = await context.newPage();

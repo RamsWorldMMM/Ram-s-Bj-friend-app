@@ -67,6 +67,32 @@ ok('…summarised: 3 look-ups, Soft 18 v 9 twice — also a practice leak', R3.l
   && R3.looked_up_on_the_card.most_looked_up[0].situation === 'Soft 18 v 9' && R3.looked_up_on_the_card.most_looked_up[0].times === 2
   && R3.looked_up_on_the_card.most_looked_up[0].also_a_practice_leak === true && R3.visits_list[0].hands_looked_up === 3, JSON.stringify(R3.looked_up_on_the_card));
 ok('…and called what they are: unsure, not mistakes', /unsure of, not mistakes/.test(R3.looked_up_on_the_card.note));
+ok('…no "what he did" entered: no such figures', !('played_differently_from_the_card' in R3.looked_up_on_the_card) && !('decisions_entered' in R3.looked_up_on_the_card));
+
+// What he did (v1.4.35): a doubled 11, a split pair of 8s, and a 16 v 10 he stood on.
+const did = cleanSession({ id: 'visit-0006-abcd', casino: 'hippodrome', played_on: '2026-12-26', updated_at: '2026-12-26T23:00:00.000Z',
+  lookups: [
+    { id: 'd1', cards: ['5', '6', '8'], up: '5', answer: 'D', situation: 'Hard 11 v 5', box: 1, doubled: true,
+      steps: [{ cards: ['5', '6'], answer: 'D', did: 'D', situation: 'Hard 11 v 5' }] },
+    { id: 'd2', cards: ['8', '3', '10'], up: '6', answer: 'D', situation: 'Hard 11 v 6', box: 1, hand: 1, split: true, doubled: true,
+      steps: [{ cards: ['8', '8'], answer: 'P', did: 'P', situation: 'Pair of 8s v 6' }, { cards: ['8', '3'], answer: 'D', did: 'D', situation: 'Hard 11 v 6' }] },
+    { id: 'd3', cards: ['10', '6'], up: '10', answer: 'H', situation: 'Hard 16 v 10', box: 2,
+      steps: [{ cards: ['10', '6'], answer: 'H', did: 'S', situation: 'Hard 16 v 10' }, { cards: ['10'], answer: 'H', did: 'S' }, { cards: ['9', '9'], answer: 'X', did: 'S' }] },
+    { id: 'd4', cards: ['10', '6'], up: '10', answer: 'H', situation: 'Hard 16 v 10', box: 1, hand: 7, split: 'yes',
+      steps: [{ cards: ['10', '6'], answer: 'H', did: 'S', situation: 'Hard 16 v 10' }] },
+  ] });
+const [d1e, d2e, d3e, d4e] = did.lookups;
+ok('what he did is kept: doubled, split hand 1, each decision with what the card said', d1e.doubled === true && d1e.steps[0].did === 'D'
+  && d2e.hand === 1 && d2e.split === true && d2e.steps.map((x) => x.did).join() === 'P,D', JSON.stringify(d2e));
+ok('…broken decisions dropped, odd fields ignored (hand 7, split "yes")', d3e.steps.length === 1 && !('hand' in d4e) && !('split' in d4e) && !('doubled' in d3e));
+const R4 = summariseReal([did], ['Hard 16 v 10']);
+const L4 = R4.looked_up_on_the_card;
+ok('summarised: 5 decisions entered, 2 hands doubled', L4.decisions_entered === 5 && L4.doubled_hands === 2, JSON.stringify(L4));
+ok('…played differently from the card: Hard 16 v 10 twice (card Hit, he stood), also a practice leak', L4.played_differently_from_the_card.length === 1
+  && L4.played_differently_from_the_card[0].situation === 'Hard 16 v 10' && L4.played_differently_from_the_card[0].times === 2
+  && L4.played_differently_from_the_card[0].card_said === 'H' && L4.played_differently_from_the_card[0].he_did.S === 2
+  && L4.played_differently_from_the_card[0].also_a_practice_leak === true, JSON.stringify(L4.played_differently_from_the_card));
+ok('…called real mistakes, with no accuracy figure', /real mistakes at the table/.test(L4.note) && /no accuracy figure/.test(L4.note) && !('accuracy' in L4));
 
 console.log('\nKEPT IN THE ACCOUNT');
 const sqlite = new DatabaseSync(':memory:');

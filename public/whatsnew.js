@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.35',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'The Hippodrome card now asks what you did, under its answer: Hit, Stand, Double or Split. Took a card? Just tap it: that counts as a hit. Doubled: tap Double, then the one card you got. Split: tap Split and play each hand in turn. When the hand is over it says whether you played it as the card said, and "Analyse" names the spots where you did not.' },
+        { kind: 'change', text: 'One Undo button on the Hippodrome card takes back your last tap, whatever it was (a card, the dealer\'s card, or what you did).' },
+      ],
+    },
+    {
       version: '1.4.34',
       date: '19 December 2026',
       items: [

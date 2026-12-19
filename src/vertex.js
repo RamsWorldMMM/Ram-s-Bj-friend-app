@@ -397,7 +397,11 @@ visits. Hours are optional: when a visit's hours are null, do not mention its
 hours at all. real_play.looked_up_on_the_card (when present) lists the hands
 he looked up on the Hippodrome card at the table: the spots he was unsure of,
 not mistakes. Say which come up most and whether they are also his practice
-leaks (also_a_practice_leak): those are the ones to learn by heart. next_actions: what to practise before the next
+leaks (also_a_practice_leak): those are the ones to learn by heart. Its
+played_differently_from_the_card (when present) lists the spots where he told
+the card what he did and did not do what it said: real mistakes at the table.
+Name them in mistakes and practice_vs_real (situation, what the card said, what
+he did); never turn them into an accuracy figure. next_actions: what to practise before the next
 visit when real_play shows a mistake that carries over.`;
 
 /* The lifetime answers: the quick coach's five, and practice against the casino. */
