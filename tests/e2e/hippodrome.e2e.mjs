@@ -573,6 +573,7 @@ await page.click('#copyPicked');
 await page.waitForFunction(() => /Copied 1 round/.test(document.getElementById('copyMsg').textContent), null, { timeout: 5000 }).catch(() => {});
 clip = await page.evaluate(() => navigator.clipboard.readText());
 ok('…copies that round only', (clip.match(/^Round \d+/gm) || []).length === 1 && /10♥ K♦ 2♣/.test(clip), clip.slice(0, 300));
+await page.waitForFunction(() => /Sign in on the practice game to use the AI coach/.test((document.getElementById('coachPanel') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
 ok('the AI coach, signed out: it says it needs his account', /Sign in on the practice game to use the AI coach/.test(await page.textContent('#coachPanel')), await page.textContent('#coachPanel'));
 await page.click('[data-tab="lookup"]');
 
