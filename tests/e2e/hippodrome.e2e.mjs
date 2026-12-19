@@ -24,6 +24,12 @@ console.log('\nHIPPODROME CARD');
 await page.goto('/hippodrome');
 await page.waitForSelector('#tab-lookup .pad');
 ok('/hippodrome opens the card, no sign-in', page.url().endsWith('/hippodrome/') && (await page.title()) === "Hippodrome card — Ram's BJ Friend");
+ok('the two keypads are told apart: "Your cards" (green panel) and "Dealer\'s cards" (gold panel)', await page.evaluate(() => {
+  const t = (sel) => (document.querySelector(sel) || {}).textContent || '';
+  const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor;
+  return t('.pb-you .pad-title') === 'Your cards' && t('.pb-dealer .pad-title') === "Dealer's cards"
+    && !!document.querySelector('.pb-you #you') && !!document.querySelector('.pb-dealer #dealer') && bg('.pb-you') !== bg('.pb-dealer');
+}));
 const tap = async (you, dealer) => {
   await page.click('#clearBtn');
   for (const r of you) await page.click(`[data-you="${r}"]`);
@@ -93,6 +99,7 @@ ok('one box: just a "+ Add a box" button, no box buttons', /Add a box/.test(awai
 await page.click('#clearBtn');
 await page.click('#addBox');
 ok('"+ Add a box": Box 1 and Box 2, Box 2 picked', (await page.$$('[data-box]')).length === 2 && !!(await page.$('[data-box="1"].on')));
+ok('…with boxes, his keypad says which box: "Box 2 · your cards"', (await page.textContent('.pb-you .pad-title')) === 'Box 2 · your cards');
 const n0 = (await visits())[0].lookups.length;
 await page.click('[data-box="0"]');
 for (const r of ['10', '6']) await page.click(`[data-you="${r}"]`);

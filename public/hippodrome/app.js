@@ -335,10 +335,13 @@
     return off.map(function (x) { return 'On ' + x.situation + ' the card said ' + H.NAMES[x.answer] + '; you ' + PAST[x.did] + '.'; }).join(' ');
   }
 
-  function keypad(id, label) {
-    return '<div class="pad-label">' + label + '</div><div class="pad" id="' + id + '">'
+  /* Two keypads, told apart at a glance (v1.4.37): his in a green panel, the
+     dealer's in a gold one, each with a big title. */
+  function keypad(id, title, hint) {
+    return '<div class="padbox pb-' + id + '"><div class="pad-head"><span class="pad-title">' + title + '</span>'
+      + '<span class="pad-hint">' + hint + '</span></div><div class="pad" id="' + id + '">'
       + RANKS.map(function (r) { return '<button type="button" class="key" data-' + id + '="' + r + '">' + r + '</button>'; }).join('')
-      + '</div>';
+      + '</div></div>';
   }
   function cardHTML(r, cls) { return '<span class="card black' + (cls ? ' ' + cls : '') + '"><b>' + esc(r) + '</b></span>'; }
   function cardsHTML(list) { return list.map(function (r) { return cardHTML(r); }).join(''); }
@@ -440,11 +443,12 @@
       + '<div class="opts"><label><input type="checkbox" id="optDouble"' + (look.canDouble ? ' checked' : '') + '> Double allowed</label>'
       + '<label><input type="checkbox" id="optSplit"' + (look.canSplit ? ' checked' : '') + '> Split allowed</label>'
       + (history.length ? '<button type="button" class="link" id="undoBtn">Undo</button>' : '')
-      + '<button type="button" class="link" id="clearBtn">' + (many ? 'Clear all' : 'Clear') + '</button></div>'
+      + (many ? '' : '<button type="button" class="link" id="clearBtn">Clear</button>') + '</div>'
       + (many ? '<div class="boxacts"><button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
-        + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button></div>' : '')
-      + keypad('you', (split ? hname + '\'s cards' : many ? name + '\'s cards' : 'Your cards') + ' (tap each one; 10 for J, Q, K)')
-      + keypad('dealer', 'Dealer\'s cards: first his face-up card, then what he draws')
+        + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>'
+        + '<button type="button" class="link" id="clearBtn">Clear all</button></div>' : '')
+      + keypad('you', (many ? name + ' · your cards' : 'Your cards') + (split ? ' · ' + hname : ''), 'tap each card · 10 for J, Q, K')
+      + keypad('dealer', 'Dealer\'s cards', 'his face-up card first, then each card he draws')
       + '<p class="muted small">Took a card? Just tap it: that counts as a hit. Doubled: tap Double, then the one card you got. '
       + 'Split: tap Split, then each hand\'s next card, one hand at a time. Undo takes back the last tap.'
       + (many ? ' The dealer\'s card counts for every box. Tap a box, then its cards.' : '')

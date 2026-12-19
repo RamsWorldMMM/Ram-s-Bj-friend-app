@@ -189,3 +189,13 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 .seat-label b.res-win { color: #9FF0C2; } .seat-label b.res-lose { color: #FFB4B4; } .seat-label b.res-push { color: #F1E3A8; }
 .round-line { border-radius: 12px; padding: 8px 12px; margin: -2px 0 10px; font-size: 15px; text-align: center; }
 .round-line.res-win { background: #CDEFD9; } .round-line.res-lose { background: var(--danger-soft); } .round-line.res-push { background: #EEF1EF; }
+
+/* The two keypads told apart at a glance (v1.4.37): his green, the dealer's gold, big titles. */
+.padbox { border-radius: 14px; padding: 8px 8px 10px; margin: 12px 0 4px; border: 2px solid; }
+.padbox.pb-you { background: var(--good-soft); border-color: #8FC9A8; }
+.padbox.pb-dealer { background: var(--gold-soft); border-color: var(--gold); }
+.pad-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 2px 8px; }
+.pad-title { font-size: 18px; font-weight: 800; }
+.pb-you .pad-title { color: var(--green); }
+.pb-dealer .pad-title { color: #7A5A00; }
+.pad-hint { font-size: 13px; color: var(--muted); }
