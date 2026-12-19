@@ -247,3 +247,63 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 .subhand .card .center { font-size: 21px; }
 .subhand .card .center.rank { font-size: 20px; }
 .subhand .slot { width: 42px; height: 60px; }
+
+/* One screen (v1.4.41): a compact header, felt and answer; one keypad of card keys. */
+.top { padding: 6px 12px 6px; padding-top: max(6px, env(safe-area-inset-top)); }
+.top h1 { font-size: 18px; margin: 2px 0 0; }
+.rules-line { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabs button { padding: 8px 0; }
+main { padding: 8px 10px; }
+.boxbar { margin: 0 0 6px; }
+.boxchip { padding: 4px 2px; }
+.bc-a { font-size: 15px; }
+.felt { min-height: 0; padding: 8px 10px; margin: 0 0 8px; border-radius: 14px; }
+.felt .seat { border-radius: 10px; padding: 3px 5px; border: 2px solid transparent; cursor: pointer; }
+.felt .seat + .seat { margin-top: 4px; }
+.felt .seat.targeted { border-color: rgba(201,162,39,.75); background: rgba(201,162,39,.10); }
+.felt .seat-label { font-size: 12px; margin-bottom: 3px; }
+.felt .cards { min-height: 0; gap: 5px; }
+.felt .card { width: 48px; height: 70px; border-radius: 7px; }
+.felt .card .corner { font-size: 13px; }
+.felt .card .corner.tl { top: 4px; left: 5px; }
+.felt .card .corner.br { right: 5px; bottom: 4px; }
+.felt .card .center { font-size: 25px; }
+.felt .card .center.rank { font-size: 24px; }
+.felt .slot { width: 48px; height: 70px; font-size: 18px; }
+.answer { padding: 6px 10px; margin: 0 0 6px; border-radius: 12px; }
+.answer-big { font-size: 28px; line-height: 1.15; }
+.answer.done .answer-big { font-size: 22px; }
+.answer-sit { font-size: 13px; }
+.answer-note { font-size: 13px; margin-top: 2px; }
+.answer.empty { font-size: 15px; padding: 10px; }
+.did { margin: 0 0 6px; }
+.didbtn { padding: 8px 0; }
+.side-line, .round-line { margin: 0 0 6px; padding: 5px 10px; font-size: 13px; }
+.padbox { margin: 4px 0 8px; padding: 6px 6px 8px; }
+.padbox.pb-you { background: var(--good-soft); border-color: #8FC9A8; }
+.padbox.pb-dealer { background: var(--gold-soft); border-color: var(--gold); }
+.pad-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.seg { display: flex; flex: 1; border-radius: 10px; overflow: hidden; border: 2px solid var(--border); background: #fff; }
+.seg button { flex: 1; border: 0; background: #fff; padding: 8px 4px; font-weight: 800; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg .seg-you.on { background: var(--green); color: #fff; }
+.seg .seg-dealer.on { background: #B8860B; color: #fff; }
+.tool { border: 1px solid var(--border); background: #fff; border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 14px; color: var(--green); }
+.suits { margin: 0 0 6px; }
+.suitkey { padding: 3px 0; font-size: 22px; }
+.pad { gap: 5px; }
+.cardkey { position: relative; height: 54px; padding: 0; border: 1px solid #c9c9c9; border-radius: 7px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.16);
+  font-family: Georgia, "Times New Roman", serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; color: #111; }
+.cardkey.red { color: #b21f2d; }
+.cardkey .k-r { font-size: 21px; font-weight: 700; line-height: 1; }
+.cardkey .k-s { font-size: 17px; line-height: 1.05; }
+.cardkey:active { background: var(--gold-soft); }
+.boxacts { margin: 4px 2px 8px; gap: 16px; }
+.boxacts:empty { display: none; }
+.saved-line { margin: 0 4px 6px; }
+/* Phones: room for two boxes too. The rules line lives on the Rules tab. */
+@media (max-width: 520px) { .rules-line { display: none; } }
+.boxchip { padding: 2px 2px; }
+.bc-n, .bc-c { font-size: 11px; }
+.bc-a { font-size: 14px; line-height: 1.15; }
+.felt .card, .felt .slot { width: 46px; height: 66px; }
+.felt .card .center { font-size: 24px; }

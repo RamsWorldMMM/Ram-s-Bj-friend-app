@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.41',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'The Hippodrome card fits on one phone screen: one keypad instead of two, with a switch between "Your cards" and "Dealer" that moves by itself as the round goes (after your two cards to the dealer, after his card back to you, box by box, then to the dealer for his draws).' },
+        { kind: 'change', text: 'The keys are cards now. For side bets, tap the suit first: the keys turn into the cards of that suit (A♥ to K♥), and you tap the one you were dealt.' },
+      ],
+    },
+    {
       version: '1.4.40',
       date: '19 December 2026',
       items: [

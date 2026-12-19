@@ -18,22 +18,32 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 const api = [];
+// One keypad (v1.4.41): switch it to his cards or the dealer's when it is not already.
+const K = async (who, r) => {
+  if (!(await page.$(`#keys [data-${who}="${r}"]`))) await page.click(`.seg-${who}`);
+  await page.click(`#keys [data-${who}="${r}"]`);
+};
 page.on('request', (r) => { if (r.url().includes('/api/')) api.push(r.url()); });
 
 console.log('\nHIPPODROME CARD');
 await page.goto('/hippodrome');
 await page.waitForSelector('#tab-lookup .pad');
 ok('/hippodrome opens the card, no sign-in', page.url().endsWith('/hippodrome/') && (await page.title()) === "Hippodrome card — Ram's BJ Friend");
-ok('the two keypads are told apart: "Your cards" (green panel) and "Dealer\'s cards" (gold panel)', await page.evaluate(() => {
+ok('one keypad, on "Your cards" (green), 13 keys drawn as cards', await page.evaluate(() => {
   const t = (sel) => (document.querySelector(sel) || {}).textContent || '';
-  const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundColor;
-  return t('.pb-you .pad-title') === 'Your cards' && t('.pb-dealer .pad-title') === "Dealer's cards"
-    && !!document.querySelector('.pb-you #you') && !!document.querySelector('.pb-dealer #dealer') && bg('.pb-you') !== bg('.pb-dealer');
+  return t('.seg-you.on') === 'Your cards' && t('.seg-dealer') === 'Dealer' && !!document.querySelector('#padbox.pb-you')
+    && document.querySelectorAll('#keys .cardkey[data-you]').length === 13 && /Georgia/.test(getComputedStyle(document.querySelector('#keys .cardkey')).fontFamily);
 }));
+await page.click('.seg-dealer');
+const padBg = () => page.evaluate(() => getComputedStyle(document.getElementById('padbox')).backgroundColor);
+const goldBg = await padBg();
+ok('…"Dealer" turns it gold and its keys to the dealer\'s', !!(await page.$('#padbox.pb-dealer')) && (await page.$$('#keys .cardkey[data-dealer]')).length === 13);
+await page.click('.seg-you');
+ok('…"Your cards" back to green', !!(await page.$('#padbox.pb-you')) && (await padBg()) !== goldBg);
 const tap = async (you, dealer) => {
   await page.click('#clearBtn');
-  for (const r of you) await page.click(`[data-you="${r}"]`);
-  if (dealer) await page.click(`[data-dealer="${dealer}"]`);
+  for (const r of you) await K('you', r);
+  if (dealer) await K('dealer', dealer);
   return (await page.textContent('#answer')).trim();
 };
 ok('10, 6 v 10: Hit', /^Hit/.test(await tap(['10', '6'], '10')), await page.textContent('#answer'));
@@ -80,7 +90,7 @@ let v = await visits();
 const before = v.length ? v[0].lookups.length : 0;
 ok('one Hippodrome visit for today, holding the look-ups so far', v.length === 1 && before >= 8, JSON.stringify(v.map((x) => [x.played_on, (x.lookups || []).length])));
 await tap(['10', '2'], '4');
-await page.click('[data-you="3"]');                       // the same hand grows: 10, 2, 3
+await K('you', '3');                       // the same hand grows: 10, 2, 3
 v = await visits();
 const last = v[0].lookups[v[0].lookups.length - 1];
 ok('a hand that grows updates its own entry (10,2,3 v 4), not a new one', v[0].lookups.length === before + 1 && last.cards.join() === '10,2,3' && last.up === '4', JSON.stringify(last));
@@ -99,23 +109,22 @@ ok('one box: just a "+ Add a box" button, no box buttons', /Add a box/.test(awai
 await page.click('#clearBtn');
 await page.click('#addBox');
 ok('"+ Add a box": Box 1 and Box 2, Box 2 picked', (await page.$$('[data-box]')).length === 2 && !!(await page.$('[data-box="1"].on')));
-ok('…with boxes, his keypad says which box: "Box 2 · your cards"', (await page.textContent('.pb-you .pad-title')) === 'Box 2 · your cards');
+ok('…with boxes, the keypad says which box: "Box 2"', (await page.textContent('.seg-you')) === 'Box 2');
 const n0 = (await visits())[0].lookups.length;
 await page.click('[data-box="0"]');
-for (const r of ['10', '6']) await page.click(`[data-you="${r}"]`);
-ok('Box 1 stays picked after its two cards (never moves on by itself)', !!(await page.$('[data-box="0"].on')));
-await page.click('[data-box="1"]');
-for (const r of ['9', '9']) await page.click(`[data-you="${r}"]`);
-await page.click('[data-dealer="7"]');
+for (const r of ['10', '6']) await K('you', r);
+ok('entering the deal: after Box 1\'s two cards the keypad moves on to Box 2', !!(await page.$('[data-box="1"].on')) && (await page.textContent('.seg-you')) === 'Box 2');
+for (const r of ['9', '9']) await K('you', r);
+ok('…after Box 2\'s, to the dealer', !!(await page.$('.seg-dealer.on')));
+await page.click('#keys [data-dealer="7"]');
 ok('one dealer card (7) answers both: Box 1 (10, 6) Hit · Box 2 (9, 9) Stand', /Box 1 Hit 10 6/.test(await chip(0)) && /Box 2 Stand 9 9/.test(await chip(1)), (await chip(0)) + ' | ' + (await chip(1)));
-ok('…the big answer is the box picked: "Box 2 Stand"', /^Box 2 Stand Pair of 9s v 7/.test(await ans()), await ans());
+ok('…then back to Box 1, the first to play: "Box 1 Hit"', /^Box 1 Hit Hard 16 v 7/.test(await ans()) && !!(await page.$('.seg-you.on')) && !!(await page.$('[data-box="0"].on')), await ans());
 v = await visits();
 let L = v[0].lookups;
 ok('both saved, each with its box number', L.length === n0 + 2
   && byBox(L, 1).cards.join() === '10,6' && byBox(L, 1).up === '7' && byBox(L, 1).answer === 'H'
   && byBox(L, 2).cards.join() === '9,9' && byBox(L, 2).answer === 'S', JSON.stringify(L.slice(-2)));
-await page.click('[data-box="0"]');
-await page.click('[data-you="3"]');
+await K('you', '3');
 L = (await visits())[0].lookups;
 ok('Box 1 takes a 3: its own entry updates (10, 6, 3: Stand), no new one', L.length === n0 + 2 && byBox(L, 1).cards.join() === '10,6,3' && byBox(L, 1).answer === 'S'
   && /Box 2 Stand 9 9/.test(await chip(1)), JSON.stringify(L.slice(-2)));
@@ -123,7 +132,7 @@ await page.click('#undoBtn');                            // the 3
 L = (await visits())[0].lookups;
 ok('"Undo" takes back the last tap (Box 1\'s 3): its entry is 10, 6 again', L.length === n0 + 2 && byBox(L, 1).cards.join() === '10,6' && !byBox(L, 1).steps, JSON.stringify(byBox(L, 1)));
 await page.click('#undoBtn');                            // the dealer's 7
-await page.click('[data-dealer="2"]');
+await K('dealer', '2');
 L = (await visits())[0].lookups;
 ok('Undo again (the dealer\'s 7), then 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
   && /Box 2 Split/.test(await chip(1)) && byBox(L, 2).answer === 'P' && byBox(L, 2).up === '2' && byBox(L, 1).up === '2', JSON.stringify(L.slice(-2)));
@@ -136,21 +145,21 @@ console.log('\nTHE DEALER\'S CARDS, ONE AFTER ANOTHER');
 const dealerCards = async () => (await page.$$eval('#dealerCards .card', (els) => els.map((e) => e.dataset.c))).join();
 const label = async () => (await page.innerText('#dealerLabel')).replace(/\s+/g, ' ').trim();
 await page.click('[data-box="1"]');
-await page.click('[data-dealer="10"]');
-ok('the dealer draws a 10: his cards show 2, 10 (12), the first marked', (await dealerCards()) === '2,10' && /Dealer · 12 · the plays go by his first card/.test(await label())
+await K('dealer', '10');
+ok('the dealer draws a 10: his cards show 2, 10 (12), the first marked', (await dealerCards()) === '2,10' && /^Dealer · 12$/.test(await label())
   && !!(await page.$('#dealerCards .card.up')), (await dealerCards()) + ' | ' + (await label()));
 ok('…the plays still go by his first card (Box 2: Split v 2)', /Box 2 Split 9 9/.test(await chip(1)) && /v 2$/.test(await ans()), await ans());
-await page.click('[data-dealer="9"]');
+await K('dealer', '9');
 L = (await visits())[0].lookups;
 ok('then a 9: 21, "round over"; the hand saved with the dealer\'s cards 2, 10, 9', (await dealerCards()) === '2,10,9' && /Dealer · 21 · round over/.test(await label())
   && byBox(L, 2).dealer.join() === '2,10,9' && byBox(L, 2).up === '2' && L.length === n0 + 2, JSON.stringify(byBox(L, 2)));
-await page.click('[data-dealer="5"]');
+await K('dealer', '5');
 L = (await visits())[0].lookups;
 ok('his next card after that starts the next round: dealer 5, the boxes empty', (await dealerCards()) === '5' && /Box 1 \? no cards/.test(await chip(0)) && /Box 2 \? no cards/.test(await chip(1)));
 ok('…and what the last round saved stays as it was', L.length === n0 + 2 && byBox(L, 2).dealer.join() === '2,10,9');
 await page.click('[data-box="0"]');
-for (const r of ['10', '7']) await page.click(`[data-you="${r}"]`);
-for (const r of ['6', '4', '10']) await page.click(`[data-dealer="${r}"]`);
+for (const r of ['10', '7']) await K('you', r);
+for (const r of ['6', '4', '10']) await K('dealer', r);
 ok('a dealer bust shows as one: 5, 6, 4, 10 → "bust (25)"', /Dealer · bust \(25\) · round over/.test(await label()), await label());
 L = (await visits())[0].lookups;
 ok('…the new round\'s hand is a new entry (10, 7 v 5: Stand, with the dealer\'s 5, 6, 4, 10)', L.length === n0 + 3 && byBox(L, 1).cards.join() === '10,7'
@@ -172,15 +181,15 @@ console.log('\nWHAT YOU DID: HIT, STAND, DOUBLE, SPLIT');
 const lastE = async () => { const X = (await visits())[0].lookups; return X[X.length - 1]; };
 const taps = async (you, dealer) => {
   await page.click('#clearBtn');
-  for (const r of you) await page.click(`[data-you="${r}"]`);
-  if (dealer) await page.click(`[data-dealer="${dealer}"]`);
+  for (const r of you) await K('you', r);
+  if (dealer) await K('dealer', dealer);
 };
 await taps(['5', '6'], '5');
 ok('the play comes with "What you did", the card\'s own play marked (11 v 5: Double; no Split)', /^Double/.test(await ans())
   && (await page.getAttribute('[data-did="D"]', 'class')).includes('advised') && !!(await page.$('[data-did="P"][disabled]')));
 await page.click('[data-did="D"]');
 ok('Double: "Doubled · Now tap the one card you got"', /^Doubled Now tap the one card you got/.test(await ans()), await ans());
-await page.click('[data-you="8"]');
+await K('you', '8');
 let e = await lastE();
 ok('…the 8: the hand is over, "Doubled · 19 · You played it as the card said."', /^Doubled · 19 You played it as the card said\./.test(await ans()) && !(await page.$('#didRow')), await ans());
 ok('…saved: doubled, 5, 6, 8, with the decision (card Double, he doubled)', e.doubled === true && e.cards.join() === '5,6,8' && e.answer === 'D'
@@ -193,13 +202,13 @@ ok('Stand on 16 v 10 (the card said Hit): "Stood on 16", and it says so plainly'
 await page.click('#undoBtn');
 e = await lastE();
 ok('Undo takes the Stand back: the play and "What you did" again, the saved decision gone', /^Hit/.test(await ans()) && !!(await page.$('#didRow')) && !e.steps, JSON.stringify(e));
-await page.click('[data-you="5"]');
+await K('you', '5');
 e = await lastE();
 ok('a card tapped is a hit: 10, 6, 5 makes "21", saved as a hit as the card said', /^21 You played it as the card said/.test(await ans()) && e.steps[0].did === 'H' && e.cards.join() === '10,6,5', (await ans()) + ' ' + JSON.stringify(e));
 await taps(['10', '2'], '2');
 await page.click('[data-did="H"]');
 ok('Hit: "Now tap the card you got"', /^Hit Now tap the card you got/.test(await ans()), await ans());
-await page.click('[data-you="4"]');
+await K('you', '4');
 ok('…the 4: 16 v 2, the next play (Stand), Double no longer offered', /^Stand Hard 16, 3 cards v 2/.test(await ans()) && !!(await page.$('[data-did="D"][disabled]')), await ans());
 await page.click('[data-did="S"]');
 e = await lastE();
@@ -208,12 +217,12 @@ await taps(['8', '8'], '6');
 ok('8, 8 v 6: Split, and Split can be tapped', /^Split/.test(await ans()) && !(await page.$('[data-did="P"][disabled]')));
 await page.click('[data-did="P"]');
 ok('Split: two hands on the felt, "Tap Hand 1\'s next card"', /split into 2 hands/.test(await page.innerText('#tab-lookup .felt')) && /^Tap Hand 1's next card/.test(await ans()), await ans());
-await page.click('[data-you="3"]');
+await K('you', '3');
 ok('Hand 1 gets a 3: 8, 3 v 6, Double (allowed after a split)', /^Hand 1 Double/.test(await ans()), await ans());
 await page.click('[data-did="D"]');
-await page.click('[data-you="10"]');
+await K('you', '10');
 ok('…doubled, a 10: Hand 1 is over, on to Hand 2', /^Tap Hand 2's next card/.test(await ans()), await ans());
-await page.click('[data-you="9"]');
+await K('you', '9');
 ok('Hand 2 gets a 9: 8, 9 v 6, Stand', /^Hand 2 Stand/.test(await ans()), await ans());
 await page.click('[data-did="S"]');
 ok('…"All 2 hands done · Hand 1: Doubled · 21 · Hand 2: Stood on 17"', /^All 2 hands done Hand 1: Doubled · 21 · Hand 2: Stood on 17 You played it as the card said/.test(await ans()), await ans());
@@ -223,11 +232,11 @@ ok('…saved as two hands of the box: hand 1 (split, then doubled), hand 2 (stoo
   && L5[1].hand === 2 && L5[1].split && L5[1].steps.map((x) => x.did).join() === 'S' && L5[1].cards.join() === '8,9', JSON.stringify(L5));
 await taps(['A', 'A'], '6');
 await page.click('[data-did="P"]');
-await page.click('[data-you="9"]');
+await K('you', '9');
 ok('split Aces get one card each: Hand 1 (A, 9) is over at once', /^Tap Hand 2's next card/.test(await ans()), await ans());
-await page.click('[data-you="5"]');
+await K('you', '5');
 ok('…and Hand 2 (A, 5): "Split ace · soft 16"', /Hand 1: Split ace · soft 20 · Hand 2: Split ace · soft 16/.test(await ans()), await ans());
-await page.click('[data-you="10"]');
+await K('you', '10');
 ok('a card after that starts his next hand (one hand again)', !/split/.test(await page.innerText('#tab-lookup .felt')) && /^Tap your cards/.test(await ans()), await ans());
 
 console.log('\nWON OR LOST, PER HAND AND PER BOX');
@@ -235,14 +244,14 @@ const J = (x) => JSON.stringify(x);
 await taps(['10', '7'], '9');
 await page.click('[data-did="S"]');
 ok('stood on 17 v 9: "Add the dealer\'s cards to see won or lost"', /^Stood on 17 You played it as the card said\. Add the dealer's cards to see won or lost/.test(await ans()), await ans());
-await page.click('[data-dealer="9"]');
+await K('dealer', '9');
 e = await lastE();
 ok('the dealer makes 18: "Lost · Stood on 17 · dealer 18", saved as lost 1 bet', /^Lost Stood on 17 · dealer 18/.test(await ans()) && e.result === 'lost' && e.units === -1, (await ans()) + ' ' + J(e));
 ok('…the felt says it too', /You · 17 · Lost/.test(await page.innerText('#tab-lookup .felt')));
 await taps(['5', '6'], '5');
 await page.click('[data-did="D"]');
-await page.click('[data-you="8"]');
-for (const r of ['10', '7']) await page.click(`[data-dealer="${r}"]`);
+await K('you', '8');
+for (const r of ['10', '7']) await K('dealer', r);
 e = await lastE();
 ok('doubled 19, the dealer busts (5, 10, 7): "Won 2 bets"', /^Won 2 bets Doubled · 19 · dealer bust \(22\)/.test(await ans()) && e.result === 'won' && e.units === 2, (await ans()) + ' ' + J(e));
 await taps(['A', '10'], '6');
@@ -250,49 +259,50 @@ e = await lastE();
 ok('A, 10 v 6: "Blackjack · won 1½ bets" at once (a 6 cannot make blackjack)', /^Blackjack · won 1½ bets/.test(await ans()) && e.result === 'blackjack' && e.units === 1.5, (await ans()) + ' ' + J(e));
 await taps(['A', '10'], '10');
 ok('A, 10 v 10: waits for the dealer\'s second card', /^Blackjack Add the dealer's cards to see won or lost/.test(await ans()), await ans());
-await page.click('[data-dealer="A"]');
+await K('dealer', 'A');
 e = await lastE();
 ok('…an Ace, the dealer has blackjack too: "Push · your bet back"', /^Push · your bet back/.test(await ans()) && e.result === 'push' && e.units === 0, (await ans()) + ' ' + J(e));
 await taps(['5', '6'], 'A');
 ok('11 v A: the card says Hit (no hole card)', /^Hit/.test(await ans()), await ans());
 await page.click('[data-did="D"]');
-await page.click('[data-you="9"]');
-await page.click('[data-dealer="10"]');
+await K('you', '9');
+await K('dealer', '10');
 e = await lastE();
 ok('he doubled anyway; the dealer has blackjack: "Lost 2 bets" (full loss), and it says the card said Hit', /^Lost 2 bets Doubled · 20 · dealer blackjack On Hard 11 v A the card said Hit; you doubled\./.test(await ans()) && e.units === -2, (await ans()) + ' ' + J(e));
 await taps(['10', '6'], '10');
-await page.click('[data-you="9"]');
+await K('you', '9');
 e = await lastE();
 ok('a bust loses at once, before the dealer draws: "Lost · Bust (25)"', /^Lost Bust \(25\)/.test(await ans()) && e.result === 'lost' && e.units === -1, (await ans()) + ' ' + J(e));
 await taps(['10', '6'], '10');
-await page.click('[data-dealer="7"]');
+await K('dealer', '7');
 e = await lastE();
 ok('Stand not tapped, the dealer draws to 17: he stood on 16 (the card said Hit), "Lost"', /^Lost Stood on 16 · dealer 17 On Hard 16 v 10 the card said Hit; you stood\./.test(await ans())
   && e.steps.slice(-1)[0].implied === true && e.steps.slice(-1)[0].did === 'S' && e.result === 'lost', (await ans()) + ' ' + J(e));
-await page.click('[data-you="4"]');
-e = await lastE();
-ok('…then he adds the card he took (4): a hit after all, 20 v 17, "Won"', /^Won Stood on 20 · dealer 17 You played it as the card said/.test(await ans())
-  && e.steps.map((x) => x.did).join() === 'H,S' && e.result === 'won' && e.cards.join() === '10,6,4', (await ans()) + ' ' + J(e));
+const before4 = J(await lastE());
+await K('you', '4');
+ok('the round is over, so his next card starts the next round: the dealer\'s cards cleared, the last hand kept', (await dealerCards()) === ''
+  && /^Tap your cards/.test(await ans()) && J((await visits())[0].lookups.slice(-1)[0]) === before4, await ans());
 await page.click('#clearBtn');
 await page.click('#addBox');
 await page.click('[data-box="0"]');
-for (const r of ['10', '8']) await page.click(`[data-you="${r}"]`);
+for (const r of ['10', '8']) await K('you', r);
 await page.click('[data-box="1"]');
-for (const r of ['10', '6']) await page.click(`[data-you="${r}"]`);
-await page.click('[data-dealer="9"]');
-await page.click('[data-you="10"]');
-await page.click('[data-dealer="9"]');
+for (const r of ['10', '6']) await K('you', r);
+await K('dealer', '9');
+await page.click('[data-box="1"]');
+await K('you', '10');
+await K('dealer', '9');
 ok('two boxes: "Box 1 Push" and "Box 2 Lost" on their buttons', /Box 1 Push 10 8/.test(await chip(0)) && /Box 2 Lost 10 6 10/.test(await chip(1)), (await chip(0)) + ' | ' + (await chip(1)));
 ok('…and the round: "This round: Box 1 push · Box 2 lost · Lost 1 bet"', /This round: Box 1 push · Box 2 lost · Lost 1 bet/.test(await page.innerText('#roundLine')), await page.innerText('#roundLine').catch(() => ''));
 await page.click('#removeBox');
 await taps(['8', '8'], '6');
 await page.click('[data-did="P"]');
-await page.click('[data-you="3"]');
+await K('you', '3');
 await page.click('[data-did="D"]');
-await page.click('[data-you="10"]');
-await page.click('[data-you="9"]');
+await K('you', '10');
+await K('you', '9');
 await page.click('[data-did="S"]');
-for (const r of ['10', '10']) await page.click(`[data-dealer="${r}"]`);
+for (const r of ['10', '10']) await K('dealer', r);
 const L6 = (await visits())[0].lookups.slice(-2);
 ok('split, the dealer busts: "Won 3 bets · Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won"',
   /^Won 3 bets Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won · dealer bust \(26\)/.test(await ans()) && L6[0].units === 2 && L6[1].units === 1, (await ans()) + ' ' + J(L6));
@@ -301,12 +311,19 @@ console.log('\nSUITS AND SIDE BETS');
 const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .seat:nth-child(2) .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
-const suitT = (pad, st) => page.click(`[data-pad="${pad}"][data-suit="${st}"]`);
-ok('his keypad has J, Q and K, and four suits in red and black', (await page.$$('#you .key')).length === 13 && (await page.$$('#youSuits .suitkey')).length === 4
-  && !!(await page.$('#youSuits .suitkey.red[data-suit="H"]')) && !!(await page.$('#dealerSuits .suitkey.black[data-suit="S"]')));
+const suitT = (st) => page.click(`#suits [data-suit="${st}"]`);
+ok('the keypad has 13 card keys and four suits in red and black', (await page.$$('#keys .cardkey')).length === 13 && (await page.$$('#suits .suitkey')).length === 4
+  && !!(await page.$('#suits .suitkey.red[data-suit="H"]')) && !!(await page.$('#suits .suitkey.black[data-suit="S"]')));
 await page.click('#clearBtn');
-await page.click('[data-you="7"]'); await suitT('you', 'D');
-await page.click('[data-you="7"]'); await suitT('you', 'D');
+await suitT('D');
+ok('a suit picked first: the keys become the cards of that suit (A♦ to K♦, in red)', await page.evaluate(() => {
+  const k = [...document.querySelectorAll('#keys .cardkey')];
+  return k.length === 13 && k.every((x) => x.classList.contains('red') && /♦$/.test(x.textContent)) && k[12].textContent === 'K♦';
+}));
+await K('you', '7');
+ok('…the card goes in as 7♦, and the keys are plain again', (await mine()) === 'red:7♦' && !(await page.$('#keys .cardkey.red')), await mine());
+await suitT('D');
+await K('you', '7');
 ok('7♦ 7♦: his cards show their suit, in red', (await mine()) === 'red:7♦,red:7♦', await mine());
 ok('…drawn like the practice game\'s cards: rank and suit in the corner, the suit large in the middle', await page.evaluate(() => {
   const c = document.querySelector('.felt > .seat:nth-child(2) .card');
@@ -315,30 +332,53 @@ ok('…drawn like the practice game\'s cards: rank and suit in the corner, the s
     && /Georgia/.test(getComputedStyle(c).fontFamily) && c.getAttribute('aria-label') === '7 of diamonds';
 }));
 ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs: Perfect pair, pays 30 to 1/.test(await sideT()) && /TriLux, Super3: tap the dealer's suit/.test(await sideT()), await sideT());
-await page.click('[data-dealer="7"]'); await suitT('dealer', 'D');
+await suitT('D');
+await K('dealer', '7');
 ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux: Three of a kind, pays 30 to 1/.test(await sideT()) && /Super3: Suited trips, pays 270 to 1/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
 ok('…the play does not care about suits: 7, 7 v 7, Split', /^Split/.test(await ans()), await ans());
 e = await lastE();
 ok('saved with the suits, the dealer\'s suit and the side bets', e.suits.join() === 'D,D' && e.up_suit === 'D' && e.side.pairs === 'Perfect pair'
   && e.side.trilux === 'Three of a kind' && e.side.super3 === 'Suited trips', J(e));
 await page.click('#clearBtn');
-await page.click('[data-you="K"]'); await suitT('you', 'H');
-await page.click('[data-you="Q"]'); await suitT('you', 'H');
-await page.click('[data-dealer="A"]'); await suitT('dealer', 'H');
+await suitT('H'); await K('you', 'K');
+await suitT('H'); await K('you', 'Q');
+await suitT('H'); await K('dealer', 'A');
 ok('K♥ Q♥ v A♥: a pair of 10s for the play (Stand), but No pair for the side bet', /^Stand Pair of 10s v A/.test(await ans()) && /Pairs: no win/.test(await sideT()), (await ans()) + ' | ' + (await sideT()));
 ok('…TriLux Mini Royal 100 to 1, Super3 Straight flush 180 to 1', /TriLux: Mini Royal, pays 100 to 1/.test(await sideT()) && /Super3: Straight flush, pays 180 to 1/.test(await sideT()), await sideT());
-await suitT('dealer', 'S');
-ok('a second suit tap changes it (A♠): TriLux Straight 10 to 1, Super3 no win', (await dealerC()) === 'black:A♠' && /TriLux: Straight, pays 10 to 1/.test(await sideT()) && /Super3: no win/.test(await sideT()), await sideT());
 await page.click('#undoBtn');
-ok('…Undo puts back A♥ (Mini Royal again)', (await dealerC()) === 'red:A♥' && /Mini Royal/.test(await sideT()));
+ok('a wrong suit: Undo takes the A♥ back', (await dealerC()) === '');
+await suitT('S'); await K('dealer', 'A');
+ok('…A♠ instead: TriLux Straight 10 to 1, Super3 no win', (await dealerC()) === 'black:A♠' && /TriLux: Straight, pays 10 to 1/.test(await sideT()) && /Super3: no win/.test(await sideT()), await sideT());
+await suitT('C'); await suitT('C');
+ok('a suit tapped twice is dropped again (the keys plain)', !(await page.$('#suits .suitkey.on')) && !(await page.$('#keys .cardkey .k-s')));
 await page.click('#clearBtn');
-await page.click('[data-you="8"]'); await suitT('you', 'H');
-await page.click('[data-you="8"]'); await suitT('you', 'S');
+await suitT('H'); await K('you', '8');
+await suitT('S'); await K('you', '8');
 ok('8♥ 8♠: Mixed pair, pays 5 to 1', /Pairs: Mixed pair, pays 5 to 1/.test(await sideT()) && (await mine()) === 'red:8♥,black:8♠', (await sideT()) + ' ' + (await mine()));
 await taps(['9', '9'], '5');
 ok('no suits tapped: no side-bet line, nothing asked (he may play no side bets)', !(await page.$('#sideLine')) && (await mine()) === 'black:9,black:9');
 await taps(['A', 'K'], 'K');
 ok('A, K v a K: a 10 card showing, so his blackjack waits for the dealer\'s second card', /^Blackjack Add the dealer's cards to see won or lost/.test(await ans()), await ans());
+
+console.log('\nALL ON ONE SCREEN (a phone, 390 x 740)');
+await page.setViewportSize({ width: 390, height: 740 });
+await page.evaluate(() => window.scrollTo(0, 0));
+await taps(['10', '6'], '9');
+await page.evaluate(() => window.scrollTo(0, 0));
+const inView = (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }, sel);
+ok('the felt, the answer, "What you did" and the whole keypad fit without scrolling', (await inView('.felt')) && (await inView('#answer')) && (await inView('#didRow')) && (await inView('#padbox')),
+  J(await page.evaluate(() => ['.felt', '#answer', '#didRow', '#padbox'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)))));
+await page.click('#clearBtn');
+await page.click('#addBox');
+await page.click('[data-box="0"]');
+for (const r of ['10', '6']) await K('you', r);
+for (const r of ['9', '9']) await K('you', r);
+await K('dealer', '9');
+await page.evaluate(() => window.scrollTo(0, 0));
+ok('…with two boxes too', (await inView('#boxBar')) && (await inView('#answer')) && (await inView('#didRow')) && (await inView('#padbox')),
+  J(await page.evaluate(() => ['#boxBar', '#answer', '#didRow', '#padbox'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)))));
+await page.click('#removeBox');
+await page.setViewportSize({ width: 390, height: 844 });
 
 console.log('\nTONIGHT\'S TOTAL, TYPED ON THE CARD');
 await page.click('#tonightBtn');
