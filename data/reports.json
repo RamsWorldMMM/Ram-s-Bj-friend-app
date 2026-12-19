@@ -1,12 +1,12 @@
 {
  "what_this_is": "The per-session report, one entry per session — the detail that only means anything inside a single session.",
- "generated_at": "2026-12-17T04:46:38.387Z",
+ "generated_at": "2026-12-19T03:09:22.638Z",
  "read_this_first": [
   "decision_mix is what he was dealt and what he chose, not what was correct.",
   "mistakes_detail lists each mistake separately, unlike mistakes.json which groups them into repeating patterns.",
   "bankroll.range is the high-water mark minus the low-water mark, which is NOT the same as max_drawdown.",
   "Every mistake is listed in full; none were truncated.",
-  "books_balance and checked_by_app are worked out by the app and are authoritative. checked_by_app: books (every round's money adds up), exposure as three separate maxima (largest first main bet, largest single hand once doubled or split, most out in one round across every box and side bet), side bets per product (staked, returned, net, return %, hits), and skill_and_luck (actual = expected with perfect play - cost of mistakes + luck; expected values for these rules, covering rounds_covered rounds, i.e. those played from 16 Dec 2026)."
+  "books_balance and checked_by_app are worked out by the app and are authoritative. To answer WHERE he is making mistakes use checked_by_app.leaks (most costly situations) and most_often_wrong. To answer whether he can INCREASE A SIDE BET use checked_by_app.side_bets.<product>: edge_pct and loss_per_extra_100 come from the strategy engine, luck is his result against expected, worth_it_rounds counts rounds where the shoe at the deal made it worth betting, and verdict is the app's answer; never recommend raising a side bet with a negative edge because of recent results. checked_by_app: books (every round's money adds up), exposure as three separate maxima (largest first main bet, largest single hand once doubled or split, most out in one round across every box and side bet), side bets per product (staked, returned, net, return %, hits), and skill_and_luck (actual = expected with perfect play - cost of mistakes + luck; expected values for these rules, covering rounds_covered rounds, i.e. those played from 16 Dec 2026)."
  ],
  "sessions": [
   {
@@ -100,7 +100,16 @@
       "net": -2825,
       "return_pct": 50.8,
       "roi_pct": -49.2,
-      "hits": 11
+      "hits": 11,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -110,7 +119,16 @@
       "net": -585,
       "return_pct": 89.9,
       "roi_pct": -10.1,
-      "hits": 14
+      "hits": 14,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -120,9 +138,20 @@
       "net": 2900,
       "return_pct": 150.5,
       "roi_pct": 50.5,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 103,
@@ -270,7 +299,16 @@
       "net": 2035,
       "return_pct": 110.1,
       "roi_pct": 10.1,
-      "hits": 66
+      "hits": 66,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -280,7 +318,16 @@
       "net": -3890,
       "return_pct": 81.7,
       "roi_pct": -18.3,
-      "hits": 74
+      "hits": 74,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -290,9 +337,82 @@
       "net": -9625,
       "return_pct": 52.1,
       "roi_pct": -47.9,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 2",
+      "correct_play": "Hit",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 23,
+      "wrong": 1,
+      "wrong_pct": 4.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 12 v 2",
+      "correct_play": "Hit",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 23,
+      "wrong": 1,
+      "wrong_pct": 4.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 397,
@@ -405,7 +525,16 @@
       "net": 600,
       "return_pct": 132.3,
       "roi_pct": 32.3,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -415,7 +544,16 @@
       "net": -285,
       "return_pct": 84.7,
       "roi_pct": -15.3,
-      "hits": 9
+      "hits": 9,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -425,9 +563,20 @@
       "net": -1860,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 36,
@@ -575,7 +724,16 @@
       "net": 935,
       "return_pct": 108.9,
       "roi_pct": 8.9,
-      "hits": 35
+      "hits": 35,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -585,7 +743,16 @@
       "net": 1870,
       "return_pct": 117.5,
       "roi_pct": 17.5,
-      "hits": 51
+      "hits": 51,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -595,9 +762,82 @@
       "net": 2760,
       "return_pct": 127.8,
       "roi_pct": 27.8,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 11 v 10",
+      "correct_play": "Hit",
+      "decisions": 8,
+      "wrong": 1,
+      "wrong_pct": 12.5,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v 5",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 6",
+      "correct_play": "Stand",
+      "decisions": 8,
+      "wrong": 1,
+      "wrong_pct": 12.5,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 14 v 5",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 10",
+      "correct_play": "Hit",
+      "decisions": 8,
+      "wrong": 1,
+      "wrong_pct": 12.5,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 6",
+      "correct_play": "Stand",
+      "decisions": 8,
+      "wrong": 1,
+      "wrong_pct": 12.5,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 237,
@@ -727,7 +967,16 @@
       "net": 1855,
       "return_pct": 118.3,
       "roi_pct": 18.3,
-      "hits": 31
+      "hits": 31,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -737,7 +986,16 @@
       "net": -1765,
       "return_pct": 82.3,
       "roi_pct": -17.7,
-      "hits": 40
+      "hits": 40,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -747,9 +1005,31 @@
       "net": -3280,
       "return_pct": 64.2,
       "roi_pct": -35.8,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 3",
+      "correct_play": "Hit",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 206,
@@ -897,7 +1177,16 @@
       "net": -4195,
       "return_pct": 59.6,
       "roi_pct": -40.4,
-      "hits": 24
+      "hits": 24,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -907,7 +1196,16 @@
       "net": -3315,
       "return_pct": 64.5,
       "roi_pct": -35.5,
-      "hits": 33
+      "hits": 33,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -917,9 +1215,51 @@
       "net": -5230,
       "return_pct": 43.8,
       "roi_pct": -56.2,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 5",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 3s v 4",
+      "correct_play": "Split",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 204,
@@ -1076,7 +1416,16 @@
       "net": 3595,
       "return_pct": 121.7,
       "roi_pct": 21.7,
-      "hits": 63
+      "hits": 63,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -1086,7 +1435,16 @@
       "net": -145,
       "return_pct": 98.9,
       "roi_pct": -1.1,
-      "hits": 71
+      "hits": 71,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -1096,9 +1454,92 @@
       "net": -5660,
       "return_pct": 57.7,
       "roi_pct": -42.3,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 13 v 10",
+      "correct_play": "Hit",
+      "decisions": 25,
+      "wrong": 1,
+      "wrong_pct": 4,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 10",
+      "correct_play": "Hit",
+      "decisions": 10,
+      "wrong": 1,
+      "wrong_pct": 10,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 13 v 4",
+      "correct_play": "Hit",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 6",
+      "correct_play": "Stand",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 13 v 6",
+      "correct_play": "Stand",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 10",
+      "correct_play": "Hit",
+      "decisions": 10,
+      "wrong": 1,
+      "wrong_pct": 10,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 10",
+      "correct_play": "Hit",
+      "decisions": 25,
+      "wrong": 1,
+      "wrong_pct": 4,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 320,
@@ -1211,7 +1652,16 @@
       "net": 1375,
       "return_pct": 189.6,
       "roi_pct": 89.6,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -1221,7 +1671,16 @@
       "net": -325,
       "return_pct": 75.6,
       "roi_pct": -24.4,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -1231,9 +1690,20 @@
       "net": -1330,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 29,
@@ -1346,7 +1816,16 @@
       "net": -1310,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -1356,7 +1835,16 @@
       "net": -325,
       "return_pct": 58.9,
       "roi_pct": -41.1,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -1366,9 +1854,20 @@
       "net": -790,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 26,
@@ -1491,7 +1990,16 @@
       "net": -1620,
       "return_pct": 27,
       "roi_pct": -73,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -1501,7 +2009,16 @@
       "net": -455,
       "return_pct": 74.4,
       "roi_pct": -25.6,
-      "hits": 9
+      "hits": 9,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -1511,9 +2028,42 @@
       "net": -1460,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 13 v 8",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 13 v 8",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 43,
@@ -1626,7 +2176,16 @@
       "net": 40,
       "return_pct": 106.9,
       "roi_pct": 6.9,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -1636,7 +2195,16 @@
       "net": 145,
       "return_pct": 113.2,
       "roi_pct": 13.2,
-      "hits": 8
+      "hits": 8,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -1646,9 +2214,20 @@
       "net": -580,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 26,
@@ -1761,7 +2340,16 @@
       "net": 5,
       "return_pct": 100.5,
       "roi_pct": 0.5,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -1771,7 +2359,16 @@
       "net": -150,
       "return_pct": 90.2,
       "roi_pct": -9.8,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -1781,9 +2378,20 @@
       "net": 1695,
       "return_pct": 266.2,
       "roi_pct": 166.2,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 27,
@@ -1896,7 +2504,16 @@
       "net": -1850,
       "return_pct": 58.4,
       "roi_pct": -41.6,
-      "hits": 10
+      "hits": 10,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -1906,7 +2523,16 @@
       "net": -195,
       "return_pct": 96.3,
       "roi_pct": -3.7,
-      "hits": 17
+      "hits": 17,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -1916,9 +2542,20 @@
       "net": 85,
       "return_pct": 101.9,
       "roi_pct": 1.9,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 79,
@@ -2066,7 +2703,16 @@
       "net": -575,
       "return_pct": 96.5,
       "roi_pct": -3.5,
-      "hits": 50
+      "hits": 50,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -2076,7 +2722,16 @@
       "net": -1750,
       "return_pct": 89.3,
       "roi_pct": -10.7,
-      "hits": 51
+      "hits": 51,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -2086,9 +2741,72 @@
       "net": 5405,
       "return_pct": 137.1,
       "roi_pct": 37.1,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 10",
+      "correct_play": "Hit",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 8s v 9",
+      "correct_play": "Split",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 15 v 10",
+      "correct_play": "Hit",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 301,
@@ -2208,7 +2926,16 @@
       "net": -90,
       "return_pct": 94.1,
       "roi_pct": -5.9,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -2218,7 +2945,16 @@
       "net": -30,
       "return_pct": 98,
       "roi_pct": -2,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -2228,9 +2964,20 @@
       "net": -1530,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 24,
@@ -2369,7 +3116,16 @@
       "net": 185,
       "return_pct": 101.4,
       "roi_pct": 1.4,
-      "hits": 32
+      "hits": 32,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -2379,7 +3135,16 @@
       "net": 3060,
       "return_pct": 122.5,
       "roi_pct": 22.5,
-      "hits": 50
+      "hits": 50,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -2389,9 +3154,52 @@
       "net": 5545,
       "return_pct": 142.6,
       "roi_pct": 42.6,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 7,
+      "wrong": 1,
+      "wrong_pct": 14.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 9",
+      "correct_play": "Double",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 7,
+      "wrong": 1,
+      "wrong_pct": 14.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 204,
@@ -2504,7 +3312,16 @@
       "net": 240,
       "return_pct": 113.7,
       "roi_pct": 13.7,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -2514,7 +3331,16 @@
       "net": -295,
       "return_pct": 80.2,
       "roi_pct": -19.8,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -2524,9 +3350,20 @@
       "net": -1450,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 26,
@@ -2809,7 +3646,16 @@
       "net": -2070,
       "return_pct": 98.6,
       "roi_pct": -1.4,
-      "hits": 330
+      "hits": 330,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -2819,7 +3665,16 @@
       "net": -10925,
       "return_pct": 92.4,
       "roi_pct": -7.6,
-      "hits": 359
+      "hits": 359,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -2829,9 +3684,152 @@
       "net": 16045,
       "return_pct": 111.1,
       "roi_pct": 11.1,
-      "hits": 36
+      "hits": 36,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 10",
+      "correct_play": "Hit",
+      "decisions": 177,
+      "wrong": 1,
+      "wrong_pct": 0.6,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 5",
+      "correct_play": "Stand",
+      "decisions": 37,
+      "wrong": 1,
+      "wrong_pct": 2.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 172,
+      "wrong": 1,
+      "wrong_pct": 0.6,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 18 v 10",
+      "correct_play": "Stand",
+      "decisions": 140,
+      "wrong": 1,
+      "wrong_pct": 0.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 9s v A",
+      "correct_play": "Stand",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 9",
+      "correct_play": "Double",
+      "decisions": 17,
+      "wrong": 1,
+      "wrong_pct": 5.9,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 2",
+      "correct_play": "Hit",
+      "decisions": 8,
+      "wrong": 1,
+      "wrong_pct": 12.5,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 7",
+      "correct_play": "Double",
+      "decisions": 17,
+      "wrong": 1,
+      "wrong_pct": 5.9,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Pair 9s v 9",
+      "correct_play": "Split",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 2",
+      "correct_play": "Hit",
+      "decisions": 8,
+      "wrong": 1,
+      "wrong_pct": 12.5,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 9",
+      "correct_play": "Double",
+      "decisions": 17,
+      "wrong": 1,
+      "wrong_pct": 5.9,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 7",
+      "correct_play": "Double",
+      "decisions": 17,
+      "wrong": 1,
+      "wrong_pct": 5.9,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 5",
+      "correct_play": "Stand",
+      "decisions": 37,
+      "wrong": 1,
+      "wrong_pct": 2.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 2000,
@@ -2954,7 +3952,16 @@
       "net": -990,
       "return_pct": 41.1,
       "roi_pct": -58.9,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -2964,7 +3971,16 @@
       "net": -1170,
       "return_pct": 30.4,
       "roi_pct": -69.6,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -2974,9 +3990,31 @@
       "net": -1680,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 14 v 9",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 28,
@@ -3108,7 +4146,16 @@
       "net": -225,
       "return_pct": 97.5,
       "roi_pct": -2.5,
-      "hits": 20
+      "hits": 20,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -3118,7 +4165,16 @@
       "net": -2835,
       "return_pct": 68.9,
       "roi_pct": -31.1,
-      "hits": 21
+      "hits": 21,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -3128,9 +4184,52 @@
       "net": -3690,
       "return_pct": 59.5,
       "roi_pct": -40.5,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 6",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 2",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 15 v 6",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 127,
@@ -3287,7 +4386,16 @@
       "net": -4565,
       "return_pct": 86.5,
       "roi_pct": -13.5,
-      "hits": 65
+      "hits": 65,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -3297,7 +4405,16 @@
       "net": -1415,
       "return_pct": 95.8,
       "roi_pct": -4.2,
-      "hits": 92
+      "hits": 92,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -3307,9 +4424,102 @@
       "net": 5950,
       "return_pct": 117.5,
       "roi_pct": 17.5,
-      "hits": 7
+      "hits": 7,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 10 v 6",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 9 v 6",
+      "correct_play": "Double",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 18 v 8",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Soft 18 v 8",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 9 v 6",
+      "correct_play": "Double",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 6",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 455,
@@ -3422,7 +4632,16 @@
       "net": 315,
       "return_pct": 113.8,
       "roi_pct": 13.8,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -3432,7 +4651,16 @@
       "net": -1300,
       "return_pct": 43.2,
       "roi_pct": -56.8,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -3442,9 +4670,20 @@
       "net": -2290,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 34,
@@ -3557,7 +4796,16 @@
       "net": 310,
       "return_pct": 116.8,
       "roi_pct": 16.8,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -3567,7 +4815,16 @@
       "net": -675,
       "return_pct": 66.6,
       "roi_pct": -33.4,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -3577,9 +4834,20 @@
       "net": -1720,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 28,
@@ -3699,7 +4967,16 @@
       "net": 235,
       "return_pct": 113.2,
       "roi_pct": 13.2,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -3709,7 +4986,16 @@
       "net": -620,
       "return_pct": 65.2,
       "roi_pct": -34.8,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -3719,9 +5005,20 @@
       "net": -1780,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 25,
@@ -3887,7 +5184,16 @@
       "net": -1360,
       "return_pct": 92.1,
       "roi_pct": -7.9,
-      "hits": 32
+      "hits": 32,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -3897,7 +5203,16 @@
       "net": -3150,
       "return_pct": 81.7,
       "roi_pct": -18.3,
-      "hits": 42
+      "hits": 42,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -3907,9 +5222,82 @@
       "net": -580,
       "return_pct": 96.6,
       "roi_pct": -3.4,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 11,
+      "wrong": 1,
+      "wrong_pct": 9.1,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 4s v 2",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Split",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 4",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 16 v 4",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 15 v 4",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 11,
+      "wrong": 1,
+      "wrong_pct": 9.1,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 238,
@@ -4029,7 +5417,16 @@
       "net": 650,
       "return_pct": 141.4,
       "roi_pct": 41.4,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -4039,7 +5436,16 @@
       "net": -1120,
       "return_pct": 28.7,
       "roi_pct": -71.3,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -4049,9 +5455,20 @@
       "net": -1570,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 24,
@@ -4208,7 +5625,16 @@
       "net": 4755,
       "return_pct": 113.3,
       "roi_pct": 13.3,
-      "hits": 88
+      "hits": 88,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -4218,7 +5644,16 @@
       "net": 1165,
       "return_pct": 103.3,
       "roi_pct": 3.3,
-      "hits": 91
+      "hits": 91,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -4228,9 +5663,82 @@
       "net": 6550,
       "return_pct": 118.3,
       "roi_pct": 18.3,
-      "hits": 11
+      "hits": 11,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 11 v 9",
+      "correct_play": "Double",
+      "decisions": 7,
+      "wrong": 1,
+      "wrong_pct": 14.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 8s v 9",
+      "correct_play": "Split",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 13 v 6",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 9",
+      "correct_play": "Double",
+      "decisions": 7,
+      "wrong": 1,
+      "wrong_pct": 14.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 446,
@@ -4328,7 +5836,16 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -4338,7 +5855,16 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -4348,9 +5874,20 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 0,
@@ -4480,7 +6017,16 @@
       "net": 1740,
       "return_pct": 148.6,
       "roi_pct": 48.6,
-      "hits": 9
+      "hits": 9,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -4490,7 +6036,16 @@
       "net": -130,
       "return_pct": 96.4,
       "roi_pct": -3.6,
-      "hits": 8
+      "hits": 8,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -4500,9 +6055,42 @@
       "net": -395,
       "return_pct": 89,
       "roi_pct": -11,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 17 v 7",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 17 v 7",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 41,
@@ -4659,7 +6247,16 @@
       "net": 45,
       "return_pct": 100.4,
       "roi_pct": 0.4,
-      "hits": 12
+      "hits": 12,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -4669,7 +6266,16 @@
       "net": -475,
       "return_pct": 95.3,
       "roi_pct": -4.7,
-      "hits": 29
+      "hits": 29,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -4679,9 +6285,82 @@
       "net": -10010,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 4",
+      "correct_play": "Stand",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 4",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 2s v 8",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Split",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 4",
+      "correct_play": "Stand",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 99,
@@ -4829,7 +6508,16 @@
       "net": 395,
       "return_pct": 109.9,
       "roi_pct": 9.9,
-      "hits": 10
+      "hits": 10,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -4839,7 +6527,16 @@
       "net": -1655,
       "return_pct": 58.6,
       "roi_pct": -41.4,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -4849,9 +6546,62 @@
       "net": -355,
       "return_pct": 91.1,
       "roi_pct": -8.9,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 16 v 3",
+      "correct_play": "Stand",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 18 v 10",
+      "correct_play": "Stand",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 18 v 7",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 18 v 10",
+      "correct_play": "Stand",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 45,
@@ -4949,7 +6699,16 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -4959,7 +6718,16 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -4969,9 +6737,20 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 0,
@@ -5101,7 +6880,16 @@
       "net": 1565,
       "return_pct": 121.7,
       "roi_pct": 21.7,
-      "hits": 16
+      "hits": 16,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -5111,7 +6899,16 @@
       "net": -1705,
       "return_pct": 76.4,
       "roi_pct": -23.6,
-      "hits": 18
+      "hits": 18,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -5121,9 +6918,31 @@
       "net": -4030,
       "return_pct": 44.1,
       "roi_pct": -55.9,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Soft 18 v 8",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 95,
@@ -5253,7 +7072,16 @@
       "net": -195,
       "return_pct": 90.1,
       "roi_pct": -9.9,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -5263,7 +7091,16 @@
       "net": 185,
       "return_pct": 109.4,
       "roi_pct": 9.4,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -5273,9 +7110,31 @@
       "net": -1970,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Soft 19 v 10",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 25,
@@ -5395,7 +7254,16 @@
       "net": -710,
       "return_pct": 78.5,
       "roi_pct": -21.5,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -5405,7 +7273,16 @@
       "net": -1770,
       "return_pct": 46.5,
       "roi_pct": -53.5,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -5415,9 +7292,20 @@
       "net": -3310,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 41,
@@ -5556,7 +7444,16 @@
       "net": -3190,
       "return_pct": 67.2,
       "roi_pct": -32.8,
-      "hits": 12
+      "hits": 12,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -5566,7 +7463,16 @@
       "net": -580,
       "return_pct": 94,
       "roi_pct": -6,
-      "hits": 27
+      "hits": 27,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -5576,9 +7482,62 @@
       "net": -3355,
       "return_pct": 65.5,
       "roi_pct": -34.5,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 9 v 3",
+      "correct_play": "Double",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 3",
+      "correct_play": "Hit",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 9 v 3",
+      "correct_play": "Double",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 3",
+      "correct_play": "Hit",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 126,
@@ -5708,7 +7667,16 @@
       "net": 70,
       "return_pct": 103.4,
       "roi_pct": 3.4,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -5718,7 +7686,16 @@
       "net": 960,
       "return_pct": 146.4,
       "roi_pct": 46.4,
-      "hits": 9
+      "hits": 9,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -5728,9 +7705,31 @@
       "net": -2070,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 11 v 3",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 25,
@@ -5878,7 +7877,16 @@
       "net": -1935,
       "return_pct": 71.3,
       "roi_pct": -28.7,
-      "hits": 11
+      "hits": 11,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -5888,7 +7896,16 @@
       "net": -1535,
       "return_pct": 77.3,
       "roi_pct": -22.7,
-      "hits": 18
+      "hits": 18,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -5898,9 +7915,62 @@
       "net": -6750,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 10",
+      "correct_play": "Hit",
+      "decisions": 10,
+      "wrong": 1,
+      "wrong_pct": 10,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v 2",
+      "correct_play": "Stand",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 15 v 10",
+      "correct_play": "Hit",
+      "decisions": 10,
+      "wrong": 1,
+      "wrong_pct": 10,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 78,
@@ -6030,7 +8100,16 @@
       "net": -2350,
       "return_pct": 89.6,
       "roi_pct": -10.4,
-      "hits": 14
+      "hits": 14,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -6040,7 +8119,16 @@
       "net": -5350,
       "return_pct": 76.2,
       "roi_pct": -23.8,
-      "hits": 17
+      "hits": 17,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -6050,9 +8138,42 @@
       "net": -8050,
       "return_pct": 62.9,
       "roi_pct": -37.1,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 16 v 9",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 16 v 9",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 101,
@@ -6191,7 +8312,16 @@
       "net": -5550,
       "return_pct": 91.2,
       "roi_pct": -8.8,
-      "hits": 55
+      "hits": 55,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -6201,7 +8331,16 @@
       "net": -600,
       "return_pct": 99,
       "roi_pct": -1,
-      "hits": 68
+      "hits": 68,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -6211,9 +8350,62 @@
       "net": 1000,
       "return_pct": 101.6,
       "roi_pct": 1.6,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 320,
@@ -6333,7 +8525,16 @@
       "net": -700,
       "return_pct": 78.8,
       "roi_pct": -21.2,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -6343,7 +8544,16 @@
       "net": -2400,
       "return_pct": 27.3,
       "roi_pct": -72.7,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -6353,9 +8563,20 @@
       "net": -3300,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 22,
@@ -6485,7 +8706,16 @@
       "net": -2350,
       "return_pct": 73,
       "roi_pct": -27,
-      "hits": 10
+      "hits": 10,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -6495,7 +8725,16 @@
       "net": -3050,
       "return_pct": 64.9,
       "roi_pct": -35.1,
-      "hits": 9
+      "hits": 9,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -6505,9 +8744,31 @@
       "net": -3450,
       "return_pct": 56.9,
       "roi_pct": -43.1,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 11 v 8",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 49,
@@ -6627,7 +8888,16 @@
       "net": -6250,
       "return_pct": 54,
       "roi_pct": -46,
-      "hits": 12
+      "hits": 12,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -6637,7 +8907,16 @@
       "net": -2900,
       "return_pct": 78.7,
       "roi_pct": -21.3,
-      "hits": 11
+      "hits": 11,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -6647,9 +8926,20 @@
       "net": -4500,
       "return_pct": 66.9,
       "roi_pct": -33.1,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 77,
@@ -6779,7 +9069,16 @@
       "net": 4100,
       "return_pct": 144.6,
       "roi_pct": 44.6,
-      "hits": 10
+      "hits": 10,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -6789,7 +9088,16 @@
       "net": 2700,
       "return_pct": 129.3,
       "roi_pct": 29.3,
-      "hits": 16
+      "hits": 16,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -6799,9 +9107,42 @@
       "net": 17950,
       "return_pct": 295.1,
       "roi_pct": 195.1,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 16 v A",
+      "correct_play": "Hit",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 16 v A",
+      "correct_play": "Hit",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 54,
@@ -6914,7 +9255,16 @@
       "net": -100,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -6924,7 +9274,16 @@
       "net": -100,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -6934,9 +9293,20 @@
       "net": -100,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 1,
@@ -7066,7 +9436,16 @@
       "net": 900,
       "return_pct": 119.1,
       "roi_pct": 19.1,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -7076,7 +9455,16 @@
       "net": -400,
       "return_pct": 91.5,
       "roi_pct": -8.5,
-      "hits": 7
+      "hits": 7,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -7086,9 +9474,31 @@
       "net": -4700,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 10 v 3",
+      "correct_play": "Hit",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 24,
@@ -7201,7 +9611,16 @@
       "net": -1300,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -7211,7 +9630,16 @@
       "net": -750,
       "return_pct": 42.3,
       "roi_pct": -57.7,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -7221,9 +9649,20 @@
       "net": -1300,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 9,
@@ -7389,7 +9828,16 @@
       "net": -3550,
       "return_pct": 63.6,
       "roi_pct": -36.4,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -7399,7 +9847,16 @@
       "net": -1650,
       "return_pct": 83.1,
       "roi_pct": -16.9,
-      "hits": 11
+      "hits": 11,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -7409,9 +9866,82 @@
       "net": -5200,
       "return_pct": 46.7,
       "roi_pct": -53.3,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 9,
+      "wrong": 2,
+      "wrong_pct": 22.2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 18 v 10",
+      "correct_play": "Stand",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v 3",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 3",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 9,
+      "wrong": 2,
+      "wrong_pct": 22.2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 18 v 10",
+      "correct_play": "Stand",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 50,
@@ -7541,7 +10071,16 @@
       "net": 250,
       "return_pct": 105.7,
       "roi_pct": 5.7,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -7551,7 +10090,16 @@
       "net": -150,
       "return_pct": 96.6,
       "roi_pct": -3.4,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -7561,9 +10109,42 @@
       "net": -4400,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 10",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 12 v 10",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 26,
@@ -7722,7 +10303,16 @@
       "net": -900,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -7732,7 +10322,16 @@
       "net": -50,
       "return_pct": 94.4,
       "roi_pct": -5.6,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -7742,9 +10341,71 @@
       "net": -900,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 9 v 10",
+      "correct_play": "Hit",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 10",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 15 v 5",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 6",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 6",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 9,
@@ -7864,7 +10525,16 @@
       "net": -3600,
       "return_pct": 57.4,
       "roi_pct": -42.6,
-      "hits": 7
+      "hits": 7,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -7874,7 +10544,16 @@
       "net": 3450,
       "return_pct": 140.8,
       "roi_pct": 40.8,
-      "hits": 16
+      "hits": 16,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -7884,9 +10563,20 @@
       "net": 5200,
       "return_pct": 161.5,
       "roi_pct": 61.5,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 50,
@@ -8025,7 +10715,16 @@
       "net": -2350,
       "return_pct": 82.7,
       "roi_pct": -17.3,
-      "hits": 13
+      "hits": 13,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -8035,7 +10734,16 @@
       "net": -600,
       "return_pct": 95.6,
       "roi_pct": -4.4,
-      "hits": 14
+      "hits": 14,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -8045,9 +10753,52 @@
       "net": 9100,
       "return_pct": 167.2,
       "roi_pct": 67.2,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 13 v 5",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 13 v 5",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 70,
@@ -8195,7 +10946,16 @@
       "net": -2200,
       "return_pct": 95,
       "roi_pct": -5,
-      "hits": 53
+      "hits": 53,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -8205,7 +10965,16 @@
       "net": 1650,
       "return_pct": 103.7,
       "roi_pct": 3.7,
-      "hits": 71
+      "hits": 71,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -8215,9 +10984,82 @@
       "net": 2400,
       "return_pct": 105.6,
       "roi_pct": 5.6,
-      "hits": 7
+      "hits": 7,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 11 v 9",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v 7",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 17 v 7",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 9",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 293,
@@ -8347,7 +11189,16 @@
       "net": -500,
       "return_pct": 97.4,
       "roi_pct": -2.6,
-      "hits": 17
+      "hits": 17,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -8357,7 +11208,16 @@
       "net": -2600,
       "return_pct": 86.2,
       "roi_pct": -13.8,
-      "hits": 26
+      "hits": 26,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -8367,9 +11227,42 @@
       "net": -5300,
       "return_pct": 72,
       "roi_pct": -28,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 6",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 12 v 6",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 129,
@@ -8544,7 +11437,16 @@
       "net": -16450,
       "return_pct": 93.3,
       "roi_pct": -6.7,
-      "hits": 254
+      "hits": 254,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -8554,7 +11456,16 @@
       "net": -17550,
       "return_pct": 92.8,
       "roi_pct": -7.2,
-      "hits": 313
+      "hits": 313,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -8564,9 +11475,122 @@
       "net": -13750,
       "return_pct": 94.4,
       "roi_pct": -5.6,
-      "hits": 22
+      "hits": 22,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 5",
+      "correct_play": "Stand",
+      "decisions": 29,
+      "wrong": 1,
+      "wrong_pct": 3.4,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 2",
+      "correct_play": "Hit",
+      "decisions": 27,
+      "wrong": 1,
+      "wrong_pct": 3.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 8",
+      "correct_play": "Double",
+      "decisions": 13,
+      "wrong": 1,
+      "wrong_pct": 7.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 6",
+      "correct_play": "Stand",
+      "decisions": 28,
+      "wrong": 1,
+      "wrong_pct": 3.6,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair As v A",
+      "correct_play": "Hit",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Split",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 8s v 9",
+      "correct_play": "Split",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 11 v 8",
+      "correct_play": "Double",
+      "decisions": 13,
+      "wrong": 1,
+      "wrong_pct": 7.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 2",
+      "correct_play": "Hit",
+      "decisions": 27,
+      "wrong": 1,
+      "wrong_pct": 3.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 6",
+      "correct_play": "Stand",
+      "decisions": 28,
+      "wrong": 1,
+      "wrong_pct": 3.6,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 5",
+      "correct_play": "Stand",
+      "decisions": 29,
+      "wrong": 1,
+      "wrong_pct": 3.4,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 1527,
@@ -8696,7 +11720,16 @@
       "net": 50,
       "return_pct": 100.3,
       "roi_pct": 0.3,
-      "hits": 18
+      "hits": 18,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -8706,7 +11739,16 @@
       "net": -700,
       "return_pct": 95.4,
       "roi_pct": -4.6,
-      "hits": 19
+      "hits": 19,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -8716,9 +11758,31 @@
       "net": -6000,
       "return_pct": 60.3,
       "roi_pct": -39.7,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Soft 18 v 8",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 104,
@@ -8848,7 +11912,16 @@
       "net": -1750,
       "return_pct": 76.7,
       "roi_pct": -23.3,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -8858,7 +11931,16 @@
       "net": -1950,
       "return_pct": 74,
       "roi_pct": -26,
-      "hits": 9
+      "hits": 9,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -8868,9 +11950,42 @@
       "net": -7500,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 13 v 10",
+      "correct_play": "Hit",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 13 v 10",
+      "correct_play": "Hit",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 46,
@@ -8990,7 +12105,16 @@
       "net": -2150,
       "return_pct": 84.4,
       "roi_pct": -15.6,
-      "hits": 10
+      "hits": 10,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -9000,7 +12124,16 @@
       "net": 600,
       "return_pct": 104.3,
       "roi_pct": 4.3,
-      "hits": 17
+      "hits": 17,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -9010,9 +12143,20 @@
       "net": -9250,
       "return_pct": 33,
       "roi_pct": -67,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 74,
@@ -9135,7 +12279,16 @@
       "net": -1600,
       "return_pct": 15.8,
       "roi_pct": -84.2,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -9145,7 +12298,16 @@
       "net": 100,
       "return_pct": 105.3,
       "roi_pct": 5.3,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -9155,9 +12317,31 @@
       "net": -1900,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Pair 2s v 10",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Split",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 13,
@@ -9277,7 +12461,16 @@
       "net": -5950,
       "return_pct": 84.2,
       "roi_pct": -15.8,
-      "hits": 36
+      "hits": 36,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -9287,7 +12480,16 @@
       "net": -6250,
       "return_pct": 83.4,
       "roi_pct": -16.6,
-      "hits": 43
+      "hits": 43,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -9297,9 +12499,20 @@
       "net": -6050,
       "return_pct": 84,
       "roi_pct": -16,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 213,
@@ -9397,7 +12610,16 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -9407,7 +12629,16 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -9417,9 +12648,20 @@
       "net": 0,
       "return_pct": null,
       "roi_pct": null,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 0,
@@ -9539,7 +12781,16 @@
       "net": -3800,
       "return_pct": 41.5,
       "roi_pct": -58.5,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -9549,7 +12800,16 @@
       "net": -3300,
       "return_pct": 49.2,
       "roi_pct": -50.8,
-      "hits": 7
+      "hits": 7,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -9559,9 +12819,20 @@
       "net": -6500,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 46,
@@ -9727,7 +12998,16 @@
       "net": 67750,
       "return_pct": 119.8,
       "roi_pct": 19.8,
-      "hits": 285
+      "hits": 285,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -9737,7 +13017,16 @@
       "net": 109400,
       "return_pct": 132,
       "roi_pct": 32,
-      "hits": 375
+      "hits": 375,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -9747,9 +13036,102 @@
       "net": 345450,
       "return_pct": 204.3,
       "roi_pct": 104.3,
-      "hits": 37
+      "hits": 37,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 3",
+      "correct_play": "Hit",
+      "decisions": 30,
+      "wrong": 2,
+      "wrong_pct": 6.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 10",
+      "correct_play": "Hit",
+      "decisions": 173,
+      "wrong": 1,
+      "wrong_pct": 0.6,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 144,
+      "wrong": 1,
+      "wrong_pct": 0.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 3s v 5",
+      "correct_play": "Split",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Pair 3s v 5",
+      "correct_play": "Split",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 3",
+      "correct_play": "Hit",
+      "decisions": 30,
+      "wrong": 2,
+      "wrong_pct": 6.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 144,
+      "wrong": 1,
+      "wrong_pct": 0.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 10",
+      "correct_play": "Hit",
+      "decisions": 173,
+      "wrong": 1,
+      "wrong_pct": 0.6,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 1650,
@@ -9924,7 +13306,16 @@
       "net": 115050,
       "return_pct": 127.7,
       "roi_pct": 27.7,
-      "hits": 243
+      "hits": 243,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -9934,7 +13325,16 @@
       "net": 92300,
       "return_pct": 122.3,
       "roi_pct": 22.3,
-      "hits": 318
+      "hits": 318,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -9944,9 +13344,132 @@
       "net": 270500,
       "return_pct": 169,
       "roi_pct": 69,
-      "hits": 27
+      "hits": 27,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 18 v 10",
+      "correct_play": "Stand",
+      "decisions": 128,
+      "wrong": 1,
+      "wrong_pct": 0.8,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 124,
+      "wrong": 1,
+      "wrong_pct": 0.8,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 40,
+      "wrong": 1,
+      "wrong_pct": 2.5,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 15 v 4",
+      "correct_play": "Stand",
+      "decisions": 19,
+      "wrong": 1,
+      "wrong_pct": 5.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v 4",
+      "correct_play": "Stand",
+      "decisions": 24,
+      "wrong": 1,
+      "wrong_pct": 4.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 16 v 6",
+      "correct_play": "Double",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 15 v 4",
+      "correct_play": "Stand",
+      "decisions": 19,
+      "wrong": 1,
+      "wrong_pct": 5.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v 4",
+      "correct_play": "Stand",
+      "decisions": 24,
+      "wrong": 1,
+      "wrong_pct": 4.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 40,
+      "wrong": 1,
+      "wrong_pct": 2.5,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 18 v 10",
+      "correct_play": "Stand",
+      "decisions": 128,
+      "wrong": 1,
+      "wrong_pct": 0.8,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 124,
+      "wrong": 1,
+      "wrong_pct": 0.8,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 1483,
@@ -10085,7 +13608,16 @@
       "net": 15050,
       "return_pct": 128.3,
       "roi_pct": 28.3,
-      "hits": 26
+      "hits": 26,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -10095,7 +13627,16 @@
       "net": -4050,
       "return_pct": 92.4,
       "roi_pct": -7.6,
-      "hits": 36
+      "hits": 36,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -10105,9 +13646,52 @@
       "net": -34650,
       "return_pct": 34.4,
       "roi_pct": -65.6,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 11 v 8",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 2",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 11 v 8",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 181,
@@ -10273,7 +13857,16 @@
       "net": 28850,
       "return_pct": 109.1,
       "roi_pct": 9.1,
-      "hits": 191
+      "hits": 191,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -10283,7 +13876,16 @@
       "net": 50350,
       "return_pct": 115.8,
       "roi_pct": 15.8,
-      "hits": 244
+      "hits": 244,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -10293,9 +13895,112 @@
       "net": 243250,
       "return_pct": 177.2,
       "roi_pct": 77.2,
-      "hits": 20
+      "hits": 20,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 6",
+      "correct_play": "Stand",
+      "decisions": 13,
+      "wrong": 1,
+      "wrong_pct": 7.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 22,
+      "wrong": 1,
+      "wrong_pct": 4.5,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 3",
+      "correct_play": "Hit",
+      "decisions": 23,
+      "wrong": 1,
+      "wrong_pct": 4.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 10",
+      "correct_play": "Hit",
+      "decisions": 38,
+      "wrong": 1,
+      "wrong_pct": 2.6,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 6 v 6",
+      "correct_play": "Hit",
+      "decisions": 2,
+      "wrong": 1,
+      "wrong_pct": 50,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 15 v 6",
+      "correct_play": "Stand",
+      "decisions": 13,
+      "wrong": 1,
+      "wrong_pct": 7.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 22,
+      "wrong": 1,
+      "wrong_pct": 4.5,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 3",
+      "correct_play": "Hit",
+      "decisions": 23,
+      "wrong": 1,
+      "wrong_pct": 4.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 10",
+      "correct_play": "Hit",
+      "decisions": 38,
+      "wrong": 1,
+      "wrong_pct": 2.6,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 1176,
@@ -10415,7 +14120,16 @@
       "net": -6800,
       "return_pct": 8.1,
       "roi_pct": -91.9,
-      "hits": 1
+      "hits": 1,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -10425,7 +14139,16 @@
       "net": -100,
       "return_pct": 98.6,
       "roi_pct": -1.4,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -10435,9 +14158,20 @@
       "net": -7400,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 27,
@@ -10557,7 +14291,16 @@
       "net": -800,
       "return_pct": 99.1,
       "roi_pct": -0.9,
-      "hits": 37
+      "hits": 37,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -10567,7 +14310,16 @@
       "net": -5600,
       "return_pct": 93.9,
       "roi_pct": -6.1,
-      "hits": 62
+      "hits": 62,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -10577,9 +14329,20 @@
       "net": -37300,
       "return_pct": 59.4,
       "roi_pct": -40.6,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 265,
@@ -10692,7 +14455,16 @@
       "net": -3400,
       "return_pct": 34.6,
       "roi_pct": -65.4,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -10702,7 +14474,16 @@
       "net": -750,
       "return_pct": 85.6,
       "roi_pct": -14.4,
-      "hits": 5
+      "hits": 5,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -10712,9 +14493,20 @@
       "net": -5200,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 20,
@@ -10853,7 +14645,16 @@
       "net": 800,
       "return_pct": 109.5,
       "roi_pct": 9.5,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -10863,7 +14664,16 @@
       "net": -4400,
       "return_pct": 47.6,
       "roi_pct": -52.4,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -10873,9 +14683,52 @@
       "net": -8400,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 14 v 10",
+      "correct_play": "Hit",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 20 v 4",
+      "correct_play": "Stand",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 14 v 10",
+      "correct_play": "Hit",
+      "decisions": 5,
+      "wrong": 1,
+      "wrong_pct": 20,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 26,
@@ -10995,7 +14848,16 @@
       "net": 7200,
       "return_pct": 184.7,
       "roi_pct": 84.7,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -11005,7 +14867,16 @@
       "net": -3300,
       "return_pct": 61.2,
       "roi_pct": -38.8,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -11015,9 +14886,20 @@
       "net": -8500,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 23,
@@ -11174,7 +15056,16 @@
       "net": 29500,
       "return_pct": 119.5,
       "roi_pct": 19.5,
-      "hits": 71
+      "hits": 71,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -11184,7 +15075,16 @@
       "net": 12050,
       "return_pct": 108,
       "roi_pct": 8,
-      "hits": 83
+      "hits": 83,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -11194,9 +15094,92 @@
       "net": 35400,
       "return_pct": 123.4,
       "roi_pct": 23.4,
-      "hits": 8
+      "hits": 8,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 12 v 10",
+      "correct_play": "Hit",
+      "decisions": 30,
+      "wrong": 1,
+      "wrong_pct": 3.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 18 v 4",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 2",
+      "correct_play": "Double",
+      "decisions": 7,
+      "wrong": 1,
+      "wrong_pct": 14.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 8s v 9",
+      "correct_play": "Split",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Soft 18 v 4",
+      "correct_play": "Stand",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 2",
+      "correct_play": "Double",
+      "decisions": 7,
+      "wrong": 1,
+      "wrong_pct": 14.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 10",
+      "correct_play": "Hit",
+      "decisions": 30,
+      "wrong": 1,
+      "wrong_pct": 3.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 458,
@@ -11316,7 +15299,16 @@
       "net": -600,
       "return_pct": 96.1,
       "roi_pct": -3.9,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -11326,7 +15318,16 @@
       "net": -7100,
       "return_pct": 53.3,
       "roi_pct": -46.7,
-      "hits": 6
+      "hits": 6,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -11336,9 +15337,20 @@
       "net": -15200,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 49,
@@ -11504,7 +15516,16 @@
       "net": -8800,
       "return_pct": 98.1,
       "roi_pct": -1.9,
-      "hits": 179
+      "hits": 179,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -11514,7 +15535,16 @@
       "net": 60100,
       "return_pct": 112.8,
       "roi_pct": 12.8,
-      "hits": 245
+      "hits": 245,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -11524,9 +15554,122 @@
       "net": 320200,
       "return_pct": 168.3,
       "roi_pct": 68.3,
-      "hits": 19
+      "hits": 19,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 7",
+      "correct_play": "Hit",
+      "decisions": 23,
+      "wrong": 1,
+      "wrong_pct": 4.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 100,
+      "wrong": 1,
+      "wrong_pct": 1,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 13,
+      "wrong": 1,
+      "wrong_pct": 7.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 13 v 7",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 18 v 4",
+      "correct_play": "Double",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Soft 13 v 7",
+      "correct_play": "Hit",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 18 v 4",
+      "correct_play": "Double",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 4",
+      "correct_play": "Stand",
+      "decisions": 13,
+      "wrong": 1,
+      "wrong_pct": 7.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 15 v 7",
+      "correct_play": "Hit",
+      "decisions": 23,
+      "wrong": 1,
+      "wrong_pct": 4.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 100,
+      "wrong": 1,
+      "wrong_pct": 1,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 1114,
@@ -11683,7 +15826,16 @@
       "net": 136050,
       "return_pct": 129.1,
       "roi_pct": 29.1,
-      "hits": 261
+      "hits": 261,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -11693,7 +15845,16 @@
       "net": 161400,
       "return_pct": 134.6,
       "roi_pct": 34.6,
-      "hits": 382
+      "hits": 382,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -11703,9 +15864,102 @@
       "net": 357900,
       "return_pct": 176.6,
       "roi_pct": 76.6,
-      "hits": 22
+      "hits": 22,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 16 v 8",
+      "correct_play": "Hit",
+      "decisions": 42,
+      "wrong": 1,
+      "wrong_pct": 2.4,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 7",
+      "correct_play": "Hit",
+      "decisions": 30,
+      "wrong": 1,
+      "wrong_pct": 3.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 10",
+      "correct_play": "Hit",
+      "decisions": 22,
+      "wrong": 1,
+      "wrong_pct": 4.5,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 8s v 5",
+      "correct_play": "Split",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Pair 8s v 5",
+      "correct_play": "Split",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 10",
+      "correct_play": "Hit",
+      "decisions": 22,
+      "wrong": 1,
+      "wrong_pct": 4.5,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 7",
+      "correct_play": "Hit",
+      "decisions": 30,
+      "wrong": 1,
+      "wrong_pct": 3.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 8",
+      "correct_play": "Hit",
+      "decisions": 42,
+      "wrong": 1,
+      "wrong_pct": 2.4,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 1620,
@@ -11825,7 +16079,16 @@
       "net": -1900,
       "return_pct": 54.8,
       "roi_pct": -45.2,
-      "hits": 3
+      "hits": 3,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -11835,7 +16098,16 @@
       "net": -4200,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -11845,9 +16117,20 @@
       "net": -4200,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 11,
@@ -11967,7 +16250,16 @@
       "net": -7550,
       "return_pct": 48.1,
       "roi_pct": -51.9,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -11977,7 +16269,16 @@
       "net": -7050,
       "return_pct": 51.5,
       "roi_pct": -48.5,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -11987,9 +16288,20 @@
       "net": -14550,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 18,
@@ -12102,7 +16414,16 @@
       "net": -3000,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -12112,7 +16433,16 @@
       "net": -3000,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -12122,9 +16452,20 @@
       "net": -3000,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 5,
@@ -12244,7 +16585,16 @@
       "net": -5100,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -12254,7 +16604,16 @@
       "net": -5100,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -12264,9 +16623,20 @@
       "net": -5100,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 8,
@@ -12386,7 +16756,16 @@
       "net": -1950,
       "return_pct": 79.1,
       "roi_pct": -20.9,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -12396,7 +16775,16 @@
       "net": -1700,
       "return_pct": 81.8,
       "roi_pct": -18.2,
-      "hits": 4
+      "hits": 4,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -12406,9 +16794,20 @@
       "net": -9350,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 19,
@@ -12583,7 +16982,16 @@
       "net": 114500,
       "return_pct": 114.4,
       "roi_pct": 14.4,
-      "hits": 398
+      "hits": 398,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -12593,7 +17001,16 @@
       "net": 180200,
       "return_pct": 122.7,
       "roi_pct": 22.7,
-      "hits": 548
+      "hits": 548,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -12603,9 +17020,132 @@
       "net": 464600,
       "return_pct": 157.9,
       "roi_pct": 57.9,
-      "hits": 32
+      "hits": 32,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 16 v 7",
+      "correct_play": "Hit",
+      "decisions": 50,
+      "wrong": 1,
+      "wrong_pct": 2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v 9",
+      "correct_play": "Hit",
+      "decisions": 50,
+      "wrong": 1,
+      "wrong_pct": 2,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 21,
+      "wrong": 1,
+      "wrong_pct": 4.8,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 7",
+      "correct_play": "Hit",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v A",
+      "correct_play": "Hit",
+      "decisions": 59,
+      "wrong": 1,
+      "wrong_pct": 1.7,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 17 v 10",
+      "correct_play": "Hit",
+      "decisions": 19,
+      "wrong": 1,
+      "wrong_pct": 5.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Soft 17 v 10",
+      "correct_play": "Hit",
+      "decisions": 19,
+      "wrong": 1,
+      "wrong_pct": 5.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 9",
+      "correct_play": "Double",
+      "decisions": 21,
+      "wrong": 1,
+      "wrong_pct": 4.8,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 7",
+      "correct_play": "Hit",
+      "decisions": 31,
+      "wrong": 1,
+      "wrong_pct": 3.2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 7",
+      "correct_play": "Hit",
+      "decisions": 50,
+      "wrong": 1,
+      "wrong_pct": 2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v 9",
+      "correct_play": "Hit",
+      "decisions": 50,
+      "wrong": 1,
+      "wrong_pct": 2,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 2412,
@@ -12834,7 +17374,16 @@
       "net": 373400,
       "return_pct": 138.8,
       "roi_pct": 38.8,
-      "hits": 537
+      "hits": 537,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -12844,7 +17393,16 @@
       "net": 363900,
       "return_pct": 138.1,
       "roi_pct": 38.1,
-      "hits": 686
+      "hits": 686,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -12854,9 +17412,152 @@
       "net": 1251000,
       "return_pct": 254.6,
       "roi_pct": 154.6,
-      "hits": 47
+      "hits": 47,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 10",
+      "correct_play": "Hit",
+      "decisions": 270,
+      "wrong": 1,
+      "wrong_pct": 0.4,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 11 v 10",
+      "correct_play": "Hit",
+      "decisions": 128,
+      "wrong": 1,
+      "wrong_pct": 0.8,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 14 v 7",
+      "correct_play": "Hit",
+      "decisions": 67,
+      "wrong": 1,
+      "wrong_pct": 1.5,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 13 v 4",
+      "correct_play": "Hit",
+      "decisions": 10,
+      "wrong": 1,
+      "wrong_pct": 10,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 13 v 7",
+      "correct_play": "Hit",
+      "decisions": 62,
+      "wrong": 1,
+      "wrong_pct": 1.6,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 19 v 9",
+      "correct_play": "Stand",
+      "decisions": 59,
+      "wrong": 1,
+      "wrong_pct": 1.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 18 v 10",
+      "correct_play": "Hit",
+      "decisions": 45,
+      "wrong": 1,
+      "wrong_pct": 2.2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 7s v 9",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Split",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Pair 5s v 7",
+      "correct_play": "Double",
+      "decisions": 3,
+      "wrong": 1,
+      "wrong_pct": 33.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 7s v 9",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Split",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 3s v 7",
+      "correct_play": "Split",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 3s v 4",
+      "correct_play": "Split",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 13 v 4",
+      "correct_play": "Hit",
+      "decisions": 10,
+      "wrong": 1,
+      "wrong_pct": 10,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 3260,
@@ -12995,7 +17696,16 @@
       "net": 28300,
       "return_pct": 244.4,
       "roi_pct": 144.4,
-      "hits": 18
+      "hits": 18,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -13005,7 +17715,16 @@
       "net": 18800,
       "return_pct": 195.9,
       "roi_pct": 95.9,
-      "hits": 12
+      "hits": 12,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -13015,9 +17734,42 @@
       "net": 92500,
       "return_pct": 667.5,
       "roi_pct": 567.5,
-      "hits": 2
+      "hits": 2,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 16 v 7",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 2,
+      "wrong_pct": 50,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 16 v 7",
+      "correct_play": "Hit",
+      "decisions": 4,
+      "wrong": 2,
+      "wrong_pct": 50,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 63,
@@ -13300,7 +18052,16 @@
       "net": 96650,
       "return_pct": 106.9,
       "roi_pct": 6.9,
-      "hits": 622
+      "hits": 622,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -13310,7 +18071,16 @@
       "net": 310750,
       "return_pct": 122.1,
       "roi_pct": 22.1,
-      "hits": 831
+      "hits": 831,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -13320,9 +18090,152 @@
       "net": 1586150,
       "return_pct": 237.9,
       "roi_pct": 137.9,
-      "hits": 70
+      "hits": 70,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 96,
+      "wrong": 2,
+      "wrong_pct": 2.1,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 12 v 10",
+      "correct_play": "Hit",
+      "decisions": 270,
+      "wrong": 1,
+      "wrong_pct": 0.4,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v 10",
+      "correct_play": "Stand",
+      "decisions": 354,
+      "wrong": 1,
+      "wrong_pct": 0.3,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 10",
+      "correct_play": "Hit",
+      "decisions": 317,
+      "wrong": 1,
+      "wrong_pct": 0.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Soft 19 v 10",
+      "correct_play": "Stand",
+      "decisions": 64,
+      "wrong": 1,
+      "wrong_pct": 1.6,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 8",
+      "correct_play": "Hit",
+      "decisions": 79,
+      "wrong": 1,
+      "wrong_pct": 1.3,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 10 v 10",
+      "correct_play": "Hit",
+      "decisions": 139,
+      "wrong": 1,
+      "wrong_pct": 0.7,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 7",
+      "correct_play": "Hit",
+      "decisions": 81,
+      "wrong": 1,
+      "wrong_pct": 1.2,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Pair As v A",
+      "correct_play": "Hit",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Split",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Pair 8s v 9",
+      "correct_play": "Split",
+      "decisions": 6,
+      "wrong": 1,
+      "wrong_pct": 16.7,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 9 v 9",
+      "correct_play": "Hit",
+      "decisions": 24,
+      "wrong": 1,
+      "wrong_pct": 4.2,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 17 v A",
+      "correct_play": "Stand",
+      "decisions": 96,
+      "wrong": 2,
+      "wrong_pct": 2.1,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     },
+     {
+      "situation": "Hard 16 v 3",
+      "correct_play": "Stand",
+      "decisions": 50,
+      "wrong": 1,
+      "wrong_pct": 2,
+      "usually_chose": "Hit",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 3997,
@@ -13452,7 +18365,16 @@
       "net": -5300,
       "return_pct": 65.6,
       "roi_pct": -34.4,
-      "hits": 8
+      "hits": 8,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "trilux": {
       "label": "Trilux",
@@ -13462,7 +18384,16 @@
       "net": -6300,
       "return_pct": 59.1,
       "roi_pct": -40.9,
-      "hits": 7
+      "hits": 7,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      },
      "super": {
       "label": "Trilux Super",
@@ -13472,9 +18403,31 @@
       "net": -15400,
       "return_pct": 0,
       "roi_pct": -100,
-      "hits": 0
+      "hits": 0,
+      "expected": null,
+      "edge_pct": null,
+      "loss_per_extra_100": null,
+      "luck": null,
+      "rounds_checked_at_deal": 0,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 0,
+      "verdict": null
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 15 v 9",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Stand",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [],
     "skill_and_luck": {
      "rounds_covered": 0,
      "rounds_not_covered": 46,
@@ -13499,41 +18452,41 @@
   {
    "session_id": "2a4cfbf7-c619-44d6-a0ed-328daa402e1b",
    "started_at": "2026-12-15 03:27:29",
-   "rounds": 401,
-   "decisions": 1221,
-   "correct": 1220,
+   "rounds": 425,
+   "decisions": 1303,
+   "correct": 1302,
    "mistakes": 1,
    "accuracy_pct": 99.9,
    "decision_mix": {
-    "hard_hands": 1047,
-    "soft_hands": 108,
-    "pairs": 66,
-    "hit": 566,
-    "stand": 566,
-    "double": 71,
-    "split": 18
+    "hard_hands": 1119,
+    "soft_hands": 112,
+    "pairs": 72,
+    "hit": 605,
+    "stand": 602,
+    "double": 75,
+    "split": 21
    },
    "box_performance": [
     {
      "box": 1,
-     "decisions": 563,
-     "correct": 562,
+     "decisions": 600,
+     "correct": 599,
      "accuracy_pct": 99.8,
-     "main_pl": -10850
+     "main_pl": -8350
     },
     {
      "box": 2,
-     "decisions": 524,
-     "correct": 524,
+     "decisions": 561,
+     "correct": 561,
      "accuracy_pct": 100,
-     "main_pl": 2250
+     "main_pl": 1450
     },
     {
      "box": 3,
-     "decisions": 134,
-     "correct": 134,
+     "decisions": 142,
+     "correct": 142,
      "accuracy_pct": 100,
-     "main_pl": 36550
+     "main_pl": 31550
     }
    ],
    "streaks": {
@@ -13543,20 +18496,20 @@
    "largest_main_wager": 5000,
    "books_balance": {
     "verdict": "PASS",
-    "main_pl": 27950,
-    "side_pl": -10200,
-    "main_plus_side": 17750,
-    "session_pl": 17750,
+    "main_pl": 24650,
+    "side_pl": -30200,
+    "main_plus_side": -5550,
+    "session_pl": -5550,
     "difference": 0,
     "boxes_minus_main": 0
    },
    "bankroll": {
     "start": 45000,
-    "end": 62750,
+    "end": 39450,
     "highest": 231350,
     "lowest": 700,
     "range": 230650,
-    "max_drawdown": 202650
+    "max_drawdown": 206900
    },
    "side_bet_share_of_stakes_pct": 16.4,
    "mistakes_listed": 1,
@@ -13572,12 +18525,12 @@
     }
    ],
    "checked_by_app": {
-    "rounds": 401,
+    "rounds": 425,
     "first_round": 1,
-    "last_round": 401,
+    "last_round": 425,
     "books": {
      "verdict": "PASS",
-     "rounds_checked": 401,
+     "rounds_checked": 425,
      "rounds_not_adding_up": 0,
      "first_round_not_adding_up": null
     },
@@ -13598,52 +18551,103 @@
     "side_bets": {
      "pairs": {
       "label": "Pairs",
-      "bets": 882,
-      "staked": 155250,
-      "returned": 155500,
-      "net": 250,
-      "return_pct": 100.2,
-      "roi_pct": 0.2,
-      "hits": 64
+      "bets": 936,
+      "staked": 164650,
+      "returned": 161500,
+      "net": -3150,
+      "return_pct": 98.1,
+      "roi_pct": -1.9,
+      "hits": 69,
+      "expected": -544.05,
+      "edge_pct": -5.79,
+      "loss_per_extra_100": 5.79,
+      "luck": -2855.95,
+      "rounds_checked_at_deal": 54,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 9400,
+      "verdict": "Do not raise it for profit: on average every £100 more on Pairs loses £5.79. Your result so far is −£2,855.95 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 54 rounds you bet it."
      },
      "trilux": {
       "label": "Trilux",
-      "bets": 882,
-      "staked": 155150,
-      "returned": 159050,
-      "net": 3900,
-      "return_pct": 102.5,
-      "roi_pct": 2.5,
-      "hits": 91
+      "bets": 936,
+      "staked": 164550,
+      "returned": 161250,
+      "net": -3300,
+      "return_pct": 98,
+      "roi_pct": -2,
+      "hits": 92,
+      "expected": -562.77,
+      "edge_pct": -5.99,
+      "loss_per_extra_100": 5.99,
+      "luck": -6637.23,
+      "rounds_checked_at_deal": 54,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 9400,
+      "verdict": "Do not raise it for profit: on average every £100 more on Trilux loses £5.99. Your result so far is −£6,637.23 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 54 rounds you bet it."
      },
      "super": {
       "label": "Trilux Super",
-      "bets": 882,
-      "staked": 159650,
+      "bets": 936,
+      "staked": 169050,
       "returned": 145300,
-      "net": -14350,
-      "return_pct": 91,
-      "roi_pct": -9,
-      "hits": 7
+      "net": -23750,
+      "return_pct": 86,
+      "roi_pct": -14,
+      "hits": 7,
+      "expected": -1040.85,
+      "edge_pct": -11.07,
+      "loss_per_extra_100": 11.07,
+      "luck": -8359.15,
+      "rounds_checked_at_deal": 54,
+      "worth_it_rounds": 0,
+      "staked_when_worth_it": 0,
+      "staked_when_not_worth_it": 9400,
+      "verdict": "Do not raise it for profit: on average every £100 more on Trilux Super loses £11.07. Your result so far is −£8,359.15 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 54 rounds you bet it."
      }
     },
+    "leaks": [
+     {
+      "situation": "Hard 17 v 6",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
+    "most_often_wrong": [
+     {
+      "situation": "Hard 17 v 6",
+      "correct_play": "Stand",
+      "decisions": 4,
+      "wrong": 1,
+      "wrong_pct": 25,
+      "usually_chose": "Double",
+      "expected_cost": 0,
+      "priced": 0
+     }
+    ],
     "skill_and_luck": {
-     "rounds_covered": 0,
+     "rounds_covered": 24,
      "rounds_not_covered": 401,
-     "decisions": 0,
+     "decisions": 82,
      "mistakes": 0,
      "mistakes_priced": 0,
      "mistakes_cost": 0,
      "main": {
-      "expected_with_perfect_play": 0,
+      "expected_with_perfect_play": -980.37,
       "cost_of_mistakes": 0,
-      "luck": 0,
-      "actual": 0
+      "luck": -2319.63,
+      "actual": -3300
      },
      "side_bets": {
-      "expected": 0,
-      "luck": 0,
-      "actual": 0
+      "expected": -2147.68,
+      "luck": -17852.32,
+      "actual": -20000
      }
     }
    }
