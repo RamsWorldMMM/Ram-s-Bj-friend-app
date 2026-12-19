@@ -639,14 +639,32 @@
   }
 
   /** "What you did": the four plays, the card's own one marked. */
+  /* A card tapped before saying what it was for (v1.4.55): the third card of a
+     hand whose two-card decision went in as a hit. Double or Split then says
+     what really happened: it was the one card of a double, or the next card
+     after a split (to the first hand). */
+  function lateHit(h) {
+    var last = h.steps[h.steps.length - 1];
+    return h.cards.length === 3 && !h.doubled && !!last && last.did === 'H' && last.unsaid && (last.cards || []).length === 2 ? last : null;
+  }
+  /** What he may say he did, and, for what he may not, why. */
+  function canDo(b, h) {
+    var late = lateHit(h), two = h.cards.length === 2 ? h.cards : late ? late.cards : null;
+    var pair = !!two && !!H.pairKey(two.map(suit));
+    var out = { D: !!two && !h.aces, P: pair && b.hands.length < MAX_HANDS && !h.aces, late: late, why: [] };
+    if (!out.D) out.why.push(h.aces ? 'Split Aces get one card each' : 'Double: only on your first two cards');
+    if (!out.P) out.why.push(h.aces ? 'Split Aces are not split again' : !pair ? 'Split: only with a pair' : 'Split: up to ' + MAX_HANDS + ' hands');
+    return out;
+  }
   function didRow(b, h, d) {
-    var canD = h.cards.length === 2;
-    var canP = !!H.pairKey(h.cards.map(suit)) && b.hands.length < MAX_HANDS && !h.aces;
+    var c = canDo(b, h);
     var btn = function (a, label, ok) {
       return '<button type="button" class="didbtn' + (a === d.action ? ' advised' : '') + '" data-did="' + a + '"' + (ok ? '' : ' disabled') + '>' + label + '</button>';
     };
     return '<div class="did" id="didRow"><span class="did-label">What you did</span>'
-      + btn('H', 'Hit', true) + btn('S', 'Stand', true) + btn('D', 'Double', canD) + btn('P', 'Split', canP) + '</div>';
+      + btn('H', 'Hit', true) + btn('S', 'Stand', true) + btn('D', 'Double', c.D) + btn('P', 'Split', c.P) + '</div>'
+      + (c.late ? '<p class="did-why" id="didWhy">Doubled or split for that card? Tap Double or Split.</p>'
+        : c.why.length ? '<p class="did-why" id="didWhy">' + esc(c.why.join(' · ')) + '</p>' : '');
   }
 
   function renderLookup() {
@@ -731,7 +749,7 @@
         if (look.boxes.length === 1) look.roundId = uid().slice(0, 12);   // and with one box, the next round
       }
       var h = hand(b);
-      if (open(h)) step(h, 'H');               // took a card without saying: a hit
+      if (open(h)) { step(h, 'H'); h.steps[h.steps.length - 1].unsaid = true; }   // took a card without saying: a hit (unless he says otherwise next)
       h.cards.push(r);
       h.suits.push(armed);
       // No suit picked first: ask for it now, for this card.
@@ -770,9 +788,31 @@
   function doAction(did) {
     var b = box(), h = hand(b);
     if (!decideHand(h)) return;
-    if (did === 'D' && h.cards.length !== 2) return;
-    if (did === 'P' && (!H.pairKey(h.cards.map(suit)) || b.hands.length >= MAX_HANDS || h.aces)) return;
+    var c = canDo(b, h);
+    if ((did === 'D' && !c.D) || (did === 'P' && !c.P)) return;
     act(function () {
+      if (c.late && (did === 'D' || did === 'P')) {
+        // The card went in first: the decision on the two cards was this, not a hit.
+        var last = c.late;
+        last.did = did;
+        delete last.unsaid;
+        var ec = evCost(last.cards, upCard(), last.answer, did);
+        if (ec != null) last.ev_cost = ec; else delete last.ev_cost;
+        if (did === 'D') { h.doubled = true; h.closed = true; h.pending = null; }
+        else {
+          var h2 = newHand();
+          b.first = { cards: h.cards.slice(0, 2), suits: (h.suits || []).slice(0, 2) };
+          h2.cards = [h.cards[1]]; h2.suits = [(h.suits || [])[1] || ''];
+          h.cards = [h.cards[0], h.cards[2]]; h.suits = [(h.suits || [])[0] || '', (h.suits || [])[2] || ''];
+          h.split = h2.split = true;
+          h.aces = h2.aces = h.cards[0] === 'A';
+          b.hands.splice(b.cur + 1, 0, h2);
+          closeIfDone(h);
+        }
+        nextOpen(b);
+        if (allClosed(b)) toNextBox();
+        return;
+      }
       step(h, did);
       if (did === 'S') h.closed = true;
       else if (did === 'H') h.pending = 'H';

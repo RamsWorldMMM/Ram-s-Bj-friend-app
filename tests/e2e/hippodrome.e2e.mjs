@@ -258,6 +258,25 @@ ok('…and Hand 2 (A, 5): "Split ace · soft 16"', /Hand 1: Split ace · soft 20
 await K('you', '10');
 ok('a card after that starts his next hand (one hand again)', !/split/.test(await page.innerText('#tab-lookup .felt')) && /^Tap your cards/.test(await ans()), await ans());
 
+console.log('\nTHE CARD FIRST, THEN WHAT HE DID (v1.4.55)');
+await taps(['10', '7'], '9');
+ok('a greyed button says why: "Double: … · Split: only with a pair" (10, 7 is not a pair)', !!(await page.$('[data-did="P"][disabled]'))
+  && /Split: only with a pair/.test(await page.textContent('#didWhy')), await page.textContent('#didWhy').catch(() => ''));
+await taps(['5', '6'], '5');
+await K('you', '9');                                      // the card first (taken as a hit)…
+ok('5, 6 and then the 9 tapped first: Double can still be tapped ("Doubled or split for that card?")', !(await page.$('[data-did="D"][disabled]'))
+  && /Doubled or split for that card\? Tap Double or Split/.test(await page.textContent('#didWhy')), await page.textContent('#didWhy').catch(() => ''));
+await page.click('[data-did="D"]');                       // …then what it was for
+e = await lastE();
+ok('…Double: the hand is "Doubled · 20", saved as a double, not a hit', /^Doubled · 20/.test(await ans()) && e.doubled === true && e.steps.length === 1 && e.steps[0].did === 'D'
+  && e.steps[0].cards.join() === '5,6' && e.cards.join() === '5,6,9', (await ans()) + ' ' + JSON.stringify(e));
+await taps(['8', '8'], '6');
+await K('you', '3');
+await page.click('[data-did="P"]');
+ok('8, 8, then the 3 tapped, then Split: Hand 1 is 8, 3 (Double now), Hand 2 waits with its 8', /^Hand 1 Double/.test(await ans()) && /split into 2 hands/.test(await page.innerText('#tab-lookup .felt')), await ans());
+e = (await visits())[0].lookups.slice(-1)[0];
+ok('…saved: the pair\'s decision is the split', e.split === true && e.steps[0].did === 'P' && e.steps[0].cards.join() === '8,8' && e.cards.join() === '8,3', JSON.stringify(e));
+
 console.log('\nWON OR LOST, PER HAND AND PER BOX');
 const J = (x) => JSON.stringify(x);
 await taps(['10', '7'], '9');

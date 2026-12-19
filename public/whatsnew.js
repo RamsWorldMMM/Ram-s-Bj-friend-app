@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.55',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'Hippodrome card: tapped the card before saying you doubled or split? Tap Double or Split afterwards and the card records it right. When Double or Split cannot apply, it now says why.' },
+      ],
+    },
+    {
       version: '1.4.54',
       date: '19 December 2026',
       items: [
