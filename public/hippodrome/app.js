@@ -254,6 +254,10 @@
      card (armed), and the keys then show the cards of that suit. */
   var look = { boxes: [], active: 0, dealer: [], dealerSuits: [], target: 'you', canDouble: true, canSplit: true, roundId: null };
   var armed = '';
+  /* The card tapped before its suit (v1.4.57): it waits here, off the table,
+     while the keypad asks "Which 7?" with 7♠ 7♥ 7♦ 7♣ to tap; it goes on the
+     table only with its suit (or plainly, on "No suit"). */
+  var pick = null, noSuit = false;
   /* A card that still wants its suit (v1.4.46): the one just tapped without a
      suit, or one he tapped on the felt to fix. The suit keys then ask "Suit of
      the 7?" and set that card's suit. { who: 'you', box, hand, i } or
@@ -433,6 +437,7 @@
   }
   function act(fn) {
     pend = null;
+    pick = null;
     autoNew = false;
     history.push(JSON.stringify({ boxes: look.boxes, active: look.active, dealer: look.dealer, dealerSuits: look.dealerSuits, target: look.target, stakes: stakes, roundId: look.roundId }));
     if (history.length > 40) history.shift();
@@ -553,12 +558,22 @@
       + '<button type="button" class="seg-you' + (you ? ' on' : '') + '" data-target="you">' + (many ? name : 'Your cards') + (split ? ' · ' + hname : '') + '</button>'
       + '<button type="button" class="seg-dealer' + (you ? '' : ' on') + '" data-target="dealer">Dealer</button></div></div>'
       // The suits are always there (v1.4.44): the cards in their colour, whether or not he plays side bets.
-      + '<div class="suits' + (pendCard() ? ' asking' : '') + '" id="suits"><span class="suits-label">'
-      + (pendCard() ? 'Suit of<br>the ' + esc(pendCard()) + '?' : armed ? 'Now tap<br>the card' : 'Tap the suit,<br>then the card') + '</span>' + suits + '</div>'
-      + '<div class="pad" id="keys">' + keys + '</div>'
+      + (pick ? pickHTML()
+        : '<div class="suits' + (pendCard() ? ' asking' : '') + '" id="suits"><span class="suits-label">'
+          + (pendCard() ? 'Suit of<br>the ' + esc(pendCard()) + '?' : armed ? 'Now tap<br>the card' : 'Tap a suit,<br>or a card') + '</span>' + suits + '</div>'
+          + '<div class="pad" id="keys">' + keys + '</div>')
       // Undo and Clear under the keys (v1.4.52): the top is only the switch.
       + '<div class="pad-tools">' + (history.length ? '<button type="button" class="tool" id="undoBtn">Undo</button>' : '')
       + '<button type="button" class="tool" id="clearBtn">' + (many ? 'Clear all' : 'Clear') + '</button></div></div>';
+  }
+  /** "Which 7?": the four cards of the rank he tapped, in their colours. */
+  function pickHTML() {
+    return '<div class="pick" id="pickRow"><div class="pick-head">Which <b>' + esc(pick.r) + '</b>? Tap its suit</div><div class="pick-cards">'
+      + SUITS.map(function (st) {
+        return '<button type="button" class="pickcard ' + (H.isRed(st) ? 'red' : 'black') + '" data-pick-suit="' + st + '" aria-label="' + esc(pick.r) + ' of ' + SUIT_NAME[st] + '">'
+          + '<span class="pc-r">' + esc(pick.r) + '</span><span class="pc-s">' + H.SUIT_ICON[st] + '</span></button>';
+      }).join('') + '</div><div class="pick-tools"><button type="button" class="tool" id="pickBack">Back</button>'
+      + '<button type="button" class="link" id="pickSkip">No suit</button></div></div>';
   }
   /* Drawn as the practice game draws them (v1.4.40): rank and suit in the
      top corner, the suit large in the middle, the corner again upside down.
@@ -780,7 +795,7 @@
       h.cards.push(r);
       h.suits.push(armed);
       // No suit picked first: ask for it now, for this card.
-      var at = armed ? null : { who: 'you', box: look.active, hand: b.cur, i: h.cards.length - 1 };
+      var at = armed || noSuit ? null : { who: 'you', box: look.active, hand: b.cur, i: h.cards.length - 1 };
       armed = '';
       h.pending = null;
       closeIfDone(h);
@@ -874,7 +889,7 @@
       if (dealerDone()) { newRound(); autoNew = true; }  // his hand is over: this is the next round's face-up card
       look.dealer.push(r);
       look.dealerSuits.push(armed);
-      var at = armed ? null : { who: 'dealer', i: look.dealer.length - 1 };
+      var at = armed || noSuit ? null : { who: 'dealer', i: look.dealer.length - 1 };
       armed = '';
       if (look.dealer.length === 1) {
         // The face-up card: back to his boxes, the first one still to play.
@@ -1329,20 +1344,32 @@
       // A card on the felt: pick it to set (or change) its suit; tap it again to let go.
       var q = ce.dataset.edit.split(':'), np = q[0] === 'dealer' ? { who: 'dealer', i: +q[1] } : { who: 'you', box: +q[1], hand: +q[2], i: +q[3] };
       pend = pend && JSON.stringify(pend) === JSON.stringify(np) ? null : np;
+      pick = null;
       armed = '';
       renderLookup();
       return;
     }
     var tg = e.target.closest('[data-target]');
-    if (tg) { look.target = tg.dataset.target; renderLookup(); return; }
+    if (tg) { look.target = tg.dataset.target; pick = null; renderLookup(); return; }
     var t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.tab) { showTab(t.dataset.tab); return; }
     if (t.dataset.betbox) { betBox = +t.dataset.betbox; renderSide(); return; }
     if (t.dataset.bstep) { var bi = Math.min(betBox, look.boxes.length - 1); setStake(bi, t.dataset.bstep, (stakeOf(bi)[t.dataset.bstep] || 0) + Number(t.dataset.d)); renderSide(); return; }
     if (t.dataset.bset) { setStake(Math.min(betBox, look.boxes.length - 1), t.dataset.bset, t.dataset.v); renderSide(); return; }
-    if (t.dataset.you) { addCard(t.dataset.you); return; }
-    if (t.dataset.dealer) { addDealer(t.dataset.dealer); return; }
+    if (t.dataset.you || t.dataset.dealer) {
+      var pw = t.dataset.you ? 'you' : 'dealer', pr = t.dataset.you || t.dataset.dealer;
+      if (armed) { if (pw === 'you') addCard(pr); else addDealer(pr); return; }
+      pick = { r: pr, who: pw }; renderLookup(); return;            // the card first: ask its suit before it goes on the table
+    }
+    if (t.dataset.pickSuit) { var pp = pick; if (!pp) return; armed = t.dataset.pickSuit; if (pp.who === 'you') addCard(pp.r); else addDealer(pp.r); return; }
+    if (t.id === 'pickBack') { pick = null; renderLookup(); return; }
+    if (t.id === 'pickSkip') {
+      var ps = pick; if (!ps) return;
+      noSuit = true;
+      try { if (ps.who === 'you') addCard(ps.r); else addDealer(ps.r); } finally { noSuit = false; }
+      return;
+    }
     if (t.dataset.suit) {
       if (pendCard()) { var pc = pend; act(function () { setCardSuit(pc, t.dataset.suit); }); return; }
       armed = armed === t.dataset.suit ? '' : t.dataset.suit; renderLookup(); return;
@@ -1360,7 +1387,7 @@
       coach.asking = false; refreshCoach(); return;
     }
     if (t.dataset.rmbox) { removeBox(+t.dataset.rmbox); return; }
-    if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); look.target = 'you'; renderLookup(); return; }
+    if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); look.target = 'you'; pick = null; renderLookup(); return; }
     if (t.id === 'addBox') { addBox(); return; }
     if (t.id === 'removeBox') { removeBox(); return; }
     if (t.id === 'clearBox') { act(function () { resetBox(box()); look.target = 'you'; }); return; }

@@ -459,3 +459,16 @@ span.ask-note { margin: 0; }
 /* v1.4.56: a round started by itself says so. */
 .round-note { background: var(--gold-soft); border: 1px solid var(--gold); color: #5A4300; border-radius: 10px; padding: 6px 10px; margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .round-note .link { font-weight: 800; padding: 0; }
+
+/* v1.4.57: "Which 7?" — the four cards of that rank, big, in their colours. */
+.pick { margin: 2px 0 4px; }
+.pick-head { font-size: 16px; text-align: center; margin: 2px 0 8px; }
+.pick-head b { font-family: Georgia, "Times New Roman", serif; font-size: 20px; }
+.pick-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pickcard { height: 92px; border: 1px solid #c9c9c9; border-radius: 9px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.18);
+  font-family: Georgia, "Times New Roman", serif; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #111; }
+.pickcard.red { color: #b21f2d; }
+.pickcard .pc-r { font-size: 26px; font-weight: 700; line-height: 1; }
+.pickcard .pc-s { font-size: 30px; line-height: 1.1; }
+.pickcard:active { background: var(--gold-soft); }
+.pick-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }

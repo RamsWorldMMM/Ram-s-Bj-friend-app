@@ -116,7 +116,8 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
   const pc = await ctx2.newPage();
   await pc.goto('/hippodrome/');
   await pc.waitForSelector('#tab-lookup .pad');
-  const tapC = async (you, dealer) => { await pc.click('#clearBtn'); for (const r of you) await pc.click(`[data-you="${r}"]`); await pc.click(`[data-dealer="${dealer}"]`); };
+  const skipC = async () => { if (await pc.$('#pickSkip')) await pc.click('#pickSkip'); };
+  const tapC = async (you, dealer) => { await pc.click('#clearBtn'); for (const r of you) { await pc.click(`[data-you="${r}"]`); await skipC(); } await pc.click(`[data-dealer="${dealer}"]`); await skipC(); };
   await tapC(['A', '7'], '9');
   await tapC(['10', '6'], '10');
   await pc.click('[data-did="S"]');                       // he stood on 16 v 10: the card said Hit
@@ -152,7 +153,7 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
   await pcard.click('[data-tab="side"]');
   await pcard.click('[data-bset="main"][data-v="400"]');
   await pcard.click('[data-tab="lookup"]');
-  const KC = async (who, r2) => { if (!(await pcard.$(`#keys [data-${who}="${r2}"]`))) await pcard.click(`.seg-${who}`); await pcard.click(`#keys [data-${who}="${r2}"]`); };
+  const KC = async (who, r2) => { if (!(await pcard.$(`#keys [data-${who}="${r2}"]`))) await pcard.click(`.seg-${who}`); await pcard.click(`#keys [data-${who}="${r2}"]`); if (await pcard.$('#pickSkip')) await pcard.click('#pickSkip'); };
   await pcard.click('#clearBtn');
   for (const r2 of ['10', '9']) await KC('you', r2);
   await KC('dealer', '6');

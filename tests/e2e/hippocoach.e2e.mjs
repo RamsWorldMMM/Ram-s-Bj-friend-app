@@ -41,7 +41,7 @@ const login = await context.request.post('/api/login', { data: { username: 'coac
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-const K = async (who, r) => { if (!(await page.$(`#keys [data-${who}="${r}"]`))) await page.click(`.seg-${who}`); await page.click(`#keys [data-${who}="${r}"]`); };
+const K = async (who, r) => { if (!(await page.$(`#keys [data-${who}="${r}"]`))) await page.click(`.seg-${who}`); await page.click(`#keys [data-${who}="${r}"]`); if (await page.$('#pickSkip')) await page.click('#pickSkip'); };
 const S = (st) => page.click(`#suits [data-suit="${st}"]`);
 const cardRows = () => d1(`SELECT status, prompt_version, analysis_json FROM ai_lifetime_analyses WHERE user_id = 'u-e2e-coach' ORDER BY rowid`);
 const strip = async () => ((await page.$('#coachStrip')) ? (await page.innerText('#coachStrip')).replace(/\s+/g, ' ') : '');
