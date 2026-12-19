@@ -666,12 +666,7 @@
         + '<button type="button" class="link" data-tab="side">' + (anyStake(look.active) ? 'change' : 'set them') + '</button></div>'
       + '<div class="boxacts">' + (look.boxes.length < MAX_BOXES && !many ? '<button type="button" class="link" id="addBox">+ Add a box</button>' : '')
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
-        + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>'
-      + '<p class="muted small">The keypad goes to the dealer after your two cards, and back to you after his face-up card; tap "Your cards" or "Dealer" (or the felt) to switch yourself. '
-      + 'Took a card? Just tap it: that counts as a hit. Doubled: tap Double, then the one card you got. '
-      + 'Split: tap Split, then each hand\'s next card, one hand at a time. Undo takes back the last tap. '
-      + 'Suits: tap the suit, then the card, or the card, then its suit; to fix a suit, tap the card on the table, then the right suit (the play does not depend on the suit; the side bets do). Set your bets on the Bets tab and it shows what each side bet won or lost. '
-      + 'The plays go by the dealer\'s face-up card (marked); add his draws when he takes them. Once the round is over, the next card you tap starts the next one.</p>';
+        + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>';
     recordAll();
     var fv = findVisit(loadReal());
     savedCount = fv ? (fv.lookups || []).length : 0;
