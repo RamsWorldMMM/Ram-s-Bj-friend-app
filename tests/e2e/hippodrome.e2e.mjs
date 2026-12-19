@@ -133,7 +133,7 @@ ok('"Clear Box 1" empties Box 1 only; Box 2 and the dealer card stay', /Box 1 \?
   && /^Tap Box 1's cards/.test(await ans()), (await chip(0)) + ' | ' + (await ans()));
 
 console.log('\nTHE DEALER\'S CARDS, ONE AFTER ANOTHER');
-const dealerCards = async () => (await page.$$eval('#dealerCards .card', (els) => els.map((e) => e.textContent))).join();
+const dealerCards = async () => (await page.$$eval('#dealerCards .card', (els) => els.map((e) => e.dataset.c))).join();
 const label = async () => (await page.innerText('#dealerLabel')).replace(/\s+/g, ' ').trim();
 await page.click('[data-box="1"]');
 await page.click('[data-dealer="10"]');
@@ -298,8 +298,8 @@ ok('split, the dealer busts: "Won 3 bets · Hand 1: Doubled · 21, won 2 bets ·
   /^Won 3 bets Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won · dealer bust \(26\)/.test(await ans()) && L6[0].units === 2 && L6[1].units === 1, (await ans()) + ' ' + J(L6));
 ok('…the round line adds them up: "Box 1 won 3 · Won 3 bets"', /This round: Box 1 won 3 · Won 3 bets/.test(await page.innerText('#roundLine')), await page.innerText('#roundLine').catch(() => ''));
 console.log('\nSUITS AND SIDE BETS');
-const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .seat:nth-child(2) .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.textContent).join());
-const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.textContent).join());
+const mine = () => page.evaluate(() => [...document.querySelectorAll('.felt > .seat:nth-child(2) .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
+const dealerC = () => page.evaluate(() => [...document.querySelectorAll('#dealerCards .card')].map((c) => (c.classList.contains('red') ? 'red:' : 'black:') + c.dataset.c).join());
 const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('#sideLine')).replace(/\s+/g, ' ') : '');
 const suitT = (pad, st) => page.click(`[data-pad="${pad}"][data-suit="${st}"]`);
 ok('his keypad has J, Q and K, and four suits in red and black', (await page.$$('#you .key')).length === 13 && (await page.$$('#youSuits .suitkey')).length === 4
@@ -308,6 +308,12 @@ await page.click('#clearBtn');
 await page.click('[data-you="7"]'); await suitT('you', 'D');
 await page.click('[data-you="7"]'); await suitT('you', 'D');
 ok('7♦ 7♦: his cards show their suit, in red', (await mine()) === 'red:7♦,red:7♦', await mine());
+ok('…drawn like the practice game\'s cards: rank and suit in the corner, the suit large in the middle', await page.evaluate(() => {
+  const c = document.querySelector('.felt > .seat:nth-child(2) .card');
+  return c.querySelector('.corner.tl').innerText.replace(/\s+/g, '') === '7♦' && c.querySelector('.center').textContent === '♦' && !!c.querySelector('.corner.br')
+    && getComputedStyle(c.querySelector('.corner.tl')).backgroundColor === 'rgba(0, 0, 0, 0)'
+    && /Georgia/.test(getComputedStyle(c).fontFamily) && c.getAttribute('aria-label') === '7 of diamonds';
+}));
 ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs: Perfect pair, pays 30 to 1/.test(await sideT()) && /TriLux, Super3: tap the dealer's suit/.test(await sideT()), await sideT());
 await page.click('[data-dealer="7"]'); await suitT('dealer', 'D');
 ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux: Three of a kind, pays 30 to 1/.test(await sideT()) && /Super3: Suited trips, pays 270 to 1/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());

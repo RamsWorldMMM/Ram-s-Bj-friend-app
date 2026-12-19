@@ -226,3 +226,24 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 .side-line { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; margin: -2px 0 10px; font-size: 14px; }
 .sb-title { font-weight: 800; }
 .sb-win { color: var(--win); font-weight: 700; }
+
+/* Cards drawn like the practice game's (v1.4.40): corner index, large suit in the middle, serif, deep red. */
+.felt .card { position: relative; display: block; flex: 0 0 auto; width: 60px; height: 88px; padding: 0; border-radius: 9px; border: 1px solid #c9c9c9;
+  background: #fff; color: #111; box-shadow: 0 3px 8px rgba(0,0,0,.22); font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+.felt .card.red { color: #b21f2d; }
+.felt .card .corner { position: absolute; font-size: 16px; line-height: .95; font-weight: 700; text-align: center; }
+.felt .card .corner.tl { top: 6px; left: 7px; }
+.felt .card .corner.br { right: 7px; bottom: 6px; transform: rotate(180deg); }
+.felt .card .center { position: absolute; inset: 0; display: grid; place-items: center; font-size: 32px; line-height: 1; }
+.felt .card .center.rank { font-size: 30px; font-weight: 700; }
+.felt .card.up { outline: 3px solid var(--gold); outline-offset: 1px; }
+.felt .cards { gap: 7px; }
+.felt .slot { width: 60px; height: 88px; }
+/* after a split: the game's small cards (corner rank, suit in the middle) */
+.subhand .card { width: 42px; height: 60px; border-radius: 6px; }
+.subhand .card .corner { font-size: 12px; }
+.subhand .card .corner.tl { top: 4px; left: 5px; }
+.subhand .card .corner.br { display: none; }
+.subhand .card .center { font-size: 21px; }
+.subhand .card .center.rank { font-size: 20px; }
+.subhand .slot { width: 42px; height: 60px; }

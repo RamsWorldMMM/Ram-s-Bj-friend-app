@@ -410,9 +410,17 @@
     var p = look.lastYou, b = p && look.boxes[p.box], h = b && b.hands[p.hand];
     return h && h.suits ? h.suits[p.i] : '';
   }
+  /* Drawn as the practice game draws them (v1.4.40): rank and suit in the
+     top corner, the suit large in the middle, the corner again upside down.
+     With no suit tapped, the rank sits large in the middle instead. */
+  var SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
   function cardHTML(r, st, cls) {
-    return '<span class="card ' + (st && H.isRed(st) ? 'red' : 'black') + (cls ? ' ' + cls : '') + '"><b>' + esc(r) + '</b>'
-      + (st ? '<i>' + H.SUIT_ICON[st] + '</i>' : '') + '</span>';
+    var icon = st ? H.SUIT_ICON[st] : '', idx = esc(r) + (icon ? '<br>' + icon : '');
+    return '<span class="card ' + (st && H.isRed(st) ? 'red' : 'black') + (cls ? ' ' + cls : '') + '" data-c="' + esc(r) + icon + '"'
+      + ' aria-label="' + esc(r) + (st ? ' of ' + SUIT_NAME[st] : '') + '">'
+      + '<span class="corner tl">' + idx + '</span>'
+      + '<span class="center' + (icon ? '' : ' rank') + '">' + (icon || esc(r)) + '</span>'
+      + '<span class="corner br">' + idx + '</span></span>';
   }
   function cardsHTML(list, suits) { return list.map(function (r, i) { return cardHTML(r, (suits || [])[i]); }).join(''); }
   function cardText(r, st) { return r + (st ? H.SUIT_ICON[st] : ''); }
