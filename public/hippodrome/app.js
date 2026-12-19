@@ -86,6 +86,9 @@
         });
         // Won, lost or push, in bets (v1.4.36): a double counts two, a blackjack 1½.
         if (o) { entry.result = o.r; entry.units = o.units; }
+        // …and in £ with his main wager (v1.4.49): what tonight's total adds up.
+        var m = stakeOf(i).main || 0;
+        if (o && m) entry.money = Math.round(o.units * m * 100) / 100;
         // The dealer's draws, once he has them in (v1.4.34): what the round did.
         if (look.dealer.length > 1) entry.dealer = look.dealer.slice();
         // Suits, where he tapped them, and what the side bets paid (v1.4.39).
@@ -100,6 +103,7 @@
           if (sb.super3) entry.side.super3 = sb.super3.name;
           if (!Object.keys(entry.side).length) delete entry.side;
         }
+        if (j === 0 && sb && Object.keys(sb).length) entry.side_money = sideNet(b);
         if (j === 0 && anyStake(i)) {
           var bx = stakeOf(i);
           entry.bet = {};
@@ -120,11 +124,32 @@
       else { entry.id = uid().slice(0, 10); t.h.lookId = entry.id; v.lookups.push(entry); }
       t.h.saved = t.key;
     });
+    autoNet(v);
     v.updated_at = now;
     if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
     saveReal(D);
     savedCount = v.lookups.length;
     push(v.id);
+  }
+  /** Tonight in £: every saved hand of the visit that has a result and a main
+   *  wager, plus the side bets settled. n: how many hands it covers. */
+  function tallyOf(v) {
+    var sum = 0, n = 0;
+    (v && v.lookups || []).forEach(function (e) {
+      if (e.money == null && e.side_money == null) return;
+      n += 1;
+      sum += (e.money || 0) + (e.side_money || 0);
+    });
+    return { sum: Math.round(sum * 100) / 100, n: n };
+  }
+  /* The visit's result is the card's tally (v1.4.49), so Real sessions and the
+     analysis have it without him typing it, unless he set one himself on Real
+     sessions (no net_source): that one is his and is never overwritten. */
+  function autoNet(v) {
+    var t = tallyOf(v);
+    if (!t.n || (v.net != null && v.net_source !== 'card')) return;
+    v.net = t.sum;
+    v.net_source = 'card';
   }
   /** Takes out the entries of hands an Undo took back. */
   function dropEntries(ids) {
@@ -134,6 +159,7 @@
       var kept = l.filter(function (e) { return ids.indexOf(e.id) === -1; });
       if (kept.length === l.length) return;
       v.lookups = kept;
+      autoNet(v);
       v.updated_at = now;
       if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
       savedCount = kept.length;
@@ -167,49 +193,23 @@
     el.textContent = 'Saved to today\'s Hippodrome visit · ' + savedCount + ' hand' + (savedCount === 1 ? '' : 's') + ' · ' + where;
   }
 
-  // ------------------------------------------- tonight's total (v1.4.38)
-  /* Won or lost, and how much, for the visit: typed here at the end of the
-     night, into the same visit the hands are saved to (Real sessions and the
-     analysis read it from there). The card counts bets; this is the money. */
-  var tonight = { open: false, sign: 0, amount: '' };
+  // ------------------------------------------- tonight's total (v1.4.49)
+  /* Worked out, not typed: the sum of every hand he enters tonight that has a
+     result, in £ with his bets (main and side bets), updated after each one. */
   function money(n) {
     var a = Math.abs(n);
     return '£' + (Number.isInteger(a) ? a.toLocaleString('en-GB') : a.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   }
   function tonightHTML() {
-    var v = findVisit(loadReal()), net = v && v.net != null ? v.net : null;
-    if (!tonight.open) {
-      return '<div class="tonight" id="tonight">' + (net != null
-        ? 'Tonight: <b class="' + (net > 0 ? 'up' : net < 0 ? 'down' : '') + '">' + (net > 0 ? 'Won ' + money(net) : net < 0 ? 'Lost ' + money(net) : 'Even') + '</b>'
-          + ' · <button type="button" class="link" id="tonightBtn">change</button>'
-        : '<button type="button" class="tonight-add" id="tonightBtn">Tonight\'s total: won or lost? Add it</button>') + '</div>';
-    }
-    return '<div class="tonight open" id="tonight"><div class="tn-title">How did tonight go?</div>'
-      + '<div class="tn-row"><button type="button" class="tn-sign won' + (tonight.sign > 0 ? ' on' : '') + '" data-sign="1">Won</button>'
-      + '<button type="button" class="tn-sign lost' + (tonight.sign < 0 ? ' on' : '') + '" data-sign="-1">Lost</button>'
-      + '<label class="tn-amt">£ <input id="tonightAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="amount" value="' + esc(tonight.amount) + '"></label></div>'
-      + '<div class="tn-row"><button type="button" class="primary" id="tonightSave">Save</button>'
-      + '<button type="button" class="link" id="tonightCancel">Cancel</button><span class="tn-msg" id="tonightMsg"></span></div></div>';
-  }
-  function openTonight() {
-    var v = findVisit(loadReal()), net = v && v.net != null ? v.net : null;
-    tonight = { open: true, sign: net > 0 ? 1 : net < 0 ? -1 : 0, amount: net != null ? String(Math.abs(net)) : '' };
-    renderLookup();
-  }
-  function saveTonight() {
-    var el = $('tonightAmount'), msg = $('tonightMsg');
-    tonight.amount = el ? el.value : tonight.amount;
-    var amt = Number(tonight.amount);
-    if (!tonight.sign) { msg.textContent = 'Tap Won or Lost'; return; }
-    if (tonight.amount === '' || !Number.isFinite(amt) || amt < 0) { msg.textContent = 'Type the amount'; return; }
-    var D = loadReal(), v = currentVisit(D);
-    v.net = Math.round(tonight.sign * amt * 100) / 100;
-    v.updated_at = new Date().toISOString();
-    if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
-    saveReal(D);
-    push(v.id);
-    tonight.open = false;
-    renderLookup();
+    var v = findVisit(loadReal()), t = tallyOf(v);
+    var cls = !t.n ? 'tl-none' : t.sum > 0 ? 'tl-up' : t.sum < 0 ? 'tl-down' : 'tl-even';
+    var big = !t.n ? '£0' : (t.sum > 0 ? '+' : t.sum < 0 ? '−' : '') + money(t.sum);
+    var note = t.n ? 'from ' + t.n + ' hand' + (t.n === 1 ? '' : 's') + ' · updates after every hand'
+      : anyStake(look.active) ? 'updates after every hand' : 'set your bets on the Bets tab and it adds up in pounds';
+    return '<div class="tonight-live ' + cls + '" id="tonight" role="status" aria-live="polite">'
+      + '<span class="tl-dot" aria-hidden="true"></span>'
+      + '<span class="tl-text"><span class="tl-label">Tonight</span><span class="tl-note">' + note + '</span></span>'
+      + '<span class="tl-sum" id="tonightSum">' + big + '</span></div>';
   }
   window.addEventListener('online', function () {
     var D = loadReal();
@@ -673,6 +673,8 @@
     var fv = findVisit(loadReal());
     savedCount = fv ? (fv.lookups || []).length : 0;
     savedLine();
+    var tn = $('tonight');                     // drawn before this tap's hand was saved: again, now
+    if (tn) tn.outerHTML = tonightHTML();
   }
   function addCard(r) {
     act(function () {
@@ -922,10 +924,6 @@
     }
     if (t.dataset.did) { doAction(t.dataset.did); return; }
     if (t.id === 'undoBtn') { undo(); return; }
-    if (t.id === 'tonightBtn') { openTonight(); return; }
-    if (t.dataset.sign) { var a = $('tonightAmount'); tonight.amount = a ? a.value : tonight.amount; tonight.sign = +t.dataset.sign; renderLookup(); return; }
-    if (t.id === 'tonightSave') { saveTonight(); return; }
-    if (t.id === 'tonightCancel') { tonight.open = false; renderLookup(); return; }
     if (t.dataset.rmbox) { removeBox(+t.dataset.rmbox); return; }
     if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); look.target = 'you'; renderLookup(); return; }
     if (t.id === 'addBox') { addBox(); return; }
@@ -933,9 +931,6 @@
     if (t.id === 'clearBox') { act(function () { resetBox(box()); look.target = 'you'; }); return; }
     if (t.id === 'clearBtn') { act(newRound); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
-  });
-  document.addEventListener('input', function (e) {
-    if (e.target.id === 'tonightAmount') tonight.amount = e.target.value;
   });
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.bfield) { setStake(Math.min(betBox, look.boxes.length - 1), e.target.dataset.bfield, e.target.value); renderSide(); return; }

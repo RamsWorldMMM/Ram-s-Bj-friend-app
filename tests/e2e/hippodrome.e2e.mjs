@@ -103,7 +103,7 @@ v = await visits();
 ok('Clear and a new hand: a new entry (9,9 v 7: Stand)', v[0].lookups.length === before + 2 && v[0].lookups[v[0].lookups.length - 1].answer === 'S');
 await page.waitForFunction(() => /Saved to today's Hippodrome visit/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
 ok('the card says where: "Saved to today\'s Hippodrome visit · … · on this phone"', /Saved to today's Hippodrome visit · \d+ hands · on this phone/.test(await page.textContent('#savedLine')), await page.textContent('#savedLine'));
-ok('…and no page to go to: the night\'s total is typed right here', !(await page.$('#savedLine a')) && /won or lost\? Add it/.test(await page.textContent('#tonightBtn')));
+ok('…and Tonight is a live score: nothing to type, no button', !(await page.$('#savedLine a')) && !(await page.$('#tonightBtn')) && !!(await page.$('#tonight.tonight-live')));
 
 console.log('\nSEVERAL BOXES (up to the seven seats of a table)');
 const chip = async (i) => (await page.innerText(`[data-box="${i}"]`)).replace(/\s+/g, ' ').trim();
@@ -468,31 +468,31 @@ ok('…with two boxes and all three side bets showing too', (await inView('#boxB
 await page.click('#removeBox');
 await page.setViewportSize({ width: 390, height: 844 });
 
-console.log('\nTONIGHT\'S TOTAL, TYPED ON THE CARD');
-await page.click('#tonightBtn');
-await page.fill('#tonightAmount', '200');
-await page.click('#tonightSave');
-ok('Save before Won or Lost: it asks which', /Tap Won or Lost/.test(await page.textContent('#tonightMsg')));
-await page.click('[data-sign="-1"]');
-ok('…Lost tapped, the 200 typed is still there', (await page.inputValue('#tonightAmount')) === '200' && !!(await page.$('[data-sign="-1"].on')));
-await page.click('#tonightSave');
+console.log('\nTONIGHT, ADDED UP BY THE CARD');
+const tonightSum = async () => (await page.textContent('#tonightSum')).trim();
+const pounds = (t) => (t.startsWith('−') ? -1 : 1) * Number(t.replace(/[^0-9.]/g, ''));
+await page.click('[data-tab="side"]');
+await page.click('[data-betbox="0"]').catch(() => {});
+for (const [k, v2] of [['main', '400'], ['pairs', '0'], ['trilux', '0'], ['super3', '0']]) await page.click(`[data-bset="${k}"][data-v="${v2}"]`);
+await page.click('[data-tab="lookup"]');
+await page.click('#clearBtn');
+const tBefore = pounds(await tonightSum());
+ok('nothing to type: Tonight shows the sum so far, "updates after every hand"', !(await page.$('#tonightAmount')) && /updates after every hand/.test(await page.textContent('#tonight')), await page.textContent('#tonight'));
+await taps(['10', '9'], '6');
+await page.click('[data-did="S"]');
+await K('dealer', '10'); await K('dealer', '7');
+ok('a hand won with £400 on it (19, dealer bust): Tonight goes up £400 at once', pounds(await tonightSum()) === tBefore + 400 && /from \d+ hands?/.test(await page.textContent('#tonight')),
+  tBefore + ' → ' + (await tonightSum()));
+await taps(['10', '6'], '10');
+await K('you', '9');
+ok('…then one lost (bust): down £400 again', pounds(await tonightSum()) === tBefore, tBefore + ' → ' + (await tonightSum()));
 v = await visits();
-ok('Lost £200: "Tonight: Lost £200" on the card; today\'s visit has net −200 and keeps its hands', /Tonight: Lost £200/.test(await page.textContent('#tonight'))
-  && v.length === 1 && v[0].net === -200 && v[0].lookups.length > 10, J(v.map((x) => [x.net, (x.lookups || []).length])));
-await page.click('#tonightBtn');
-ok('"change" opens it again with Lost and 200 filled in', !!(await page.$('[data-sign="-1"].on')) && (await page.inputValue('#tonightAmount')) === '200');
-await page.click('[data-sign="1"]');
-await page.fill('#tonightAmount', '75.5');
-await page.click('#tonightSave');
-v = await visits();
-ok('changed to Won £75.50: still one visit, net +75.5', /Tonight: Won £75\.50/.test(await page.textContent('#tonight')) && v.length === 1 && v[0].net === 75.5, await page.textContent('#tonight'));
+ok('the visit\'s result is the card\'s tally, marked as the card\'s (for Real sessions and Analyse)', v.length === 1 && v[0].net === pounds(await tonightSum()) && v[0].net_source === 'card',
+  J(v.map((x) => [x.net, x.net_source])));
+ok('…the hands carry what they made (+£400, −£400)', v[0].lookups.slice(-2).map((x) => x.money).join() === '400,-400', J(v[0].lookups.slice(-2).map((x) => x.money)));
 await page.reload();
 await page.waitForSelector('#tab-lookup .pad');
-ok('after a reload the card still shows it, and the hands saved tonight', /Tonight: Won £75\.50/.test(await page.textContent('#tonight'))
-  && /Saved to today's Hippodrome visit · \d+ hands/.test(await page.textContent('#savedLine')), await page.textContent('#savedLine'));
-await page.click('#tonightBtn');
-await page.click('#tonightCancel');
-ok('Cancel leaves it as it was', /Tonight: Won £75\.50/.test(await page.textContent('#tonight')) && (await visits())[0].net === 75.5);
+ok('after a reload it still shows it', pounds(await tonightSum()) === tBefore, await tonightSum());
 ok('signed out: only the save to his account was tried (refused), nothing else', api.every((u) => /\/api\/real-sessions\//.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 

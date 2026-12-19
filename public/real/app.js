@@ -306,6 +306,9 @@
     if (t.dataset.delhand) { readForm(); draft.hands.splice(Number(t.dataset.delhand), 1); lastGraded = null; if (D.sessions[draft.id]) touch(draft); renderEditor(); return; }
     if (t.id === 'doneVisit') {
       readForm();
+      // A result he changes here is his own: the Hippodrome card's tally no longer writes it (v1.4.49).
+      var was = D.sessions[draft.id];
+      if (draft.net_source === 'card' && (!was || was.net !== draft.net)) delete draft.net_source;
       if (draft.net == null && !(draft.hands || []).length && !draft.notes) { var a = $('netAmount'); if (a) a.focus(); return; }
       touch(draft);
       D.lastCasino = draft.casino; save();     // after touch, which re-reads the store

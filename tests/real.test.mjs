@@ -94,6 +94,12 @@ ok('…suits, the dealer\'s suit and the side bets kept; unknown suits and names
   && d1e.side.pairs === 'No pair' && d1e.side.trilux === 'Straight' && !('super3' in d1e.side) && !('suits' in d2e) && !('side' in d2e), JSON.stringify(d1e));
 ok('…his bets in £ kept (main, Pairs); nonsense and zeros dropped', JSON.stringify(cleanSession({ id: 'visit-0008-abcd', casino: 'hippodrome', played_on: '2026-12-24',
   lookups: [{ cards: ['9', '9'], up: '7', answer: 'S', bet: { main: 400, pairs: 200, trilux: 0, super3: 'lots' } }] }).lookups[0].bet) === '{"main":400,"pairs":200}');
+{
+  const k = cleanSession({ id: 'visit-0009-abcd', casino: 'hippodrome', played_on: '2026-12-24', net: 350, net_source: 'card',
+    lookups: [{ cards: ['10', '9'], up: '6', answer: 'S', money: 400, side_money: -50 }, { cards: ['10', '6'], up: '10', answer: 'H', money: 'x' }] });
+  ok('…the card\'s tally kept: net with net_source "card", each hand\'s £', k.net === 350 && k.net_source === 'card' && k.lookups[0].money === 400 && k.lookups[0].side_money === -50 && !('money' in k.lookups[1]));
+  ok('…and a result he typed has no net_source', !('net_source' in cleanSession({ id: 'visit-0010-abcd', casino: 'hippodrome', played_on: '2026-12-24', net: -200, net_source: 'me' })));
+}
 ok('…a side bet played without Pairs (TriLux only) is kept too', cleanSession({ id: 'visit-0007-abcd', casino: 'hippodrome', played_on: '2026-12-24',
   lookups: [{ cards: ['9', '9'], up: '7', answer: 'S', side: { trilux: 'Flush' } }] }).lookups[0].side.trilux === 'Flush');
 ok('…a stand the card worked out (the dealer drew) is marked as such', d3e.steps[0].implied === true && !('implied' in d1e.steps[0]));

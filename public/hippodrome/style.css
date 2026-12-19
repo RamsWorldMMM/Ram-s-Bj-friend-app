@@ -360,3 +360,23 @@ main { padding: 8px 10px; }
 .chipx { position: absolute; top: -7px; right: -6px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid #C9CFCB; background: #fff;
   color: var(--danger); font-size: 16px; font-weight: 800; line-height: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .boxbar { padding-top: 6px; }
+
+/* Tonight (v1.4.49): a live score, worked out from the hands. */
+.tonight-live { display: grid; grid-template-columns: auto auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px;
+  border-radius: 14px; padding: 8px 14px; margin: 2px 0 10px; border: 2px solid var(--border); background: var(--panel); }
+.tl-dot { width: 10px; height: 10px; border-radius: 50%; background: #9AA59F; grid-row: 1; }
+.tl-up .tl-dot, .tl-down .tl-dot, .tl-even .tl-dot { animation: tlpulse 1.6s ease-in-out infinite; }
+.tl-up .tl-dot { background: var(--win); } .tl-down .tl-dot { background: var(--danger); } .tl-even .tl-dot { background: var(--gold); }
+@keyframes tlpulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.tl-label { font-weight: 800; font-size: 15px; grid-row: 1; }
+.tl-sum { grid-row: 1 / span 2; grid-column: 3; justify-self: end; font-size: 30px; font-weight: 800; letter-spacing: .3px; font-variant-numeric: tabular-nums; }
+.tl-note { grid-row: 2; grid-column: 1 / span 2; font-size: 12px; color: var(--muted); }
+.tl-up { border-color: #8FD3AA; background: #E9F7EF; } .tl-up .tl-sum { color: var(--win); }
+.tl-down { border-color: #F0B9B9; background: var(--danger-soft); } .tl-down .tl-sum { color: var(--danger); }
+.tl-none .tl-sum { color: #9AA59F; }
+/* Tonight in one row: dot, label and note, the amount on the right. */
+.tonight-live { display: flex; align-items: center; gap: 10px; }
+.tonight-live .tl-dot { flex: 0 0 10px; }
+.tonight-live .tl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tonight-live .tl-note { line-height: 1.25; }
+.tonight-live .tl-sum { flex: 0 0 auto; white-space: nowrap; }

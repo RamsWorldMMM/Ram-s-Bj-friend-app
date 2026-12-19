@@ -53,6 +53,8 @@ export function cleanSession(raw) {
     hours: num(raw.hours), cash_in: num(raw.cash_in), cash_out: num(raw.cash_out),
     // Won (+) or lost (−) on the visit: the one figure the simple form asks for.
     net: num(raw.net),
+    // 'card': the result is the Hippodrome card's own tally (v1.4.49); absent: he typed it.
+    ...(raw.net_source === 'card' ? { net_source: 'card' } : {}),
     boxes: num(raw.boxes), main_bet: num(raw.main_bet),
     side_bets: Object.fromEntries(Object.entries(raw.side_bets && typeof raw.side_bets === 'object' ? raw.side_bets : {})
       .slice(0, 6).map(([k, v]) => [str(k, 20), num(v)])),
@@ -96,6 +98,9 @@ export function cleanSession(raw) {
       } } : {}),
       // His bets on the box, in £, from the card's Bets tab (v1.4.45).
       ...cleanBet(l.bet),
+      // What the hand made in £ (main), and the side bets on the box's first hand (v1.4.49).
+      ...(num(l.money) != null && Math.abs(num(l.money)) <= 1e6 ? { money: num(l.money) } : {}),
+      ...(num(l.side_money) != null && Math.abs(num(l.side_money)) <= 1e7 ? { side_money: num(l.side_money) } : {}),
       // Won, lost or push, in bets (v1.4.36): a double counts two, a blackjack 1½.
       ...(RESULTS.includes(l.result) && Number.isFinite(l.units) && Math.abs(l.units) <= 8 ? { result: l.result, units: l.units } : {}),
     })).filter((l) => l.cards.length >= 2 && l.up && l.answer),

@@ -144,18 +144,25 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
   await page.waitForFunction(() => /everything saved/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
   cv = cardVisit();
   ok('…"Lost 200" added to the same visit, the look-ups kept', cv.length === 1 && cv[0].net === -200 && cv[0].lookups.length === 2, JSON.stringify(cv).slice(0, 200));
-  // The card on the same phone: the night's total shows there and can be changed there.
+  // The card on the same phone: Tonight is worked out from the hands; the result he typed on Real sessions stays his.
   const pcard = await context.newPage();
   await pcard.goto('/hippodrome/');
   await pcard.waitForSelector('#tab-lookup .pad');
-  ok('the card shows the night\'s total: "Tonight: Lost £200"', /Tonight: Lost £200/.test(await pcard.textContent('#tonight')), await pcard.textContent('#tonight'));
-  await pcard.click('#tonightBtn');
-  await pcard.click('[data-sign="1"]');
-  await pcard.fill('#tonightAmount', '50');
-  await pcard.click('#tonightSave');
+  ok('the card: Tonight is a live score from the hands, nothing to type', !(await pcard.$('#tonightBtn')) && !!(await pcard.$('#tonight.tonight-live')));
+  await pcard.click('[data-tab="side"]');
+  await pcard.click('[data-bset="main"][data-v="400"]');
+  await pcard.click('[data-tab="lookup"]');
+  const KC = async (who, r2) => { if (!(await pcard.$(`#keys [data-${who}="${r2}"]`))) await pcard.click(`.seg-${who}`); await pcard.click(`#keys [data-${who}="${r2}"]`); };
+  await pcard.click('#clearBtn');
+  for (const r2 of ['10', '9']) await KC('you', r2);
+  await KC('dealer', '6');
+  await pcard.click('[data-did="S"]');
+  await KC('dealer', '10'); await KC('dealer', '7');
   await pcard.waitForFunction(() => /in your account/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  await pcard.waitForTimeout(1500);
   cv = cardVisit();
-  ok('…changed on the card to Won £50: in his account, the same visit, look-ups kept', cv.length === 1 && cv[0].net === 50 && cv[0].lookups.length === 2, JSON.stringify(cv).slice(0, 200));
+  ok('…a £400 hand won on the card: saved with +£400; the result he typed (−£200) stays his', cv.length === 1 && cv[0].net === -200 && !cv[0].net_source
+    && cv[0].lookups.some((l) => l.money === 400), JSON.stringify(cv.length && [cv[0].net, cv[0].net_source, cv[0].lookups.map((l) => l.money)]));
   await pcard.close();
 }
 

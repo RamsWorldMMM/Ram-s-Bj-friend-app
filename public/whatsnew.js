@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.49',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'Hippodrome card: "Tonight" now adds itself up from the hands you enter, in pounds with your bets (side bets too), and updates after every hand. Nothing to type. It also goes into the visit, so Real sessions and Analyse have it; a result you type yourself on Real sessions is kept as yours.' },
+      ],
+    },
+    {
       version: '1.4.48',
       date: '19 December 2026',
       items: [
