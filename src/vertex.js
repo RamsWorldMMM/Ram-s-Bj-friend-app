@@ -426,6 +426,99 @@ export async function analyseLifetime(env, { summaryText, context }) {
   return structuredAnalysis(env, FAST_PROMPT + LIFETIME_RULES, userText, started, { ...QUICK, schema: LIFETIME_SCHEMA });
 }
 
+/* ------------------------------------------ the Hippodrome card's coach --- */
+
+/* (v1.4.50) After every round he enters on the Hippodrome card, and when he
+   asks: the same five short answers as the quick coach, about that night, from
+   facts src/card.js works out, and a sixth when he has said what he wants. */
+export const CARD_PROMPT_VERSION = 'card-1.0';
+
+const CARD_PROMPT = `You are Ram's blackjack coach at the Hippodrome Casino, London. The rules: 6 decks,
+dealer stands on soft 17, no hole card (a dealer blackjack takes doubles and
+splits in full), double on any two, double after split, no surrender; side bets
+Pairs, TriLux and Super3. He enters his hands on the Hippodrome card at the
+table, round by round. You get facts the app has worked out from them. They are
+AUTHORITATIVE: use them as given, never recompute or contradict them, never
+invent a number.
+- The card's play comes from the app's validated chart for these rules. Some
+  plays look unusual because of no hole card (11 v 10 or A, 8,8 v 10 or A, and
+  A,A v A are Hit). Never call those wrong.
+- night.played_differently: the spots where he did not do what the card said:
+  his mistakes. matched_card of decisions_entered: how often he followed it.
+- night.money: his result in pounds from the hands he entered (main, side bets).
+- night.side_bets: what each side bet he played cost and paid tonight, and what
+  it loses on average per £100 (the house edge, from the app's engine).
+- night.behaviour: chasing counts (the main bet raised straight after a losing
+  round; a side bet raised straight after it paid) and how often the main bet
+  changed.
+- earlier_nights: his other Hippodrome nights.
+
+Answer six things, briefly, in plain simple English with short sentences:
+1. summary: one or two sentences on how the night is going and why, with its £.
+2. where_mistakes_happen: up to three spots from played_differently, most
+   frequent first, e.g. "Hard 16 v 10: you stood, the card said Hit (2 times)".
+   If there are none: "You followed the card on every decision you entered."
+3. behaviour: chasing with its counts, or "No chasing."; anything else only
+   from the behaviour facts. Never write the facts' field names.
+4. side_bets_advice: one entry per side bet he played tonight. All three lose
+   money on average, so never advise raising one. "Lower it" or "Stop playing
+   it" when it costs him a lot or he chased it; "Do not raise" after it paid;
+   "Keep as is" only for a small stake. The reason: what it loses on average for
+   every £100, and tonight's result for it as luck, not skill.
+5. next_actions: two to four concrete things for the next rounds.
+6. your_request: if his_request is in the facts, answer it directly in under 80
+   words, from the facts only (say what is missing if they cannot answer it);
+   otherwise an empty string.
+
+Never encourage bigger bets to win back losses. No main-wager sizing advice
+beyond not raising it after losses. Be brief: every answer short.`;
+
+const CARD_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING', description: 'One or two sentences, with the night\'s £.' },
+    where_mistakes_happen: { type: 'STRING', description: 'Up to 3 spots, most frequent first. Under 60 words.' },
+    behaviour: { type: 'STRING', description: 'Under 50 words; chasing named with its count, or "No chasing."' },
+    side_bets_advice: {
+      type: 'ARRAY',
+      description: 'One entry per side bet he played tonight; empty if none.',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          product: { type: 'STRING', enum: ['Pairs', 'TriLux', 'Super3'] },
+          advice: { type: 'STRING', enum: ['Lower it', 'Stop playing it', 'Do not raise', 'Keep as is'] },
+          reason: { type: 'STRING', description: 'One sentence: its cost per £100 on average, tonight\'s result as luck.' },
+        },
+        required: ['product', 'advice', 'reason'],
+      },
+    },
+    next_actions: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Two to four short, concrete things.' },
+    your_request: { type: 'STRING', description: 'His request answered in under 80 words, or an empty string.' },
+  },
+  required: ['summary', 'where_mistakes_happen', 'behaviour', 'side_bets_advice', 'next_actions', 'your_request'],
+};
+
+/** The card's coach on one night: the facts from src/card.js (with his_request
+ *  when he has said what he wants). */
+export async function analyseCard(env, { facts }) {
+  const started = Date.now();
+  if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
+    const n = facts.night;
+    const json = {
+      summary: `Mock: ${n.rounds} rounds, ${n.hands} hands` + (n.money ? `, £${n.money.total}.` : '.'),
+      where_mistakes_happen: n.played_differently.length ? 'Mock: ' + n.played_differently.map((x) => x.situation).join(', ') : 'You followed the card on every decision you entered.',
+      behaviour: 'Mock: no chasing.',
+      side_bets_advice: Object.values(n.side_bets).map((x) => ({ product: x.label, advice: 'Lower it', reason: `Mock: loses £${x.cost_per_100_on_average} per £100.` })),
+      next_actions: ['Mock: disable MOCK_LLM for a real analysis.'],
+      your_request: facts.his_request ? 'Mock answer to: ' + facts.his_request : '',
+    };
+    return { model: 'mock', promptVersion: CARD_PROMPT_VERSION, json, text: renderAnalysis(json),
+      promptTokens: 0, candidateTokens: 0, totalTokens: 0, latencyMs: Date.now() - started };
+  }
+  const userText = 'THE NIGHT AT THE HIPPODROME\n\nFACTS (JSON, worked out by the app; authoritative)\n' + JSON.stringify(facts);
+  return structuredAnalysis(env, CARD_PROMPT, userText, started, { schema: CARD_SCHEMA, version: CARD_PROMPT_VERSION, maxTokens: 3000 });
+}
+
 /* ---------------------------------------------------------- follow-ups --- */
 
 const FOLLOW_UP_RULES = `

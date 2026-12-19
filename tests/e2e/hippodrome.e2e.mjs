@@ -13,7 +13,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${name.padEnd(70)} ${cond ? '' : extra}`); cond ? pass++ : fail++; };
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -71,7 +71,7 @@ ok('…with the bet panel: Box 1, main wager and three side bets, all £0 at fir
   && (await page.$$eval('#betCard .bval', (i) => i.map((x) => x.dataset.bfield + '=' + x.value).join())) === 'main=0,pairs=0,trilux=0,super3=0'
   && (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£400,£700,£1,500'
   && (await page.$$eval('#betCard [data-bset="pairs"]', (b) => b.map((x) => x.textContent).join())) === '£0,£100,£200,£400');
-ok('three tabs, Lookup, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,Chart,Bets'
+ok('four tabs, Lookup, History, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,History,Chart,Bets'
   && !(await page.$('#tab-rules')));
 
 await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
@@ -493,7 +493,46 @@ ok('…the hands carry what they made (+£400, −£400)', v[0].lookups.slice(-2
 await page.reload();
 await page.waitForSelector('#tab-lookup .pad');
 ok('after a reload it still shows it', pounds(await tonightSum()) === tBefore, await tonightSum());
-ok('signed out: only the save to his account was tried (refused), nothing else', api.every((u) => /\/api\/real-sessions\//.test(u)), api.join(' '));
+console.log('\nHISTORY: EVERY ROUND, CARD BY CARD; COPY FOR CHATGPT');
+await page.click('[data-tab="side"]');
+for (const [k, v2] of [['main', '400'], ['pairs', '100'], ['trilux', '0'], ['super3', '0']]) await page.click(`[data-bset="${k}"][data-v="${v2}"]`);
+await page.click('[data-tab="lookup"]');
+await page.click('#clearBtn');
+await suitT('H'); await K('you', '10');
+await suitT('D'); await K('you', 'K');
+await suitT('S'); await K('dealer', '6');
+await page.click('[data-did="H"]');                       // against the card (it says Stand)
+await suitT('C'); await K('you', '2');                    // 22: bust
+await page.click('[data-tab="history"]');
+await page.waitForSelector('#tab-history .hround');
+const hist = async () => (await page.innerText('#tab-history')).replace(/\s+/g, ' ');
+const newest = async () => (await page.innerText('#tab-history .hnight[open] .hround[open]')).replace(/\s+/g, ' ');
+ok('History: tonight open, the newest round open, with the dealer\'s 6♠', !!(await page.$('#tab-history .hnight[open] .hround[open]')) && /Dealer\s*6\s*♠/i.test(await newest()), await newest());
+ok('…his cards with their suits (10♥ K♦ 2♣), bust, "Lost £400", his bets on the box', /10\s*♥\s*K\s*♦\s*2\s*♣/.test(await newest()) && /Bust/.test(await newest()) && /Lost £400/.test(await newest())
+  && /£400 · Pairs £100/.test(await newest()), await newest());
+ok('…the decision: "✗ Hit → Stand" (he hit where the card said Stand)', /✗ Hit → Stand/.test(await newest()), await newest());
+ok('…the side bet: "Pairs £100: No pair −£100"', /Pairs £100: No pair −£100/.test(await newest()), await newest());
+ok('…the round\'s money in its heading (−£500)', /−£500/.test(await page.innerText('#tab-history .hnight[open] .hround[open] summary')));
+ok('a legend: red and black suits, ✓ and ✗', /♥ ♦ red/.test(await hist()) && /✓ as the card said/.test(await hist()));
+await page.click('#copyAll');
+await page.waitForFunction(() => /Copied \d+ rounds?/.test(document.getElementById('copyMsg').textContent), null, { timeout: 5000 }).catch(() => {});
+let clip = await page.evaluate(() => navigator.clipboard.readText());
+const nRounds = (await page.$$('#tab-history .hround')).length;
+ok('Copy all: every round, as text for ChatGPT, with the rules first', clip.startsWith("RAM'S BJ FRIEND — HIPPODROME CARD HISTORY") && /Rules: 6 decks/.test(clip)
+  && (clip.match(/^Round \d+/gm) || []).length === nRounds && new RegExp('Copied ' + nRounds + ' rounds').test(await page.textContent('#copyMsg')), clip.slice(0, 400));
+ok('…each decision with what the card said ("card said Stand, he hit ✗")', /Pair of 10s v 6: card said Stand, he hit ✗/.test(clip), (clip.match(/.*he hit ✗.*/) || [''])[0]);
+await page.click('#copyPicked');
+ok('Copy ticked with none ticked: it says to tick them first', /Tick the rounds to copy first/.test(await page.textContent('#copyMsg')));
+await page.check('#tab-history .hnight[open] .hrow:first-of-type .hpick');
+ok('…one ticked: "Copy ticked (1)"', /Copy ticked \(1\)/.test(await page.textContent('#copyPicked')));
+await page.click('#copyPicked');
+await page.waitForFunction(() => /Copied 1 round/.test(document.getElementById('copyMsg').textContent), null, { timeout: 5000 }).catch(() => {});
+clip = await page.evaluate(() => navigator.clipboard.readText());
+ok('…copies that round only', (clip.match(/^Round \d+/gm) || []).length === 1 && /10♥ K♦ 2♣/.test(clip), clip.slice(0, 300));
+ok('the AI coach, signed out: it says it needs his account', /Sign in on the practice game to use the AI coach/.test(await page.textContent('#coachPanel')), await page.textContent('#coachPanel'));
+await page.click('[data-tab="lookup"]');
+
+ok('signed out: only his account was tried (saves, his nights, the coach), all refused', api.every((u) => /\/api\/(real-sessions|card\/analyses\/latest)/.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 const p2 = await context.newPage();

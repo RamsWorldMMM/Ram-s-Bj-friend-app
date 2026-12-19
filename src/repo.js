@@ -714,6 +714,17 @@ export async function latestLifetimeAnalysis(db, userId) {
   return db.prepare(`
     SELECT id, status, model, sessions, rounds, analysis_text, analysis_json, error_message, created_at
     FROM ai_lifetime_analyses WHERE user_id = ? AND status = 'complete'
+      AND (prompt_version IS NULL OR prompt_version NOT LIKE 'card-%')
+    ORDER BY created_at DESC, rowid DESC LIMIT 1
+  `).bind(userId).first();
+}
+
+/** The Hippodrome card's coach (v1.4.50): its latest answer, kept beside the
+ *  lifetime reviews with a card-* prompt version (and left out of those). */
+export async function latestCardAnalysis(db, userId) {
+  return db.prepare(`
+    SELECT id, status, model, rounds, analysis_json, created_at
+    FROM ai_lifetime_analyses WHERE user_id = ? AND status = 'complete' AND prompt_version LIKE 'card-%'
     ORDER BY created_at DESC, rowid DESC LIMIT 1
   `).bind(userId).first();
 }

@@ -20,7 +20,7 @@ button { font: inherit; cursor: pointer; }
   background: repeating-linear-gradient(135deg, #ffd23f 0 5px, #f0b400 5px 10px); border: 1px solid rgba(0,0,0,.18); }
 .rules-line { font-size: 12px; color: #BFD8CB; }
 
-.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--green); }
+.tabs { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--green); }
 .tabs button { background: none; border: 0; color: #CFE3D8; padding: 11px 0; font-weight: 600; border-bottom: 3px solid transparent; }
 .tabs button.on { color: #fff; border-bottom-color: var(--gold); }
 
@@ -380,3 +380,63 @@ main { padding: 8px 10px; }
 .tonight-live .tl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tonight-live .tl-note { line-height: 1.25; }
 .tonight-live .tl-sum { flex: 0 0 auto; white-space: nowrap; }
+
+/* History (v1.4.50): nights, rounds card by card, as the practice game shows them. */
+.hist-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.copybox { width: 100%; min-height: 140px; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; margin-bottom: 8px; }
+.hlegend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+.legend-red { color: #b21f2d; font-weight: 700; } .legend-black { color: #111; font-weight: 700; }
+.hnight { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); margin: 8px 0; overflow: hidden; }
+.hnight-head { list-style: none; cursor: pointer; display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; }
+.hnight-head::-webkit-details-marker { display: none; }
+.hnight-head .hround-net { margin-left: auto; }
+.hrow { display: grid; grid-template-columns: 26px 1fr; gap: 4px; align-items: start; padding: 0 8px; }
+.hpick { width: 18px; height: 18px; margin: 14px 0 0 2px; accent-color: var(--green); }
+.hround { border: 1px solid var(--border); border-radius: 12px; background: #fff; margin: 6px 0; overflow: hidden; min-width: 0; }
+.hround[open] { box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.hround-head { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; }
+.hround-head::-webkit-details-marker { display: none; }
+.hround-no { font-weight: 800; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; line-height: 1.1; }
+.hround-no small { font-weight: 600; font-size: 11px; }
+.hround-cards { display: inline-flex; gap: 5px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.hlabel { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.htotal { font-size: 12px; font-weight: 700; color: var(--muted); }
+.hround-net { font-weight: 800; font-variant-numeric: tabular-nums; }
+.hround-net.up, .hbox-net.up, .hresult.up, .hside.up { color: #0E6B44; }
+.hround-net.down, .hbox-net.down, .hresult.down, .hside.down { color: var(--danger); }
+.hround-net.flat, .hresult.flat { color: var(--muted); }
+.hround-body { padding: 0 10px 10px; border-top: 1px dashed var(--border); }
+.hbox { margin-top: 8px; border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px; background: #F7F9F8; }
+.hbox-head { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.hbets { font-size: 12px; color: var(--muted); }
+.hbox-net { margin-left: auto; font-weight: 800; }
+.hhand { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.hresult { font-size: 12px; font-weight: 800; }
+.hcards { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.hcard { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 28px; height: 38px; border: 1px solid #c9c9c9;
+  border-radius: 5px; background: #fff; font-family: Georgia, "Times New Roman", serif; color: #111; box-shadow: 0 1px 2px rgba(0,0,0,.12); line-height: 1; }
+.hcard.red { color: #b21f2d; }
+.hcard b { font-size: 13px; } .hcard i { font-style: normal; font-size: 13px; }
+.hdecisions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+.hdec { display: inline-flex; gap: 5px; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 3px 6px; }
+.hdec .hcard { width: 22px; height: 30px; } .hdec .hcard b, .hdec .hcard i { font-size: 11px; }
+.hverdict { font-size: 12px; font-weight: 800; } .hverdict.ok { color: #0E6B44; } .hverdict.bad { color: var(--danger); }
+.hverdict em { font-style: normal; opacity: .85; }
+.hsides { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.hside { font-size: 12px; font-weight: 700; background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+/* The AI coach (v1.4.50): a strip under Tonight on Lookup, the full answers on History. */
+.coach-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid var(--border); background: var(--panel); border-radius: 12px; padding: 7px 10px; margin: 0 0 10px; font-size: 13px; }
+.cs-title { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--green); }
+.cs-chip { display: inline-block; border: 1px solid #8FD3AA; background: #E9F7EF; color: #0E6B44; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 700; }
+.cs-chip.warn { border-color: #F0B9B9; background: var(--danger-soft); color: var(--danger); }
+.cs-next { flex: 1 1 100%; color: var(--text); }
+.cs-busy { color: var(--muted); font-style: italic; }
+.coach { border: 2px solid #8FC9A8; border-radius: 16px; background: var(--panel); padding: 10px 12px; margin: 4px 0 10px; }
+.coach-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.coach-head h2 { margin: 0; font-size: 18px; }
+.coach-head .primary { padding: 9px 14px; }
+.coach-ask { margin: 8px 0; font-size: 14px; }
+.coach-ask label { display: block; font-weight: 700; margin-bottom: 4px; }
+.coach-ask textarea { width: 100%; font: inherit; border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+.coach-row h3 { font-size: 14px; margin: 10px 0 2px; color: var(--green); }
+.coach-row p { margin: 2px 0; font-size: 14px; } .coach-row ul { margin: 2px 0; padding-left: 18px; font-size: 14px; }

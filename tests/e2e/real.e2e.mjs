@@ -172,7 +172,7 @@ await page.click('#analyseBtn');
 await page.waitForSelector('#analysis', { timeout: 90000 }).catch(() => {});
 const an = await page.textContent('#tab-analyse');
 ok('the analysis answers, with "Practice against the casino"', /Practice against the casino/.test(an) && /Where you are making mistakes/.test(an), an.slice(0, 300));
-const life = d1(`SELECT status, analysis_json FROM ai_lifetime_analyses ORDER BY created_at DESC LIMIT 1`)[0];
+const life = d1(`SELECT status, analysis_json FROM ai_lifetime_analyses WHERE prompt_version IS NULL OR prompt_version NOT LIKE 'card-%' ORDER BY created_at DESC LIMIT 1`)[0];
 const lj = life && JSON.parse(life.analysis_json || '{}');
 ok('…stored, complete, with the new answer', life && life.status === 'complete' && typeof lj.practice_vs_real === 'string' && lj.practice_vs_real.length > 10, JSON.stringify(life).slice(0, 200));
 console.log('        practice_vs_real: ' + (lj.practice_vs_real || '').slice(0, 300));

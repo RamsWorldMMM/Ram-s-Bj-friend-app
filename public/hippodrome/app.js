@@ -14,7 +14,7 @@
   // side bet does not (a K and a Q are not a pair).
   var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var SUITS = ['S', 'H', 'D', 'C'];
-  var TABS = ['lookup', 'chart', 'side'];
+  var TABS = ['lookup', 'history', 'chart', 'side'];
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -91,6 +91,9 @@
         if (o && m) entry.money = Math.round(o.units * m * 100) / 100;
         // The dealer's draws, once he has them in (v1.4.34): what the round did.
         if (look.dealer.length > 1) entry.dealer = look.dealer.slice();
+        // The round it belongs to, and the dealer's suits (v1.4.50): what History shows.
+        if (look.roundId) entry.round = look.roundId;
+        if (look.dealerSuits.some(Boolean)) entry.dealer_suits = look.dealerSuits.slice(0, look.dealer.length).map(function (x) { return x || ''; });
         // Suits, where he tapped them, and what the side bets paid (v1.4.39).
         if ((h.suits || []).some(Boolean)) entry.suits = h.suits.slice(0, h.cards.length).map(function (x) { return x || ''; });
         if (look.dealerSuits[0]) entry.up_suit = look.dealerSuits[0];
@@ -169,21 +172,25 @@
   }
   function push(id) {
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(function () {
-      var s = loadReal().sessions[id];
-      if (!s) return;
-      fetch('/api/real-sessions/' + id, { method: 'PUT', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) })
-        .then(function (r) {
-          if (r.ok) {
-            signedIn = true;
-            var D = loadReal(), now = D.sessions[id];
-            if (now && now.updated_at === s.updated_at) { D.pending = D.pending.filter(function (x) { return x !== id; }); saveReal(D); }
-          } else if (r.status === 401) signedIn = false;
-          savedLine();
-        })
-        .catch(function () { savedLine(); });
-    }, 1200);
+    pushTimer = setTimeout(function () { pushNow(id); }, 1200);
+  }
+  /** Sends the visit now; resolves true when his account has it. */
+  function pushNow(id) {
+    clearTimeout(pushTimer);
+    var s = loadReal().sessions[id];
+    if (!s) return Promise.resolve(false);
+    return fetch('/api/real-sessions/' + id, { method: 'PUT', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) })
+      .then(function (r) {
+        if (r.ok) {
+          signedIn = true;
+          var D = loadReal(), now = D.sessions[id];
+          if (now && now.updated_at === s.updated_at) { D.pending = D.pending.filter(function (x) { return x !== id; }); saveReal(D); }
+        } else if (r.status === 401) signedIn = false;
+        savedLine();
+        return r.ok;
+      })
+      .catch(function () { savedLine(); return false; });
   }
   function savedLine() {
     var el = $('savedLine');
@@ -243,7 +250,7 @@
      it moves on by itself as a round goes: his two cards, the dealer's face-up
      card, his plays box by box, the dealer's draws. A suit is picked before the
      card (armed), and the keys then show the cards of that suit. */
-  var look = { boxes: [], active: 0, dealer: [], dealerSuits: [], target: 'you', canDouble: true, canSplit: true };
+  var look = { boxes: [], active: 0, dealer: [], dealerSuits: [], target: 'you', canDouble: true, canSplit: true, roundId: null };
   var armed = '';
   /* A card that still wants its suit (v1.4.46): the one just tapped without a
      suit, or one he tapped on the felt to fix. The suit keys then ask "Suit of
@@ -399,7 +406,7 @@
   var history = [];
   function act(fn) {
     pend = null;
-    history.push(JSON.stringify({ boxes: look.boxes, active: look.active, dealer: look.dealer, dealerSuits: look.dealerSuits, target: look.target, stakes: stakes }));
+    history.push(JSON.stringify({ boxes: look.boxes, active: look.active, dealer: look.dealer, dealerSuits: look.dealerSuits, target: look.target, stakes: stakes, roundId: look.roundId }));
     if (history.length > 40) history.shift();
     fn();
     renderLookup();
@@ -413,6 +420,7 @@
     if (!history.length) return;
     var before = lookIds(), s = JSON.parse(history.pop());
     look.boxes = s.boxes; look.active = s.active; look.dealer = s.dealer; look.dealerSuits = s.dealerSuits || []; look.target = s.target || 'you';
+    if (s.roundId) look.roundId = s.roundId;
     if (Array.isArray(s.stakes)) { stakes = s.stakes; try { localStorage.setItem(BETKEY, JSON.stringify(stakes)); } catch (e) { /* storage off */ } }
     armed = '';
     pend = null;
@@ -663,7 +671,7 @@
       + seat.replace('<div class="seat">', '<div class="seat seat-you' + on('you') + '" data-target="you">') + '</div>'
       + res
       + keypadHTML(many, name, split, hname)
-      + '<div class="saved-line" id="savedLine"></div>' + tonightHTML()
+      + '<div class="saved-line" id="savedLine"></div>' + tonightHTML() + coachStrip()
       + '<div class="sideplay" id="sidePlay">' + betsLine(look.active, many) + ' · '
         + '<button type="button" class="link" data-tab="side">' + (anyStake(look.active) ? 'change' : 'set them') + '</button></div>'
       + '<div class="boxacts">' + (look.boxes.length < MAX_BOXES && !many ? '<button type="button" class="link" id="addBox">+ Add a box</button>' : '')
@@ -675,12 +683,16 @@
     savedLine();
     var tn = $('tonight');                     // drawn before this tap's hand was saved: again, now
     if (tn) tn.outerHTML = tonightHTML();
+    coachAfterRound();
   }
   function addCard(r) {
     act(function () {
       if (roundOver()) newRound();             // the round is over: this card starts the next one
       var b = box();
-      if (allClosed(b)) resetBox(b);           // that hand is over: this card starts his next one
+      if (allClosed(b)) {                      // that hand is over: this card starts his next one
+        resetBox(b);
+        if (look.boxes.length === 1) look.roundId = uid().slice(0, 12);   // and with one box, the next round
+      }
       var h = hand(b);
       if (open(h)) step(h, 'H');               // took a card without saying: a hit
       h.cards.push(r);
@@ -751,7 +763,7 @@
     if (x.super3) parts.push('Super3 ' + money(x.super3) + (x.trilux ? '' : ' (needs TriLux)'));
     return (many ? 'Box ' + (i + 1) + ' bets: ' : 'Your bets: ') + '<b>' + (parts.length ? parts.join(' · ') : 'not set') + '</b>';
   }
-  function newRound() { look.boxes.forEach(resetBox); look.dealer = []; look.dealerSuits = []; look.active = 0; look.target = 'you'; }
+  function newRound() { look.boxes.forEach(resetBox); look.dealer = []; look.dealerSuits = []; look.active = 0; look.target = 'you'; look.roundId = uid().slice(0, 12); }
   function addDealer(r) {
     if (!dealerDone() && look.dealer.length >= MAX_DEALER) return;
     act(function () {
@@ -882,6 +894,305 @@
       + '. A big win is luck, not a reason to raise them.</p>';
   }
 
+  // --------------------------------------------------------------- history
+  /* (v1.4.50) Every night at the Hippodrome, round by round, as the practice
+     game shows its rounds: the dealer's cards, each box's hands with their
+     result, every decision with what the card said (✓ or ✗), the side bets and
+     the money. Rounds can be ticked and copied, all or some, for ChatGPT; the
+     AI coach sits at the top. */
+  var picked = {};
+  function nightsAll() {
+    var D = loadReal();
+    return Object.keys(D.sessions).map(function (k) { return D.sessions[k]; })
+      .filter(function (v) { return v && v.casino === 'hippodrome' && D.deleted.indexOf(v.id) === -1; })
+      .sort(function (a, b) { return String(b.played_on).localeCompare(String(a.played_on)) || String(lastAt(b)).localeCompare(String(lastAt(a))); });
+  }
+  function lastAt(v) { var l = v.lookups || []; return l.reduce(function (m, e) { return String(e.at || '') > m ? String(e.at) : m; }, ''); }
+  /** The night's hands gathered into rounds, oldest first (as src/card.js). */
+  function roundsOfNight(v) {
+    var list = (v.lookups || []).slice().sort(function (a, b) { return String(a.at || '').localeCompare(String(b.at || '')); });
+    var byId = {}, out = [];
+    list.forEach(function (e, i) {
+      var key = e.round || 'h' + i;
+      if (!byId[key]) { byId[key] = { id: key, at: e.at, hands: [] }; out.push(byId[key]); }
+      byId[key].hands.push(e);
+    });
+    out.forEach(function (r, i) {
+      r.no = i + 1;
+      var withDealer = r.hands.reduce(function (m, e) { return (e.dealer || []).length > (m.dealer || []).length ? e : m; }, r.hands[0]);
+      r.dealer = withDealer.dealer && withDealer.dealer.length ? withDealer.dealer : [withDealer.up];
+      r.dealerSuits = withDealer.dealer_suits || (withDealer.up_suit ? [withDealer.up_suit] : []);
+      var boxes = {};
+      r.hands.forEach(function (e) { var k = e.box || 1; (boxes[k] = boxes[k] || []).push(e); });
+      r.boxes = Object.keys(boxes).map(Number).sort(function (a, b) { return a - b; }).map(function (k) {
+        return { no: k, hands: boxes[k].sort(function (a, b) { return (a.hand || 1) - (b.hand || 1); }) };
+      });
+      var has = r.hands.some(function (e) { return e.money != null || e.side_money != null; });
+      r.net = has ? r.hands.reduce(function (n, e) { return n + (e.money || 0) + (e.side_money || 0); }, 0) : null;
+    });
+    return out;
+  }
+  var SIDE_LABEL = { pairs: 'Pairs', trilux: 'TriLux', super3: 'Super3' };
+  var SIDE_PAYS = { pairs: { 'Perfect pair': 30, 'Colour pair': 10, 'Mixed pair': 5 },
+    trilux: { 'Mini Royal': 100, 'Straight flush': 35, 'Three of a kind': 30, Straight: 10, Flush: 5 },
+    super3: { 'Suited trips': 270, 'Straight flush': 180, 'Three of a kind': 90 } };
+  function sidesOf(e) {
+    var out = [];
+    ['pairs', 'trilux', 'super3'].forEach(function (k) {
+      var st = e.bet && e.bet[k], name = e.side && e.side[k];
+      if (!st || !name) return;
+      var m = SIDE_PAYS[k][name] || 0;
+      out.push({ label: SIDE_LABEL[k], stake: st, name: name, net: m ? st * m : -st });
+    });
+    return out;
+  }
+  function mini(r, st) {
+    return '<span class="hcard ' + (st && H.isRed(st) ? 'red' : 'black') + '"><b>' + esc(r) + '</b>' + (st ? '<i>' + H.SUIT_ICON[st] + '</i>' : '') + '</span>';
+  }
+  function minis(cards, suits) { return '<span class="hcards">' + (cards || []).map(function (r, i) { return mini(r, (suits || [])[i]); }).join('') + '</span>'; }
+  function tot(cards) { var v = value(cards); return v.total > 21 ? 'Bust' : (v.soft ? 'soft ' : '') + v.total; }
+  function signedMoney(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + money(n); }
+  var PAST_NAME = { H: 'Hit', S: 'Stood', D: 'Doubled', P: 'Split' };
+  function resultWord(e) {
+    if (!e.result) return '';
+    var m = e.money;
+    if (e.result === 'blackjack') return 'Blackjack' + (m != null ? ' ' + signedMoney(m) : '');
+    if (e.result === 'push') return 'Push';
+    return (e.result === 'won' ? 'Won' : 'Lost') + (m != null ? ' ' + money(m) : Math.abs(e.units || 1) !== 1 ? ' ' + bets(e.units) : '');
+  }
+
+  function roundHTML(v, r) {
+    var key = v.id + ':' + r.id, cls = r.net == null ? 'flat' : r.net > 0 ? 'up' : r.net < 0 ? 'down' : 'flat';
+    var dv = value(r.dealer.filter(Boolean)), dt = r.dealer.length > 1 ? (dv.total > 21 ? 'Bust ' + dv.total : dv.total) : '';
+    var t = r.at ? new Date(r.at) : null;
+    var html = '<div class="hrow"><input type="checkbox" class="hpick" data-pick="' + esc(key) + '"' + (picked[key] ? ' checked' : '') + ' aria-label="Pick round ' + r.no + '">'
+      + '<details class="hround"' + (r.open ? ' open' : '') + '><summary class="hround-head">'
+      + '<span class="hround-no">#' + r.no + (t ? '<small>' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) + '</small>' : '') + '</span>'
+      + '<span class="hround-cards"><span class="hlabel">Dealer</span>' + minis(r.dealer, r.dealerSuits) + (dt !== '' ? '<b class="htotal">' + dt + '</b>' : '') + '</span>'
+      + '<span class="hround-net ' + cls + '">' + (r.net == null ? '—' : signedMoney(r.net)) + '</span></summary><div class="hround-body">';
+    r.boxes.forEach(function (bx) {
+      var bet = (bx.hands.filter(function (e) { return e.bet; })[0] || {}).bet;
+      var bnet = bx.hands.some(function (e) { return e.money != null || e.side_money != null; })
+        ? bx.hands.reduce(function (n, e) { return n + (e.money || 0) + (e.side_money || 0); }, 0) : null;
+      html += '<div class="hbox"><div class="hbox-head"><b>Box ' + bx.no + '</b>'
+        + (bet ? '<span class="hbets">' + [bet.main ? money(bet.main) : '', bet.pairs ? 'Pairs ' + money(bet.pairs) : '', bet.trilux ? 'TriLux ' + money(bet.trilux) : '',
+          bet.super3 ? 'Super3 ' + money(bet.super3) : ''].filter(Boolean).join(' · ') + '</span>' : '')
+        + (bnet != null ? '<span class="hbox-net ' + (bnet > 0 ? 'up' : bnet < 0 ? 'down' : 'flat') + '">' + signedMoney(bnet) + '</span>' : '') + '</div>';
+      bx.hands.forEach(function (e) {
+        html += '<div class="hhand">' + (bx.hands.length > 1 ? '<span class="hlabel">Hand ' + (e.hand || 1) + '</span>' : '') + minis(e.cards, e.suits)
+          + '<span class="htotal">' + tot(e.cards) + (e.doubled ? ' · doubled' : '') + '</span>'
+          + '<span class="hresult ' + (e.result === 'won' || e.result === 'blackjack' ? 'up' : e.result === 'lost' ? 'down' : 'flat') + '">' + esc(resultWord(e)) + '</span></div>';
+        if ((e.steps || []).length) {
+          html += '<div class="hdecisions">' + e.steps.map(function (st) {
+            var good = st.did === st.answer;
+            return '<span class="hdec">' + minis(st.cards) + '<span class="hverdict ' + (good ? 'ok' : 'bad') + '">' + (good ? '✓ ' : '✗ ')
+              + (PAST_NAME[st.did] || st.did) + (good ? '' : ' <em>→ ' + (H.NAMES[st.answer] || st.answer) + '</em>') + (st.implied ? ' <em>(dealer drew)</em>' : '') + '</span></span>';
+          }).join('') + '</div>';
+        }
+        var sd = sidesOf(e);
+        if (sd.length) html += '<div class="hsides">' + sd.map(function (x) {
+          return '<span class="hside ' + (x.net > 0 ? 'up' : 'down') + '">' + x.label + ' ' + money(x.stake) + ': ' + esc(x.name) + ' ' + signedMoney(x.net) + '</span>';
+        }).join('') + '</div>';
+      });
+      html += '</div>';
+    });
+    return html + '</div></details></div>';
+  }
+
+  /** The text for ChatGPT: the rules, then each night and round, plainly. */
+  function copyText(onlyPicked) {
+    var out = ["RAM'S BJ FRIEND — HIPPODROME CARD HISTORY",
+      'Rules: 6 decks · dealer stands on soft 17 · no hole card (a dealer blackjack takes doubles and splits) · double any two, and after a split · no surrender · side bets Pairs, TriLux, Super3.',
+      'Each decision: what the card (the basic-strategy chart for these rules) said, and what he did.', ''];
+    var n = 0;
+    nightsAll().forEach(function (v) {
+      var rounds = roundsOfNight(v).filter(function (r) { return !onlyPicked || picked[v.id + ':' + r.id]; });
+      if (!rounds.length) return;
+      var tally = tallyOf(v);
+      out.push('NIGHT OF ' + v.played_on + (tally.n ? ' — on the card: ' + signedMoney(tally.sum) + ' from ' + tally.n + ' hands' : '') + (v.net != null && v.net_source !== 'card' ? ' — his own figure: ' + signedMoney(v.net) : ''));
+      rounds.forEach(function (r) {
+        n += 1;
+        var t = r.at ? new Date(r.at) : null;
+        var dv = value(r.dealer.filter(Boolean));
+        out.push('Round ' + r.no + (t ? ' · ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2) : '') + ' · dealer '
+          + r.dealer.map(function (x, i) { return cardText(x, r.dealerSuits[i]); }).join(' ')
+          + (r.dealer.length > 1 ? ' (' + (dv.total > 21 ? 'bust ' + dv.total : dv.total) + ')' : '') + (r.net != null ? ' · round ' + signedMoney(r.net) : ''));
+        r.boxes.forEach(function (bx) {
+          var bet = (bx.hands.filter(function (e) { return e.bet; })[0] || {}).bet;
+          out.push('  Box ' + bx.no + (bet ? ' · bet ' + [bet.main ? money(bet.main) : '', bet.pairs ? 'Pairs ' + money(bet.pairs) : '', bet.trilux ? 'TriLux ' + money(bet.trilux) : '',
+            bet.super3 ? 'Super3 ' + money(bet.super3) : ''].filter(Boolean).join(', ') : ''));
+          bx.hands.forEach(function (e) {
+            out.push('    ' + (bx.hands.length > 1 ? 'Hand ' + (e.hand || 1) + ': ' : '') + (e.cards || []).map(function (x, i) { return cardText(x, (e.suits || [])[i]); }).join(' ')
+              + ' = ' + tot(e.cards) + (e.doubled ? ' (doubled)' : '') + (e.result ? ' · ' + resultWord(e) : ''));
+            (e.steps || []).forEach(function (st) {
+              out.push('      ' + st.situation + ': card said ' + (H.NAMES[st.answer] || st.answer) + ', he ' + ({ H: 'hit', S: 'stood', D: 'doubled', P: 'split' }[st.did] || st.did)
+                + (st.did === st.answer ? ' ✓' : ' ✗') + (st.implied ? ' (the dealer drew)' : ''));
+            });
+            sidesOf(e).forEach(function (x) { out.push('      ' + x.label + ' ' + money(x.stake) + ': ' + x.name + ' ' + signedMoney(x.net)); });
+          });
+        });
+      });
+      out.push('');
+    });
+    return { text: out.join('\n'), rounds: n };
+  }
+  function copyNow(onlyPicked) {
+    var c = copyText(onlyPicked), msg = $('copyMsg');
+    if (!c.rounds) { if (msg) msg.textContent = onlyPicked ? 'Tick the rounds to copy first.' : 'No rounds yet.'; return; }
+    var done = function () { if (msg) msg.textContent = 'Copied ' + c.rounds + ' round' + (c.rounds === 1 ? '' : 's') + ': paste it into ChatGPT.'; };
+    var fallback = function () {
+      var box = $('copyBox');
+      if (box) { box.hidden = false; box.value = c.text; box.focus(); box.select(); }
+      if (msg) msg.textContent = 'Select the text below and copy it.';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c.text).then(done, fallback);
+    else fallback();
+  }
+
+  /** Brings his other phone's (and earlier) nights in, signed in; his unsent ones stay as they are. */
+  var pulled = false;
+  function pullNights() {
+    return fetch('/api/real-sessions', { credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 401) { signedIn = false; return null; }
+      return r.ok ? r.json() : null;
+    }).then(function (j) {
+      if (!j || !Array.isArray(j.sessions)) return;
+      signedIn = true;
+      var D = loadReal(), changed = false;
+      j.sessions.forEach(function (sv) {
+        if (!sv || !sv.id || D.deleted.indexOf(sv.id) !== -1 || D.pending.indexOf(sv.id) !== -1) return;
+        var mine = D.sessions[sv.id];
+        if (!mine || String(sv.updated_at || '') > String(mine.updated_at || '')) { D.sessions[sv.id] = sv; changed = true; }
+      });
+      if (changed) saveReal(D);
+      pulled = true;
+      if (!$('tab-history').hidden) renderHistory();
+    }).catch(function () { /* no signal: this phone's nights */ });
+  }
+
+  function renderHistory() {
+    var nights = nightsAll(), html = coachPanel();
+    html += '<div class="hist-tools"><button type="button" class="tool" id="copyAll">Copy all</button>'
+      + '<button type="button" class="tool" id="copyPicked">Copy ticked (' + Object.keys(picked).filter(function (k) { return picked[k]; }).length + ')</button>'
+      + '<span class="muted small" id="copyMsg">For ChatGPT: copy, then paste it into the chat.</span></div>'
+      + '<textarea id="copyBox" class="copybox" hidden readonly></textarea>'
+      + '<div class="hlegend"><span class="legend-red">♥ ♦ red</span><span class="legend-black">♠ ♣ black</span><span class="hverdict ok">✓ as the card said</span><span class="hverdict bad">✗ not</span></div>';
+    if (!nights.length) html += '<p class="muted">No nights yet: the hands you enter on Lookup are kept here, round by round.</p>';
+    nights.forEach(function (v, i) {
+      var rounds = roundsOfNight(v), tally = tallyOf(v), d = new Date(v.played_on + 'T12:00:00');
+      var day = isNaN(d) ? v.played_on : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      var res = tally.n ? tally.sum : v.net;
+      html += '<details class="hnight"' + (i === 0 ? ' open' : '') + '><summary class="hnight-head"><b>' + esc(day) + '</b>'
+        + '<span class="muted small">' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's') + '</span>'
+        + (res != null ? '<span class="hround-net ' + (res > 0 ? 'up' : res < 0 ? 'down' : 'flat') + '">' + signedMoney(res) + '</span>' : '') + '</summary>';
+      if (!rounds.length) html += '<p class="muted small">No hands entered on the card that night.</p>';
+      rounds.slice().reverse().forEach(function (r, j) { r.open = i === 0 && j === 0; html += roundHTML(v, r); });
+      html += '</details>';
+    });
+    $('tab-history').innerHTML = html;
+  }
+
+  // ------------------------------------------------------------- the coach
+  /* (v1.4.50) After every round he finishes on the card (signed in, with a
+     signal) the coach looks at the night again: the quick coach's answers,
+     side-bet advice first, and an answer to what he has asked it for. Also on
+     "Analyse with AI". What he asks for is kept on the phone and sent each time. */
+  var AKEY = 'bjfHippo.coachAsk';
+  var coach = { busy: false, again: false, data: null, error: '', at: null, doneRound: null, asking: false, loaded: false };
+  function askText() { try { return localStorage.getItem(AKEY) || ''; } catch (e) { return ''; } }
+  function coachLoad() {
+    if (coach.loaded) return;
+    coach.loaded = true;
+    fetch('/api/card/analyses/latest', { credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 401) { signedIn = false; refreshCoach(); return null; }
+      return r.ok ? r.json() : null;
+    }).then(function (j) {
+      if (j && j.analysis && j.analysis.analysis_json && !coach.data) {
+        signedIn = true;
+        coach.data = j.analysis.analysis_json;
+        coach.at = j.analysis.created_at ? new Date(j.analysis.created_at.replace(' ', 'T') + 'Z') : null;
+        if (!askText() && coach.data.asked) { try { localStorage.setItem(AKEY, coach.data.asked); } catch (e) { /* */ } }
+        refreshCoach();
+      }
+    }).catch(function () { /* no signal */ });
+  }
+  function runCoach() {
+    if (signedIn === false) { coach.error = 'Sign in on the practice game to use the AI coach.'; refreshCoach(); return; }
+    if (coach.busy) { coach.again = true; return; }
+    var v = findVisit(loadReal());
+    if (!v || !(v.lookups || []).length) { coach.error = 'Enter a round first.'; refreshCoach(); return; }
+    coach.busy = true; coach.error = '';
+    refreshCoach();
+    pushNow(v.id).then(function () {
+      if (signedIn === false) throw new Error('Sign in on the practice game to use the AI coach.');
+      return fetch('/api/card/analyse', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visit_id: v.id, request: askText() }) });
+    }).then(function (r) {
+      if (r.status === 401) { signedIn = false; throw new Error('Sign in on the practice game to use the AI coach.'); }
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'The coach could not answer.'); return j; });
+    }).then(function (j) {
+      coach.data = j.analysis.analysis_json; coach.at = new Date();
+    }).catch(function (err) {
+      coach.error = navigator.onLine === false ? 'No signal: the coach will look when you are back online.' : String(err && err.message || err);
+    }).then(function () {
+      coach.busy = false;
+      refreshCoach();
+      if (coach.again) { coach.again = false; runCoach(); }
+    });
+  }
+  /** After each tap: a round just finished (and not looked at yet) goes to the coach. */
+  function coachAfterRound() {
+    if (!look.roundId || coach.doneRound === look.roundId || !roundOver()) return;
+    var played = look.boxes.some(function (b) { return b.hands[0].cards.length >= 2; });
+    if (!played) return;
+    coach.doneRound = look.roundId;
+    if (signedIn === false || navigator.onLine === false) return;
+    runCoach();
+  }
+  function coachStrip() {
+    if (signedIn === false && !coach.data) return '';
+    var a = coach.data;
+    var inner = coach.busy ? '<span class="cs-busy">AI coach is looking at the last round…</span>'
+      : a ? (a.side_bets_advice || []).map(function (x) { return '<span class="cs-chip ' + (/Lower|Stop/.test(x.advice) ? 'warn' : '') + '"><b>' + esc(x.product) + '</b> ' + esc(x.advice) + '</span>'; }).join('')
+        + '<span class="cs-next">' + esc((a.next_actions || [])[0] || a.summary || '') + '</span>'
+      : coach.error ? '<span class="muted">' + esc(coach.error) + '</span>' : '<span class="muted">The AI coach looks at the night after every round you finish.</span>';
+    return '<div class="coach-strip" id="coachStrip"><span class="cs-title">AI coach</span>' + inner
+      + '<button type="button" class="link" data-tab="history">more</button></div>';
+  }
+  function coachPanel() {
+    var a = coach.data, ask = askText();
+    var html = '<section class="coach" id="coachPanel"><div class="coach-head"><h2>AI coach</h2>'
+      + '<button type="button" class="primary" id="coachRun"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Analyse with AI') + '</button></div>'
+      + '<div class="coach-ask">' + (coach.asking
+        ? '<label for="coachAskText">What do you want from the coach?</label><textarea id="coachAskText" rows="3" maxlength="500" placeholder="e.g. Tell me if I should stop the side bets tonight, and which hands I keep getting wrong">' + esc(ask) + '</textarea>'
+          + '<div class="tn-row"><button type="button" class="primary" id="coachAskSave">Save</button><button type="button" class="link" id="coachAskCancel">Cancel</button></div>'
+        : (ask ? '<span>You asked for: <b>' + esc(ask) + '</b></span> <button type="button" class="link" id="coachAskEdit">change</button>'
+          : '<button type="button" class="link" id="coachAskEdit">Tell the coach what you want from it</button>')) + '</div>';
+    if (signedIn === false) html += '<p class="muted">Sign in on the practice game to use the AI coach: it needs your account.</p>';
+    if (coach.error) html += '<p class="warn">' + esc(coach.error) + '</p>';
+    if (coach.busy && !a) html += '<p class="muted">Looking at tonight…</p>';
+    if (a) {
+      var row = function (t, v) { return v ? '<div class="coach-row"><h3>' + t + '</h3><p>' + esc(v) + '</p></div>' : ''; };
+      html += (a.your_request ? row('What you asked for', a.your_request) : '')
+        + row('Tonight', a.summary)
+        + ((a.side_bets_advice || []).length ? '<div class="coach-row"><h3>Side bets</h3>' + a.side_bets_advice.map(function (x) {
+          return '<p><span class="cs-chip ' + (/Lower|Stop/.test(x.advice) ? 'warn' : '') + '"><b>' + esc(x.product) + '</b> ' + esc(x.advice) + '</span> ' + esc(x.reason) + '</p>';
+        }).join('') + '</div>' : '')
+        + row('Where the mistakes are', a.where_mistakes_happen)
+        + row('Behaviour', a.behaviour)
+        + ((a.next_actions || []).length ? '<div class="coach-row"><h3>Next</h3><ul>' + a.next_actions.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '')
+        + '<p class="muted small">' + (coach.at ? 'Looked at ' + ('0' + coach.at.getHours()).slice(-2) + ':' + ('0' + coach.at.getMinutes()).slice(-2) : '')
+        + (a.rounds ? ' · ' + a.rounds + ' round' + (a.rounds === 1 ? '' : 's') + ' of the night of ' + esc(a.night || '') : '') + '</p>';
+    }
+    return html + '</section>';
+  }
+  function refreshCoach() {
+    var st = $('coachStrip'), pn = $('coachPanel');
+    if (st) st.outerHTML = coachStrip();
+    else if (!$('tab-lookup').hidden && coachStrip()) renderLookup();
+    if (pn) pn.outerHTML = coachPanel();
+  }
+
   // ------------------------------------------------------------------ tabs
   function showTab(t) {
     if (TABS.indexOf(t) === -1) t = 'lookup';
@@ -893,6 +1204,7 @@
     if (t === 'lookup') renderLookup();
     if (t === 'chart') renderChart();
     if (t === 'side') { betBox = look.active; renderSide(); }
+    if (t === 'history') { renderHistory(); pullNights(); coachLoad(); }
   }
 
   var installEvent = null;
@@ -924,6 +1236,16 @@
     }
     if (t.dataset.did) { doAction(t.dataset.did); return; }
     if (t.id === 'undoBtn') { undo(); return; }
+    if (t.id === 'copyAll') { copyNow(false); return; }
+    if (t.id === 'copyPicked') { copyNow(true); return; }
+    if (t.id === 'coachRun') { runCoach(); return; }
+    if (t.id === 'coachAskEdit') { coach.asking = true; refreshCoach(); var ta = $('coachAskText'); if (ta) ta.focus(); return; }
+    if (t.id === 'coachAskCancel') { coach.asking = false; refreshCoach(); return; }
+    if (t.id === 'coachAskSave') {
+      var txt = ($('coachAskText') || {}).value || '';
+      try { if (txt.trim()) localStorage.setItem(AKEY, txt.trim().slice(0, 500)); else localStorage.removeItem(AKEY); } catch (e2) { /* storage off */ }
+      coach.asking = false; refreshCoach(); return;
+    }
     if (t.dataset.rmbox) { removeBox(+t.dataset.rmbox); return; }
     if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); look.target = 'you'; renderLookup(); return; }
     if (t.id === 'addBox') { addBox(); return; }
@@ -933,10 +1255,18 @@
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
   document.addEventListener('change', function (e) {
+    if (e.target.dataset && e.target.dataset.pick) {
+      picked[e.target.dataset.pick] = e.target.checked;
+      var cp = $('copyPicked');
+      if (cp) cp.textContent = 'Copy ticked (' + Object.keys(picked).filter(function (k) { return picked[k]; }).length + ')';
+      return;
+    }
     if (e.target.dataset && e.target.dataset.bfield) { setStake(Math.min(betBox, look.boxes.length - 1), e.target.dataset.bfield, e.target.value); renderSide(); return; }
   });
 
+  look.roundId = uid().slice(0, 12);
   showTab('lookup');
+  coachLoad();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('/hippodrome/sw.js', { scope: '/hippodrome/' }).catch(function () { /* offline is a bonus */ });

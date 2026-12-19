@@ -96,6 +96,9 @@ export function cleanSession(raw) {
         ...(SIDE_NAMES.includes(l.side.trilux) ? { trilux: l.side.trilux } : {}),
         ...(SIDE_NAMES.includes(l.side.super3) ? { super3: l.side.super3 } : {}),
       } } : {}),
+      // The round it was in, and the dealer's suits (v1.4.50): what History shows.
+      ...(typeof l.round === 'string' && /^[A-Za-z0-9_-]{1,16}$/.test(l.round) ? { round: l.round } : {}),
+      ...(Array.isArray(l.dealer_suits) && l.dealer_suits.some((x) => SUITS.includes(x)) ? { dealer_suits: l.dealer_suits.slice(0, 12).map((x) => (SUITS.includes(x) ? x : '')) } : {}),
       // His bets on the box, in £, from the card's Bets tab (v1.4.45).
       ...cleanBet(l.bet),
       // What the hand made in £ (main), and the side bets on the box's first hand (v1.4.49).

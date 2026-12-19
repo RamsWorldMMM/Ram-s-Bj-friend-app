@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.50',
+      date: '19 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: a History tab with every night and every round, card by card, as in the practice game: the dealer\'s cards, your hands, each decision against the card (✓ or ✗), your side bets and the money. Copy all of it, or the rounds you tick, to paste into ChatGPT.' },
+        { kind: 'add', text: 'An AI coach on the Hippodrome card: after every round you finish it looks at the night and says whether to lower or stop your side bets, where your mistakes are, and what to do next (a line under Tonight; the full answers on History). "Analyse with AI" asks it any time, and you can tell it what you want from it.' },
+      ],
+    },
+    {
       version: '1.4.49',
       date: '19 December 2026',
       items: [
