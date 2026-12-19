@@ -294,6 +294,17 @@ ok('…"Undo" brings the finished round back', !(await page.$('#roundNote')) && 
   && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9,10');
 await page.click('#clearBtn');
 ok('Clear (asked for) starts one without the note', !(await page.$('#roundNote')));
+await taps(['10', '9'], '7');
+ok('mid-round: no "Next round" yet', !(await page.$('#nextRound')));
+await page.click('[data-did="S"]');
+ok('his hand finished: a big "Next round" under the result', /^Next round$/.test(await page.textContent('#nextRound').catch(() => '')));
+await K('dealer', '10');
+await page.click('#nextRound');
+ok('…tapped: the table is empty for the next round, no note (he asked for it)', (await page.$$('.felt .seat-you .card')).length === 0 && (await page.$$('#dealerCards .card')).length === 0
+  && !(await page.$('#roundNote')) && !(await page.$('#nextRound')));
+await page.click('#undoBtn');
+ok('…and Undo brings the finished round back', (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '7,10');
+await page.click('#clearBtn');
 
 console.log('\nWON OR LOST, PER HAND AND PER BOX');
 const J = (x) => JSON.stringify(x);

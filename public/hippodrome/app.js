@@ -740,6 +740,11 @@
         + (h.cards.length < 2 ? (split ? 'Tap ' + hname + '\'s next card' : many ? 'Tap ' + name + '\'s cards' : 'Tap your cards') : 'Tap the dealer\'s card') + '</div>';
     }
     res += sideLine(b) + roundLine();
+    // "Next round" (v1.4.59): as soon as his hands are all finished, one big button for the next round.
+    var played = look.boxes.filter(function (x) { return x.hands[0].cards.length; });
+    if (played.length && played.every(allFinished)) {
+      res += '<button type="button" class="primary deal-next" id="nextRound">Next round</button>';
+    }
     var seat;
     if (!split) {
       var o1 = outcome(h);
@@ -1391,7 +1396,7 @@
     if (t.id === 'addBox') { addBox(); return; }
     if (t.id === 'removeBox') { removeBox(); return; }
     if (t.id === 'clearBox') { act(function () { resetBox(box()); look.target = 'you'; }); return; }
-    if (t.id === 'clearBtn') { act(newRound); return; }
+    if (t.id === 'clearBtn' || t.id === 'nextRound') { act(newRound); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
   document.addEventListener('change', function (e) {
