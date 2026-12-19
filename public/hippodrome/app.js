@@ -38,7 +38,7 @@
   /** The visit he is in: a Hippodrome visit with a look-up in the last six
    *  hours (a night that runs past midnight stays one visit), else today's,
    *  else a new one. */
-  function currentVisit(D) {
+  function findVisit(D) {
     var now = Date.now(), best = null, all = Object.keys(D.sessions).map(function (k) { return D.sessions[k]; })
       .filter(function (s) { return s.casino === 'hippodrome' && D.deleted.indexOf(s.id) === -1; });
     all.forEach(function (s) {
@@ -46,9 +46,13 @@
       if (last && now - last < 6 * 3600e3 && (!best || last > best.last)) best = { s: s, last: last };
     });
     if (best) return best.s;
-    var t = todayStr(), same = all.filter(function (s) { return s.played_on === t; })[0];
-    if (same) return same;
-    var v = { id: uid(), casino: 'hippodrome', played_on: t, net: null, hours: null, notes: '', casino_name: '',
+    var t = todayStr();
+    return all.filter(function (s) { return s.played_on === t; })[0] || null;
+  }
+  function currentVisit(D) {
+    var found = findVisit(D);
+    if (found) return found;
+    var v = { id: uid(), casino: 'hippodrome', played_on: todayStr(), net: null, hours: null, notes: '', casino_name: '',
       hands: [], lookups: [], updated_at: new Date().toISOString() };
     D.sessions[v.id] = v;
     return v;
@@ -140,8 +144,52 @@
     if (!el || !savedCount) return;
     var where = signedIn === false ? 'on this phone (sign in on the practice game to keep it in your account)'
       : signedIn ? 'in your account' : 'on this phone';
-    el.innerHTML = 'Saved to today\'s Hippodrome visit · ' + savedCount + ' hand' + (savedCount === 1 ? '' : 's') + ' · ' + where
-      + ' · <a href="/real/">add your result</a>';
+    el.textContent = 'Saved to today\'s Hippodrome visit · ' + savedCount + ' hand' + (savedCount === 1 ? '' : 's') + ' · ' + where;
+  }
+
+  // ------------------------------------------- tonight's total (v1.4.38)
+  /* Won or lost, and how much, for the visit: typed here at the end of the
+     night, into the same visit the hands are saved to (Real sessions and the
+     analysis read it from there). The card counts bets; this is the money. */
+  var tonight = { open: false, sign: 0, amount: '' };
+  function money(n) {
+    var a = Math.abs(n);
+    return '£' + (Number.isInteger(a) ? a.toLocaleString('en-GB') : a.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  }
+  function tonightHTML() {
+    var v = findVisit(loadReal()), net = v && v.net != null ? v.net : null;
+    if (!tonight.open) {
+      return '<div class="tonight" id="tonight">' + (net != null
+        ? 'Tonight: <b class="' + (net > 0 ? 'up' : net < 0 ? 'down' : '') + '">' + (net > 0 ? 'Won ' + money(net) : net < 0 ? 'Lost ' + money(net) : 'Even') + '</b>'
+          + ' · <button type="button" class="link" id="tonightBtn">change</button>'
+        : '<button type="button" class="tonight-add" id="tonightBtn">Tonight\'s total: won or lost? Add it</button>') + '</div>';
+    }
+    return '<div class="tonight open" id="tonight"><div class="tn-title">How did tonight go?</div>'
+      + '<div class="tn-row"><button type="button" class="tn-sign won' + (tonight.sign > 0 ? ' on' : '') + '" data-sign="1">Won</button>'
+      + '<button type="button" class="tn-sign lost' + (tonight.sign < 0 ? ' on' : '') + '" data-sign="-1">Lost</button>'
+      + '<label class="tn-amt">£ <input id="tonightAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="amount" value="' + esc(tonight.amount) + '"></label></div>'
+      + '<div class="tn-row"><button type="button" class="primary" id="tonightSave">Save</button>'
+      + '<button type="button" class="link" id="tonightCancel">Cancel</button><span class="tn-msg" id="tonightMsg"></span></div></div>';
+  }
+  function openTonight() {
+    var v = findVisit(loadReal()), net = v && v.net != null ? v.net : null;
+    tonight = { open: true, sign: net > 0 ? 1 : net < 0 ? -1 : 0, amount: net != null ? String(Math.abs(net)) : '' };
+    renderLookup();
+  }
+  function saveTonight() {
+    var el = $('tonightAmount'), msg = $('tonightMsg');
+    tonight.amount = el ? el.value : tonight.amount;
+    var amt = Number(tonight.amount);
+    if (!tonight.sign) { msg.textContent = 'Tap Won or Lost'; return; }
+    if (tonight.amount === '' || !Number.isFinite(amt) || amt < 0) { msg.textContent = 'Type the amount'; return; }
+    var D = loadReal(), v = currentVisit(D);
+    v.net = Math.round(tonight.sign * amt * 100) / 100;
+    v.updated_at = new Date().toISOString();
+    if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
+    saveReal(D);
+    push(v.id);
+    tonight.open = false;
+    renderLookup();
   }
   window.addEventListener('online', function () {
     var D = loadReal();
@@ -419,7 +467,7 @@
       res = '<div class="answer empty" id="answer">'
         + (h.cards.length < 2 ? (split ? 'Tap ' + hname + '\'s next card' : many ? 'Tap ' + name + '\'s cards' : 'Tap your cards') : 'Tap the dealer\'s card') + '</div>';
     }
-    res += roundLine() + '<div class="saved-line" id="savedLine"></div>';
+    res += roundLine() + '<div class="saved-line" id="savedLine"></div>' + tonightHTML();
     var seat;
     if (!split) {
       var o1 = outcome(h);
@@ -454,6 +502,8 @@
       + (many ? ' The dealer\'s card counts for every box. Tap a box, then its cards.' : '')
       + ' Add the dealer\'s next cards when he draws, or after the round; once he has finished, his next card starts the next round. Clear' + (many ? ' all' : '') + ' does too.</p>';
     recordAll();
+    var fv = findVisit(loadReal());
+    savedCount = fv ? (fv.lookups || []).length : 0;
     savedLine();
   }
   function addCard(r) {
@@ -611,12 +661,19 @@
     if (t.dataset.dealer) { addDealer(t.dataset.dealer); return; }
     if (t.dataset.did) { doAction(t.dataset.did); return; }
     if (t.id === 'undoBtn') { undo(); return; }
+    if (t.id === 'tonightBtn') { openTonight(); return; }
+    if (t.dataset.sign) { var a = $('tonightAmount'); tonight.amount = a ? a.value : tonight.amount; tonight.sign = +t.dataset.sign; renderLookup(); return; }
+    if (t.id === 'tonightSave') { saveTonight(); return; }
+    if (t.id === 'tonightCancel') { tonight.open = false; renderLookup(); return; }
     if (t.dataset.box) { look.active = Math.min(+t.dataset.box, look.boxes.length - 1); renderLookup(); return; }
     if (t.id === 'addBox') { addBox(); return; }
     if (t.id === 'removeBox') { removeBox(); return; }
     if (t.id === 'clearBox') { act(function () { resetBox(box()); }); return; }
     if (t.id === 'clearBtn') { act(newRound); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'tonightAmount') tonight.amount = e.target.value;
   });
   document.addEventListener('change', function (e) {
     if (e.target.id === 'optDouble') { look.canDouble = e.target.checked; renderLookup(); }

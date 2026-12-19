@@ -89,7 +89,7 @@ v = await visits();
 ok('Clear and a new hand: a new entry (9,9 v 7: Stand)', v[0].lookups.length === before + 2 && v[0].lookups[v[0].lookups.length - 1].answer === 'S');
 await page.waitForFunction(() => /Saved to today's Hippodrome visit/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
 ok('the card says where: "Saved to today\'s Hippodrome visit · … · on this phone"', /Saved to today's Hippodrome visit · \d+ hands · on this phone/.test(await page.textContent('#savedLine')), await page.textContent('#savedLine'));
-ok('…with a link to add the result', (await page.getAttribute('#savedLine a', 'href')) === '/real/');
+ok('…and no page to go to: the night\'s total is typed right here', !(await page.$('#savedLine a')) && /won or lost\? Add it/.test(await page.textContent('#tonightBtn')));
 
 console.log('\nSEVERAL BOXES (up to the seven seats of a table)');
 const chip = async (i) => (await page.innerText(`[data-box="${i}"]`)).replace(/\s+/g, ' ').trim();
@@ -297,6 +297,31 @@ const L6 = (await visits())[0].lookups.slice(-2);
 ok('split, the dealer busts: "Won 3 bets · Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won"',
   /^Won 3 bets Hand 1: Doubled · 21, won 2 bets · Hand 2: Stood on 17, won · dealer bust \(26\)/.test(await ans()) && L6[0].units === 2 && L6[1].units === 1, (await ans()) + ' ' + J(L6));
 ok('…the round line adds them up: "Box 1 won 3 · Won 3 bets"', /This round: Box 1 won 3 · Won 3 bets/.test(await page.innerText('#roundLine')), await page.innerText('#roundLine').catch(() => ''));
+console.log('\nTONIGHT\'S TOTAL, TYPED ON THE CARD');
+await page.click('#tonightBtn');
+await page.fill('#tonightAmount', '200');
+await page.click('#tonightSave');
+ok('Save before Won or Lost: it asks which', /Tap Won or Lost/.test(await page.textContent('#tonightMsg')));
+await page.click('[data-sign="-1"]');
+ok('…Lost tapped, the 200 typed is still there', (await page.inputValue('#tonightAmount')) === '200' && !!(await page.$('[data-sign="-1"].on')));
+await page.click('#tonightSave');
+v = await visits();
+ok('Lost £200: "Tonight: Lost £200" on the card; today\'s visit has net −200 and keeps its hands', /Tonight: Lost £200/.test(await page.textContent('#tonight'))
+  && v.length === 1 && v[0].net === -200 && v[0].lookups.length > 10, J(v.map((x) => [x.net, (x.lookups || []).length])));
+await page.click('#tonightBtn');
+ok('"change" opens it again with Lost and 200 filled in', !!(await page.$('[data-sign="-1"].on')) && (await page.inputValue('#tonightAmount')) === '200');
+await page.click('[data-sign="1"]');
+await page.fill('#tonightAmount', '75.5');
+await page.click('#tonightSave');
+v = await visits();
+ok('changed to Won £75.50: still one visit, net +75.5', /Tonight: Won £75\.50/.test(await page.textContent('#tonight')) && v.length === 1 && v[0].net === 75.5, await page.textContent('#tonight'));
+await page.reload();
+await page.waitForSelector('#tab-lookup .pad');
+ok('after a reload the card still shows it, and the hands saved tonight', /Tonight: Won £75\.50/.test(await page.textContent('#tonight'))
+  && /Saved to today's Hippodrome visit · \d+ hands/.test(await page.textContent('#savedLine')), await page.textContent('#savedLine'));
+await page.click('#tonightBtn');
+await page.click('#tonightCancel');
+ok('Cancel leaves it as it was', /Tonight: Won £75\.50/.test(await page.textContent('#tonight')) && (await visits())[0].net === 75.5);
 ok('signed out: only the save to his account was tried (refused), nothing else', api.every((u) => /\/api\/real-sessions\//.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 

@@ -144,6 +144,19 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
   await page.waitForFunction(() => /everything saved/.test(document.getElementById('status').textContent), null, { timeout: 15000 });
   cv = cardVisit();
   ok('…"Lost 200" added to the same visit, the look-ups kept', cv.length === 1 && cv[0].net === -200 && cv[0].lookups.length === 2, JSON.stringify(cv).slice(0, 200));
+  // The card on the same phone: the night's total shows there and can be changed there.
+  const pcard = await context.newPage();
+  await pcard.goto('/hippodrome/');
+  await pcard.waitForSelector('#tab-lookup .pad');
+  ok('the card shows the night\'s total: "Tonight: Lost £200"', /Tonight: Lost £200/.test(await pcard.textContent('#tonight')), await pcard.textContent('#tonight'));
+  await pcard.click('#tonightBtn');
+  await pcard.click('[data-sign="1"]');
+  await pcard.fill('#tonightAmount', '50');
+  await pcard.click('#tonightSave');
+  await pcard.waitForFunction(() => /in your account/.test((document.getElementById('savedLine') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  cv = cardVisit();
+  ok('…changed on the card to Won £50: in his account, the same visit, look-ups kept', cv.length === 1 && cv[0].net === 50 && cv[0].lookups.length === 2, JSON.stringify(cv).slice(0, 200));
+  await pcard.close();
 }
 
 console.log('\nANALYSE ME');

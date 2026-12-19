@@ -199,3 +199,16 @@ table.list th, table.list td { border-bottom: 1px solid var(--border); padding: 
 .pb-you .pad-title { color: var(--green); }
 .pb-dealer .pad-title { color: #7A5A00; }
 .pad-hint { font-size: 13px; color: var(--muted); }
+
+/* Tonight's total (v1.4.38): won or lost, and how much, typed on the card. */
+.tonight { text-align: center; margin: 2px 0 12px; font-size: 15px; }
+.tonight-add { border: 2px dashed var(--gold); background: var(--gold-soft); color: #5A4300; border-radius: 12px; padding: 10px 14px; font-weight: 700; width: 100%; }
+.tonight.open { background: var(--panel); border: 2px solid var(--gold); border-radius: 14px; padding: 10px 12px; text-align: left; }
+.tn-title { font-weight: 800; font-size: 16px; margin-bottom: 8px; }
+.tn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.tn-sign { border: 2px solid var(--border); background: var(--panel); border-radius: 10px; padding: 10px 18px; font-weight: 800; font-size: 16px; }
+.tn-sign.won.on { background: #CDEFD9; border-color: var(--win); color: var(--win); }
+.tn-sign.lost.on { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.tn-amt { display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 18px; }
+.tn-amt input { width: 120px; font: inherit; font-weight: 700; padding: 8px 10px; border: 2px solid var(--border); border-radius: 10px; }
+.tn-msg { color: var(--danger); font-size: 14px; font-weight: 600; }

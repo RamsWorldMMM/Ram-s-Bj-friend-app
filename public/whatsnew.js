@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.38',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'On the Hippodrome card you can now add how the night went right there: tap "Tonight\'s total", choose Won or Lost, type the amount in pounds and Save. It goes into the same visit as the hands you saved, so Real sessions and the analysis see it too.' },
+      ],
+    },
+    {
       version: '1.4.37',
       date: '19 December 2026',
       items: [
