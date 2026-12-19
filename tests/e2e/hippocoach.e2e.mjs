@@ -131,6 +131,32 @@ const live = d1(`SELECT id, deleted, json_array_length(json_extract(data_json, '
 ok('the phone still held it, but the deleted visit stays deleted', live.find((x) => x.id === oldId).deleted === 1, JSON.stringify(live));
 ok('…the phone dropped it, and the new hand went into a new visit (1 hand)', live.filter((x) => !x.deleted).length === 1 && live.find((x) => !x.deleted).n === 1
   && !(await page.evaluate((id) => !!JSON.parse(localStorage.getItem('bjfReal.v1')).sessions[id], oldId)), JSON.stringify(live));
+console.log('\nSIGNING IN ON THE CARD (v1.4.61)');
+{
+  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  const p3 = await ctx3.newPage();
+  await p3.goto('/hippodrome/');
+  await p3.waitForSelector('#tab-lookup .pad');
+  const K3 = async (who, r) => { if (!(await p3.$(`#keys [data-${who}="${r}"]`))) await p3.click(`.seg-${who}`); await p3.click(`#keys [data-${who}="${r}"]`); if (await p3.$('#pickSkip')) await p3.click('#pickSkip'); };
+  for (const r of ['10', '8']) await K3('you', r);
+  await K3('dealer', '7');
+  await p3.click('[data-did="S"]');
+  await K3('dealer', '10');
+  await p3.waitForTimeout(2500);
+  ok('signed out, the round done: "Next round" and "Analyse with AI"; nothing popped up', !!(await p3.$('#nextRound')) && !!(await p3.$('#analyseNow')) && !(await p3.$('#signinSheet')));
+  const before = cardRows().length;
+  await p3.click('#analyseNow');
+  await p3.waitForSelector('#signinSheet', { timeout: 5000 }).catch(() => {});
+  ok('"Analyse with AI": the sign-in screen', !!(await p3.$('#signinSheet')));
+  await p3.fill('#siUser', 'coachtest'); await p3.fill('#siPass', PW);
+  await p3.click('#siGo');
+  await p3.waitForFunction(() => !document.getElementById('signinSheet'), null, { timeout: 15000 }).catch(() => {});
+  let got = false;
+  for (let i = 0; i < 60 && !got; i++) { got = cardRows().length > before; if (!got) await p3.waitForTimeout(500); }
+  ok('…signed in on the card: the screen closes and the coach answers', !(await p3.$('#signinSheet')) && got);
+  ok('…and the hand on this phone is in his account now', d1(`SELECT COUNT(*) n FROM real_sessions WHERE user_id = 'u-e2e-coach' AND deleted = 0 AND data_json LIKE '%"10","8"%'`)[0].n === 1);
+  await ctx3.close();
+}
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);

@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.61',
+      date: '19 December 2026',
+      items: [
+        { kind: 'change', text: 'Hippodrome card: sign in right on the card when the AI coach needs your account. "+ Add a box" sits at the top, above the table. When a round is done, "Analyse with AI" is beside "Next round".' },
+      ],
+    },
+    {
       version: '1.4.60',
       date: '19 December 2026',
       items: [

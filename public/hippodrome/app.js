@@ -200,9 +200,9 @@
   function savedLine() {
     var el = $('savedLine');
     if (!el || !savedCount) return;
-    var where = signedIn === false ? 'on this phone (sign in on the practice game to keep it in your account)'
+    var where = signedIn === false ? 'on this phone (<button type="button" class="link" id="signInOpen">sign in</button> to keep it in your account)'
       : signedIn ? 'in your account' : 'on this phone';
-    el.textContent = 'Saved to today\'s Hippodrome visit · ' + savedCount + ' hand' + (savedCount === 1 ? '' : 's') + ' · ' + where;
+    el.innerHTML = 'Saved to today\'s Hippodrome visit · ' + savedCount + ' hand' + (savedCount === 1 ? '' : 's') + ' · ' + where;
   }
 
   // ------------------------------------------- tonight's total (v1.4.49)
@@ -661,7 +661,7 @@
     var many = look.boxes.length > 1;
     var add = look.boxes.length < MAX_BOXES
       ? '<button type="button" class="boxchip add" id="addBox">' + (many ? '+ Box' : '+ Add a box') + '</button>' : '';
-    if (!many) return '';
+    if (!many) return add ? '<div class="boxbar one">' + add + '</div>' : '';     // one box: the button on top, above the table (v1.4.61)
     return '<div class="boxbar" id="boxBar">' + look.boxes.map(function (b, i) {
       var h = hand(b), d = decideHand(h), text = '?', cls = '';
       if (d) { text = d.name; cls = ' a-' + d.action; }
@@ -746,7 +746,8 @@
     // "Next round" (v1.4.59): as soon as his hands are all finished, one big button for the next round.
     var played = look.boxes.filter(function (x) { return x.hands[0].cards.length; });
     if (played.length && played.every(allFinished)) {
-      res += '<button type="button" class="primary deal-next" id="nextRound">Next round</button>';
+      res += '<div class="round-done"><button type="button" class="primary deal-next" id="nextRound">Next round</button>'
+        + '<button type="button" class="ai-now" id="analyseNow"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Analyse with AI') + '</button></div>';
     }
     var seat;
     if (!split) {
@@ -779,7 +780,7 @@
       + '<div class="saved-line" id="savedLine"></div>' + tonightHTML() + coachStrip()
       + '<div class="sideplay" id="sidePlay">' + betsLine(look.active, many) + ' · '
         + '<button type="button" class="link" data-tab="side">' + (anyStake(look.active) ? 'change' : 'set them') + '</button></div>'
-      + '<div class="boxacts">' + (look.boxes.length < MAX_BOXES && !many ? '<button type="button" class="link" id="addBox">+ Add a box</button>' : '')
+      + '<div class="boxacts">'
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
         + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>';
     recordAll();
@@ -1263,8 +1264,9 @@
       }
     }).catch(function () { /* no signal */ });
   }
-  function runCoach() {
-    if (signedIn === false) { coach.error = 'Sign in on the practice game to use the AI coach.'; refreshCoach(); return; }
+  /** asked: he tapped for it (the sign-in sheet may open); otherwise the coach after a round (never pops anything up). */
+  function runCoach(asked) {
+    if (signedIn === false) { if (asked) openSignIn(); else { coach.error = 'Sign in to use the AI coach.'; refreshCoach(); } return; }
     if (coach.busy) { coach.again = true; return; }
     var D0 = loadReal(), v = findVisit(D0);
     if (!v || !(v.lookups || []).length) { coach.error = 'Enter a round first.'; refreshCoach(); return; }
@@ -1272,11 +1274,11 @@
     coach.busy = true; coach.error = '';
     refreshCoach();
     pushNow(v.id).then(function () {
-      if (signedIn === false) throw new Error('Sign in on the practice game to use the AI coach.');
+      if (signedIn === false) { if (asked) openSignIn(); throw new Error('Sign in to use the AI coach.'); }
       return fetch('/api/card/analyse', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ visit_id: v.id, request: askText() }) });
     }).then(function (r) {
-      if (r.status === 401) { signedIn = false; throw new Error('Sign in on the practice game to use the AI coach.'); }
+      if (r.status === 401) { signedIn = false; if (asked) openSignIn(); throw new Error('Sign in to use the AI coach.'); }
       return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'The coach could not answer.'); return j; });
     }).then(function (j) {
       coach.data = j.analysis.analysis_json; coach.at = new Date();
@@ -1285,7 +1287,7 @@
     }).then(function () {
       coach.busy = false;
       refreshCoach();
-      if (coach.again) { coach.again = false; runCoach(); }
+      if (coach.again) { coach.again = false; runCoach(false); }
     });
   }
   /** After each tap: a round just finished (and not looked at yet) goes to the coach. */
@@ -1317,7 +1319,7 @@
           + '<div class="tn-row"><button type="button" class="primary" id="coachAskSave">Save</button><button type="button" class="link" id="coachAskCancel">Cancel</button></div>'
         : (ask ? '<span>Your instruction to the AI: <b>' + esc(ask) + '</b></span> <span class="ask-note">saved, followed every time</span> <button type="button" class="link" id="coachAskEdit">change</button>'
           : '<button type="button" class="link" id="coachAskEdit">Tell the AI what kind of analysis you want</button>')) + '</div>';
-    if (signedIn === false) html += '<p class="muted">Sign in on the practice game to use the AI coach: it needs your account.</p>';
+    if (signedIn === false) html += '<p class="muted">The AI coach needs your account. <button type="button" class="link" id="signInOpen">Sign in</button></p>';
     if (coach.error) html += '<p class="warn">' + esc(coach.error) + '</p>';
     if (coach.busy && !a) html += '<p class="muted">Looking at tonight…</p>';
     if (a) {
@@ -1336,7 +1338,49 @@
     }
     return html + '</section>';
   }
+  /* Sign in here (v1.4.61): the same account as the practice game, without
+     leaving the card. Then the hands kept on this phone go to his account and
+     the coach looks at the night. */
+  function openSignIn() {
+    if ($('signinSheet')) return;
+    var d = document.createElement('div');
+    d.id = 'signinSheet';
+    d.className = 'sheet';
+    d.innerHTML = '<form class="sheet-box" id="signinForm" autocomplete="on"><h2>Sign in</h2>'
+      + '<p class="muted small">Your practice game account: the AI coach needs it, and the hands on this phone are kept in it.</p>'
+      + '<label>Name<input id="siUser" name="username" autocomplete="username" autocapitalize="none" required></label>'
+      + '<label>Password<input id="siPass" name="password" type="password" autocomplete="current-password" required></label>'
+      + '<p class="warn" id="siMsg" hidden></p>'
+      + '<div class="tn-row"><button type="submit" class="primary" id="siGo">Sign in</button><button type="button" class="link" id="siCancel">Cancel</button></div></form>';
+    document.body.appendChild(d);
+    setTimeout(function () { var u = $('siUser'); if (u) u.focus(); }, 30);
+  }
+  function closeSignIn() { var d = $('signinSheet'); if (d) d.remove(); }
+  function signIn() {
+    var u = ($('siUser') || {}).value || '', pw = ($('siPass') || {}).value || '', msg = $('siMsg'), go = $('siGo');
+    if (!u.trim() || !pw) return;
+    if (go) { go.disabled = true; go.textContent = 'Signing in…'; }
+    fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u.trim(), password: pw }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || 'Could not sign in.');
+        signedIn = true;
+        closeSignIn();
+        coach.error = '';
+        var D = loadReal();
+        D.pending.slice().forEach(function (id) { if (D.sessions[id] && D.sessions[id].casino === 'hippodrome') pushNow(id); });
+        savedLine();
+        runCoach(true);
+      })
+      .catch(function (err) {
+        if (msg) { msg.hidden = false; msg.textContent = navigator.onLine === false ? 'No signal: try again when you are back online.' : String(err.message || err); }
+        if (go) { go.disabled = false; go.textContent = 'Sign in'; }
+      });
+  }
   function refreshCoach() {
+    var an = $('analyseNow');
+    if (an) { an.disabled = coach.busy; an.textContent = coach.busy ? 'Analysing…' : 'Analyse with AI'; }
     var st = $('coachStrip'), pn = $('coachPanel');
     if (st) st.outerHTML = coachStrip();
     else if (!$('tab-lookup').hidden && coachStrip()) renderLookup();
@@ -1400,7 +1444,10 @@
     if (t.id === 'undoBtn' || t.id === 'undoNote') { undo(); return; }
     if (t.id === 'copyAll') { copyNow(false); return; }
     if (t.id === 'copyPicked') { copyNow(true); return; }
-    if (t.id === 'coachRun') { runCoach(); return; }
+    if (t.id === 'coachRun') { runCoach(true); return; }
+    if (t.id === 'analyseNow') { if (signedIn === false) { openSignIn(); return; } showTab('history'); runCoach(true); return; }
+    if (t.id === 'signInOpen') { openSignIn(); return; }
+    if (t.id === 'siCancel') { closeSignIn(); return; }
     if (t.id === 'coachAskEdit') { coach.asking = true; refreshCoach(); var ta = $('coachAskText'); if (ta) ta.focus(); return; }
     if (t.id === 'coachAskCancel') { coach.asking = false; refreshCoach(); return; }
     if (t.id === 'coachAskSave') {
@@ -1415,6 +1462,9 @@
     if (t.id === 'clearBox') { act(function () { resetBox(box()); look.target = 'you'; }); return; }
     if (t.id === 'clearBtn' || t.id === 'nextRound') { act(newRound); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target.id === 'signinForm') { e.preventDefault(); signIn(); }
   });
   document.addEventListener('change', function (e) {
     if (e.target.dataset && e.target.dataset.pick) {

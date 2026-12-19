@@ -110,7 +110,8 @@ console.log('\nSEVERAL BOXES (up to the seven seats of a table)');
 const chip = async (i) => (await page.innerText(`[data-box="${i}"]`)).replace(/\s+/g, ' ').trim();
 const ans = async () => (await page.innerText("#answer")).replace(/\s+/g, ' ').trim();
 const byBox = (L, b) => L.filter((l) => l.box === b).pop();
-ok('one box: just a "+ Add a box" button, no box buttons', /Add a box/.test(await page.textContent('#addBox')) && !(await page.$('[data-box]')));
+ok('one box: just a "+ Add a box" button, on top, above the table', /Add a box/.test(await page.textContent('#addBox')) && !(await page.$('[data-box]'))
+  && await page.evaluate(() => document.getElementById('addBox').getBoundingClientRect().bottom <= document.querySelector('.felt').getBoundingClientRect().top));
 await page.click('#clearBtn');
 await page.click('#addBox');
 ok('"+ Add a box": Box 1 and Box 2, Box 2 picked', (await page.$$('[data-box]')).length === 2 && !!(await page.$('[data-box="1"].on')));
@@ -298,6 +299,8 @@ await taps(['10', '9'], '7');
 ok('mid-round: no "Next round" yet', !(await page.$('#nextRound')));
 await page.click('[data-did="S"]');
 ok('his hand finished: a big "Next round" under the result', /^Next round$/.test(await page.textContent('#nextRound').catch(() => '')));
+ok('…and beside it "Analyse with AI"', /Analyse with AI/.test(await page.textContent('#analyseNow').catch(() => ''))
+  && await page.evaluate(() => { const a = document.getElementById('nextRound').getBoundingClientRect(), b = document.getElementById('analyseNow').getBoundingClientRect(); return Math.abs(a.top - b.top) < 4 && b.left > a.left; }));
 await K('dealer', '10');
 await page.click('#nextRound');
 ok('…tapped: the table is empty for the next round, no note (he asked for it)', (await page.$$('.felt .seat-you .card')).length === 0 && (await page.$$('#dealerCards .card')).length === 0
@@ -584,11 +587,20 @@ await page.click('#copyPicked');
 await page.waitForFunction(() => /Copied 1 round/.test(document.getElementById('copyMsg').textContent), null, { timeout: 5000 }).catch(() => {});
 clip = await page.evaluate(() => navigator.clipboard.readText());
 ok('…copies that round only', (clip.match(/^Round \d+/gm) || []).length === 1 && /10♥ K♦ 2♣/.test(clip), clip.slice(0, 300));
-await page.waitForFunction(() => /Sign in on the practice game to use the AI coach/.test((document.getElementById('coachPanel') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
-ok('the AI coach, signed out: it says it needs his account', /Sign in on the practice game to use the AI coach/.test(await page.textContent('#coachPanel')), await page.textContent('#coachPanel'));
+await page.waitForFunction(() => /The AI coach needs your account/.test((document.getElementById('coachPanel') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
+ok('the AI coach, signed out: it needs his account, with "Sign in" right there', /The AI coach needs your account\. Sign in/.test(await page.textContent('#coachPanel')), await page.textContent('#coachPanel'));
+ok('…no sign-in screen popped up by itself after the round', !(await page.$('#signinSheet')));
+await page.click('#coachRun');
+ok('"Analyse with AI" signed out: the sign-in screen opens on the card (name, password)', !!(await page.$('#signinSheet #siUser')) && !!(await page.$('#signinSheet #siPass')));
+await page.fill('#siUser', 'nobody'); await page.fill('#siPass', 'wrong-password');
+await page.click('#siGo');
+await page.waitForFunction(() => !document.getElementById('siMsg').hidden, null, { timeout: 10000 }).catch(() => {});
+ok('…a wrong password says so, and the screen stays', /Invalid username or password/.test(await page.textContent('#siMsg')) && !!(await page.$('#signinSheet')), await page.textContent('#siMsg').catch(() => ''));
+await page.click('#siCancel');
+ok('…Cancel closes it', !(await page.$('#signinSheet')));
 await page.click('[data-tab="lookup"]');
 
-ok('signed out: only his account was tried (saves, his nights, the coach), all refused', api.every((u) => /\/api\/(real-sessions|card\/analyses\/latest)/.test(u)), api.join(' '));
+ok('signed out: only his account was tried (saves, his nights, the coach, the sign-in tried), all refused', api.every((u) => /\/api\/(real-sessions|card\/analyses\/latest|login)/.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 const p2 = await context.newPage();

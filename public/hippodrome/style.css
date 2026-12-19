@@ -478,3 +478,17 @@ span.ask-note { margin: 0; }
 .pick-head b { font-size: 18px; line-height: 1; display: inline-block; vertical-align: -1px; }
 /* v1.4.59: "Next round", big, right under the result. */
 .deal-next { display: block; width: 100%; font-size: 18px; padding: 13px; margin: 0 0 8px; border-radius: 12px; }
+
+/* v1.4.61: Next round and Analyse with AI side by side; "+ Add a box" on top; signing in on the card. */
+.round-done { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
+.round-done .deal-next { margin: 0; }
+.ai-now { border: 2px solid var(--green); background: #fff; color: var(--green); border-radius: 12px; font-weight: 800; font-size: 17px; padding: 11px 6px; }
+.ai-now:disabled { opacity: .6; }
+.boxbar.one { display: flex; justify-content: flex-end; margin: 0 0 6px; padding-top: 0; }
+.boxbar.one .boxchip.add { padding: 7px 16px; font-size: 15px; border-style: solid; border-color: #8FC9A8; background: var(--good-soft); }
+.sheet { position: fixed; inset: 0; z-index: 50; background: rgba(7,30,20,.55); display: flex; align-items: flex-start; justify-content: center; padding: 60px 14px; }
+.sheet-box { width: 100%; max-width: 380px; background: var(--panel); border-radius: 16px; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.sheet-box h2 { margin: 0 0 6px; }
+.sheet-box label { display: block; font-weight: 700; font-size: 14px; margin-top: 10px; }
+.sheet-box input { display: block; width: 100%; margin-top: 4px; font: inherit; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.saved-line .link { padding: 0; font-size: inherit; }
