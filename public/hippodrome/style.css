@@ -685,3 +685,12 @@ body.table .pop-result { background: #1E2622; } body.table .pop-result.res-win {
 .ac-shoe { font-size: 13px; margin: 4px 0 0; }
 body.table .ac-v.odd { color: #E9C866; }
 .nowrap { white-space: nowrap; }
+
+/* The Bet advisor folds to one line (v1.4.81). */
+.advisor > summary { list-style: none; cursor: pointer; }
+.advisor > summary::-webkit-details-marker { display: none; }
+.adv-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.adv-line .cs-chip { cursor: pointer; }
+.adv-more { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--green); text-decoration: underline; }
+.advisor[open] .adv-line { margin-bottom: 4px; }
+body.table .adv-more { color: #86DDB0; }

@@ -1089,6 +1089,15 @@
      his saved rounds each time it is drawn, so it moves after every round.
      public/hippodrome/figures.js advise() does the working out. */
   var ADV_CLS = { Maintain: 'maintain', Reduce: 'reduce', Remove: 'remove', Off: 'off', 'Not set': 'off' };
+  var ADVKEY = 'bjfHippo.advOpen';
+  function advOpen() { try { return localStorage.getItem(ADVKEY) === '1'; } catch (e) { return false; } }
+  // Opened or folded: remembered, so it stays as he left it after every round.
+  document.addEventListener('toggle', function (e) {
+    if (!e.target || e.target.id !== 'betAdvisor') return;
+    try { localStorage.setItem(ADVKEY, e.target.open ? '1' : ''); } catch (x) { /* storage off */ }
+    var m = e.target.querySelector('.adv-more');
+    if (m) m.textContent = e.target.open ? 'less ▴' : 'why ▾';
+  }, true);
   function advisorHTML(bi, x) {
     var nights = nightsAll(), v = findVisit(loadReal());
     var A2 = F.advise(v, nights, x);
@@ -1102,8 +1111,16 @@
     var vc = A2.verdict === 'Stop for today' ? 'v-stop' : A2.verdict === 'Take a break' ? 'v-break' : 'v-keep';
     var when = A2.updated ? new Date(A2.updated) : null;
     var hhmm = when ? ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2) : '';
-    return '<section class="advisor" id="betAdvisor" aria-live="polite"><div class="adv-head"><h2>Bet advisor' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</h2>'
+    // Folded to one line (v1.4.81): the call and each bet's advice; tap for the rest.
+    var on = A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
+    return '<details class="advisor" id="betAdvisor" aria-live="polite"' + (advOpen() ? ' open' : '') + '><summary class="adv-sum" id="advSum">'
+      + '<div class="adv-head"><h2>Bet advisor' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</h2>'
       + '<span class="adv-when">' + (A2.rounds ? 'after round ' + A2.rounds + (hhmm ? ' · ' + hhmm : '') : 'updates after every round') + '</span></div>'
+      + '<div class="adv-line"><span class="cs-verdict ' + vc + '">' + esc(A2.verdict) + '</span>'
+      + on.map(function (b) {
+        return '<span class="cs-chip c-' + (ADV_CLS[b.advice] || 'off') + '"><b>' + STRIP_LABEL[b.key] + ' ' + money(b.stake) + '</b> '
+          + esc(b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '')) + '</span>';
+      }).join('') + '<span class="adv-more">' + (advOpen() ? 'less ▴' : 'why ▾') + '</span></div></summary>'
       + '<div class="adv-verdict ' + vc + '" id="advVerdict"><b>' + esc(A2.verdict) + '</b><p>' + A2.why.map(esc).join(' ') + '</p>' + aiNote + '</div>'
       + '<h3 class="adv-sec">Your bets <small>from the maths and your money</small></h3>'
       + A2.bets.map(function (b) {
@@ -1119,7 +1136,7 @@
       + (A2.cost_per_round ? '<p class="adv-foot">At these bets the table costs you about <b>' + money(A2.cost_per_round) + ' a round</b> on average (' + money(Math.round(A2.expected_per_100_rounds)) + ' per 100 rounds). '
         + 'Every bet here loses over time, so the advisor never says raise one.</p>' : '')
       + fromCardsHTML(A2.cards)
-      + '</section>';
+      + '</details>';
   }
   /* From your cards (v1.4.80): what his actual cards show, kept apart from the
      money: never a prediction. */

@@ -127,11 +127,11 @@ await page.fill('#bet-main', '30'); await page.press('#bet-main', 'Enter'); awai
 ok('…main £30 typed becomes £50 (the least)', (await page.inputValue('#bet-main')) === '50', await page.inputValue('#bet-main'));
 await page.click('[data-bstep="main"][data-d="50"]');
 ok('…+ on the main: £100 (steps of £50)', (await page.inputValue('#bet-main')) === '100', await page.inputValue('#bet-main'));
-await page.click('[data-bset="main"][data-v="400"]');
+await page.click('#betCard [data-bset="main"][data-v="400"]');
 await page.click('[data-tab="lookup"]');
 console.log('\nTHE CARD CHECK: NO MORE OF A CARD THAN SIX DECKS HOLD');
 await page.click('[data-tab="side"]');
-for (const [k, v] of [['main', '400'], ['pairs', '0'], ['trilux', '0'], ['super3', '0']]) await page.click(`[data-bset="${k}"][data-v="${v}"]`);
+for (const [k, v] of [['main', '400'], ['pairs', '0'], ['trilux', '0'], ['super3', '0']]) await page.click(`#betCard [data-bset="${k}"][data-v="${v}"]`);
 await page.click('[data-tab="lookup"]');
 await KS('you', '5', 'D'); await KS('you', '5', 'D'); await KS('dealer', '5', 'D');
 await KS('you', '5', 'D'); await KS('you', '5', 'D'); await KS('you', '5', 'D');
@@ -200,6 +200,15 @@ console.log('\nTHE BET ADVISOR ON BETS (v1.4.74)');
 await page.click('[data-tab="side"]');
 for (const [k, v] of [['main', '400'], ['pairs', '100'], ['trilux', '0'], ['super3', '0']]) await page.click(`#betCard [data-bset="${k}"][data-v="${v}"]`);
 const adv = async () => (await text('#betAdvisor'));
+const sumLine = async () => (await page.innerText('#advSum')).replace(/\s+/g, ' ').trim();
+ok('folded to one line at first (v1.4.81): the call and each bet\'s advice, "why ▾"', !(await page.$eval('#betAdvisor', (d) => d.open))
+  && /Keep playing Main £400 Maintain Pairs £100 Remove why ▾$/.test(await sumLine()) && !(await page.isVisible('#advSim')), await sumLine());
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.click('#advSum .adv-more');
+await page.waitForFunction(() => /less/.test((document.querySelector('#advSum .adv-more') || {}).textContent || ''), null, { timeout: 3000 }).catch(() => {});   // the toggle event comes a moment later
+ok('…tapped: open, with the reasons, the simulation and your cards ("less ▴")', (await page.$eval('#betAdvisor', (d) => d.open)) && (await page.isVisible('#advSim')) && /less ▴$/.test(await sumLine()), J([await page.$eval('#betAdvisor', (d) => d.open), await page.isVisible('#advSim'), await sumLine(), !!(await page.$('#advSim'))]));
+await page.click('[data-tab="lookup"]'); await page.click('[data-tab="side"]');
+ok('…and it stays open as he left it, after the tab is drawn again', await page.$eval('#betAdvisor', (d) => d.open));
 ok('always at the top of Bets: a verdict, after round 4 (the impossible round not counted)', /^Bet advisor/.test(await adv()) && /after round 4/.test(await adv()) && /Keep playing|Take a break|Stop for today/.test(await text('#advVerdict')), (await adv()).slice(0, 200));
 ok('…main £400: Maintain; Pairs £100: Remove (68% of what the table costs a round)', /Maintain/.test(await text('[data-adv="main"]')) && /Remove/.test(await text('[data-adv="pairs"]'))
   && /68% of what your bets cost you per round/.test(await text('[data-adv="pairs"]')), await text('[data-adv="pairs"]'));

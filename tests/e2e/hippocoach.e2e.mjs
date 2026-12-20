@@ -56,8 +56,8 @@ ok('signed in', login.ok());
 await page.goto('/hippodrome/');
 await page.waitForSelector('#tab-lookup .pad');
 await page.click('[data-tab="side"]');
-await page.click('[data-bset="main"][data-v="400"]');
-await page.click('[data-bset="pairs"][data-v="100"]');
+await page.click('#betCard [data-bset="main"][data-v="400"]');
+await page.click('#betCard [data-bset="pairs"][data-v="100"]');
 await page.click('[data-tab="lookup"]');
 ok('before any round: the strip shows the Bet advisor for his bets (v1.4.78): main £400 Maintain, Pairs £100 Remove', /AI coach Keep playing Main £400 Maintain Pairs £100 Remove/i.test(await strip()), await strip());
 await KS('you', '10', 'H');
@@ -74,7 +74,7 @@ ok('…about tonight: 1 round, 1 hand, with Pairs advice', A.rounds === 1 && A.h
 ok('…never "raise" for a side bet', (A.side_bets_advice || []).every((x) => !/raise/i.test(x.advice) || /Do not raise/.test(x.advice)));
 await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
 ok('the strip on Lookup: the same advice as the Bets tab, with the AI\'s one line once it has seen the round', /Main £400 Maintain Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
-ok('…a chip opens Bets, where the advisor says the same', await (async () => { await page.click('#coachStrip .cs-chip.c-remove'); const t = await page.innerText('[data-adv="pairs"]'); await page.click('[data-tab="lookup"]'); return /Remove/.test(t); })());
+ok('…a chip opens Bets, where the advisor says the same', await (async () => { await page.click('#coachStrip .cs-chip.c-remove'); const t = await page.textContent('[data-adv="pairs"]'); await page.click('[data-tab="lookup"]'); return /Remove/.test(t); })());
 if (!mock) console.log('        coach: ' + JSON.stringify(A));
 
 console.log('\nHISTORY AND "ANALYSE WITH AI"');
