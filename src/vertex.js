@@ -431,7 +431,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.4';
+export const CARD_PROMPT_VERSION = 'card-1.5';
 
 /* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
    side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
@@ -469,6 +469,16 @@ HOW TO THINK
   time (cost_each), and whether each leans too cautious or too aggressive;
   leaning counts both. A mistake that costs pennies matters less than one that
   costs pounds, however often.
+- session.money and all_sessions.money: without_the_biggest_winning_round and
+  side_bets_without_their_biggest_hit say what a profit rests on. If he is up
+  but would be down without the biggest win (or the side bets without their
+  biggest hit), say the profit is one lucky round, not his game.
+- by_dealer_up_card (this session, and in all_sessions): per dealer up-card,
+  his hands, main_net (mostly luck) and mistakes_cost (his choices). Where his
+  mistakes cost real money against one up-card, name it.
+- rounds_left_out: rounds whose cards no six-deck shoe can deal (a mis-tap,
+  e.g. eight 5♦). They are left out of every figure. If there are any, say so
+  in the summary in one short sentence and ask him to check those entries.
 
 Answer seven things, in plain simple English, short sentences, with his £:
 1. summary: one or two sentences: this session's result and what really drove it
@@ -540,7 +550,8 @@ export async function analyseCard(env, { facts }) {
   if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
     const n = facts.session;
     const json = {
-      summary: `Mock: ${n.rounds} rounds, ${n.hands} hands` + (n.money ? `, £${n.money.total}.` : '.'),
+      summary: `Mock: ${n.rounds} rounds, ${n.hands} hands` + (n.money ? `, £${n.money.total}.` : '.')
+        + ((n.rounds_left_out || []).length ? ` Left out: ${n.rounds_left_out.map((x) => x.cards).join('; ')}.` : ''),
       where_the_money_goes: n.where_the_money_goes ? `Mock: expected cost £${n.where_the_money_goes.expected_cost_this_session}.` : 'Mock: no bets set.',
       where_mistakes_happen: n.played_differently.length ? 'Mock: ' + n.played_differently.map((x) => x.situation).join(', ') : 'You followed the card on every decision you entered.',
       behaviour: 'Mock: no chasing.',

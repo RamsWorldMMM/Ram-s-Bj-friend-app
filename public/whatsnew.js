@@ -30,6 +30,16 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.69',
+      date: '20 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: Table mode (top right). A dark screen, the answer big, and your phone stays awake while the card is open. Tap it again for the normal screen.' },
+        { kind: 'add', text: 'Hippodrome card: a card check. More of one card than six decks hold (a seventh 5♦) is a mis-tap: the card says so and marks those cards; fix the suit by tapping the card, or Undo. A round like that is kept but left out of every total and of the AI coach.' },
+        { kind: 'add', text: 'Hippodrome card, History: "Checked by the app" shows your result with the main bets only, the side bets only, and without your biggest win, so you can see whether a profit was one lucky round; and how you do against each dealer up-card, with what playing off the card cost.' },
+        { kind: 'fix', text: 'Hippodrome card: reloading the page in the middle of a round no longer saves your hand twice.', why: 'A hand on the table when the page reloaded could be counted twice in that session\'s total.' },
+      ],
+    },
+    {
       version: '1.4.68',
       date: '20 December 2026',
       items: [

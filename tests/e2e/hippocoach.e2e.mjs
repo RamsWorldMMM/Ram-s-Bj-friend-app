@@ -151,6 +151,30 @@ const live = d1(`SELECT id, deleted, json_array_length(json_extract(data_json, '
 ok('the phone still held it, but the deleted visit stays deleted', live.find((x) => x.id === oldId).deleted === 1, JSON.stringify(live));
 ok('…the phone dropped it, and the new hand went into a new visit (1 hand)', live.filter((x) => !x.deleted).length === 1 && live.find((x) => !x.deleted).n === 1
   && !(await page.evaluate((id) => !!JSON.parse(localStorage.getItem('bjfReal.v1')).sessions[id], oldId)), JSON.stringify(live));
+console.log('\nA DELETED VISIT\'S ANALYSIS IS NOT THE LATEST; A ROUND LEFT OUT IS SAID (v1.4.69)');
+ok('each analysis names the visit it looked at', cardRows().every((r) => JSON.parse(r.analysis_json).visit_id === oldId), JSON.stringify(cardRows().map((r) => JSON.parse(r.analysis_json).visit_id)));
+ok('…so once that visit is deleted, its analyses are not his latest any more', (await (await context.request.get('/api/card/analyses/latest')).json()).analysis === null);
+{
+  const vid = 'e2e-check-visit-1', day = new Date().toISOString().slice(0, 10);
+  const at = (sec) => new Date(Date.now() + sec * 1000).toISOString();
+  const d = { dealer: ['5', '5'], dealer_suits: ['D', 'D'], up: '5', up_suit: 'D' };
+  // Round 2 has seven 5♦ (two the dealer's): a mis-tap, with an impossible £30,000 of side bets on it.
+  const visit = { casino: 'hippodrome', played_on: day, updated_at: at(5), lookups: [
+    { id: 'ck1', round: 'rc1', at: at(1), box: 1, cards: ['10', '7'], up: '9', answer: 'S', situation: 'Hard 17 v 9', result: 'lost', units: -1, money: -400, stake: 400, bet: { main: 400 } },
+    { id: 'ck2', round: 'rc2', at: at(2), ...d, box: 1, cards: ['5', '5', '5', '5', '5'], suits: ['D', 'D', 'D', 'D', 'D'], answer: 'S', situation: 'Hard 25 v 5', result: 'lost',
+      units: -1, money: -400, stake: 400, bet: { main: 400, trilux: 100, super3: 100 }, side: { trilux: 'Three of a kind', super3: 'Suited trips' }, side_money: 30000 },
+  ] };
+  const put = await context.request.put('/api/real-sessions/' + vid, { data: visit });
+  const res = await context.request.post('/api/card/analyse', { data: { visit_id: vid } });
+  const j = await res.json().catch(() => ({}));
+  const aj = (j.analysis || {}).analysis_json || {};
+  ok('a visit with an impossible round: analysed from the round that can be (1 round, 1 hand)', put.ok() && res.ok() && aj.rounds === 1 && aj.hands === 1 && aj.left_out === 1, JSON.stringify(aj).slice(0, 300));
+  if (mock) ok('…and the coach is told which round was left out ("5♦ ×7")', /Left out: 5♦ ×7/.test(aj.summary), aj.summary);
+  else console.log('        summary: ' + aj.summary);
+  const latest = (await (await context.request.get('/api/card/analyses/latest')).json()).analysis;
+  ok('…that one is his latest analysis now', !!latest && latest.analysis_json.visit_id === vid);
+  await context.request.delete('/api/real-sessions/' + vid);
+}
 console.log('\nSIGNING IN ON THE CARD (v1.4.61)');
 {
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });

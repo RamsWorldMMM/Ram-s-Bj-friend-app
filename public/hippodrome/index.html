@@ -18,7 +18,10 @@
   <header class="top">
     <div class="top-row">
       <a class="back" href="/">← Practice game</a>
-      <button type="button" class="install" id="installBtn" hidden>Install</button>
+      <span class="top-btns">
+        <button type="button" class="tablemode" id="tableMode" aria-pressed="false" title="Dark screen, big answer, the screen stays on">Table mode</button>
+        <button type="button" class="install" id="installBtn" hidden>Install</button>
+      </span>
     </div>
     <h1>Hippodrome card <span class="beta" title="Still being built">BETA</span></h1>
     <div class="rules-line">London · 6 decks · dealer stands on soft 17 · no hole card, full loss · no surrender · same chart as your practice game</div>
@@ -38,6 +41,7 @@
   <noscript><p class="warn">This page needs JavaScript.</p></noscript>
   <script src="/table/advisor.js"></script>
   <script src="/hippodrome/card.js"></script>
+  <script src="/hippodrome/figures.js"></script>
   <script src="/hippodrome/app.js"></script>
 </body>
 </html>

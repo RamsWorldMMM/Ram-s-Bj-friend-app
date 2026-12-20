@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.68',
+      appVersion: '1.4.69',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.68' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.69' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.68',
+      appVersion: '1.4.69',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -437,7 +437,8 @@ async function route(request, env, ctx, url) {
     const id = crypto.randomUUID();
     try {
       const result = await analyseCard(env, { facts });
-      const out = { ...result.json, asked: ask || undefined, asked_list: asks.length ? asks : undefined, session: facts.session.date, rounds: facts.session.rounds, hands: facts.session.hands };
+      const out = { ...result.json, asked: ask || undefined, asked_list: asks.length ? asks : undefined, session: facts.session.date, rounds: facts.session.rounds, hands: facts.session.hands,
+        visit_id: facts.visitId, left_out: facts.session.rounds_left_out.length || undefined };
       await repo.saveLifetimeAnalysis(env.DB, {
         id, userId: user.id, status: 'complete', model: result.model, promptVersion: result.promptVersion,
         sessions: 1 + facts.earlier_sessions.length, rounds: facts.session.rounds, analysisText: result.text, analysisJson: out,
@@ -452,8 +453,14 @@ async function route(request, env, ctx, url) {
     }
   }
   if (path === '/api/card/analyses/latest' && method === 'GET') {
-    const row = await repo.latestCardAnalysis(env.DB, user.id);
-    return json({ analysis: row ? { ...row, analysis_json: row.analysis_json ? JSON.parse(row.analysis_json) : null } : null });
+    // The newest analysis of a visit he still has (v1.4.69): one of a deleted
+    // visit is not his latest. Older analyses name only the visit's date.
+    const alive = (await repo.listRealSessions(env.DB, user.id)).filter((v) => v.casino === 'hippodrome' && (v.lookups || []).length);
+    const ids = new Set(alive.map((v) => v.id)), days = new Set(alive.map((v) => v.played_on));
+    const row = (await repo.recentCardAnalyses(env.DB, user.id, 20)).map((x) => {
+      try { return { ...x, analysis_json: x.analysis_json ? JSON.parse(x.analysis_json) : null }; } catch { return null; }
+    }).find((x) => x && x.analysis_json && (x.analysis_json.visit_id ? ids.has(x.analysis_json.visit_id) : days.has(x.analysis_json.session)));
+    return json({ analysis: row || null });
   }
 
   if (path === '/api/analyses/lifetime/latest' && method === 'GET') {

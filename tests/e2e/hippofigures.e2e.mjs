@@ -1,0 +1,181 @@
+// End-to-end (v1.4.69): the Hippodrome card's card check, the figures History
+// shows (what a profit rests on, the dealer's up-cards) and table mode.
+// Signed out: everything here works on the phone alone.
+//
+//   npx wrangler dev --local --persist-to "$(mktemp -d)" --port 8787 &
+//   node tests/e2e/hippofigures.e2e.mjs
+let chromium;
+try { ({ chromium } = await import('playwright-core')); }
+catch { console.error('playwright-core is not installed: npm i --no-save playwright-core@1.48.2'); process.exit(2); }
+const BASE = process.env.BJF_E2E_BASE || 'http://127.0.0.1:8787';
+const CHROME = process.env.BJF_E2E_CHROME || '/usr/bin/google-chrome';
+let pass = 0, fail = 0;
+const ok = (name, cond, extra = '') => { console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${name.padEnd(70)} ${cond ? '' : extra}`); cond ? pass++ : fail++; };
+const J = (x) => JSON.stringify(x);
+
+const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE, permissions: ['clipboard-read', 'clipboard-write'] });
+// The screen wake lock, watched: how often it is asked for and let go.
+await context.addInitScript(() => {
+  window.__wake = { asked: 0, released: 0, held: null };
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+    request(type) {
+      window.__wake.asked += 1;
+      const ls = [];
+      const lock = { type, released: false, addEventListener: (n, f) => { if (n === 'release') ls.push(f); },
+        release() { if (!lock.released) { lock.released = true; window.__wake.released += 1; ls.forEach((f) => f()); } return Promise.resolve(); } };
+      window.__wake.held = lock;
+      return Promise.resolve(lock);
+    },
+  } });
+});
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+
+const KS = async (who, r, st) => {
+  if (!(await page.$(`#keys [data-${who}="${r}"]`))) await page.click(`.seg-${who}`);
+  await page.click(`#keys [data-${who}="${r}"]`);
+  await page.click(`#pickRow [data-pick-suit="${st}"]`);
+};
+const K = async (who, r) => {
+  if (!(await page.$(`#keys [data-${who}="${r}"]`))) await page.click(`.seg-${who}`);
+  await page.click(`#keys [data-${who}="${r}"]`);
+  if (await page.$('#pickSkip')) await page.click('#pickSkip');
+};
+const text = async (sel) => ((await page.textContent(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+
+await page.goto('/hippodrome/');
+await page.waitForSelector('#tab-lookup .pad');
+
+console.log('\nTABLE MODE');
+const visibleControls = () => page.evaluate(() => [...document.querySelectorAll('button, a, input')]
+  .filter((x) => x.offsetParent !== null).map((x) => x.id || x.dataset.you || x.dataset.dealer || x.dataset.tab || x.textContent.trim().slice(0, 12)).sort().join('|'));
+await KS('you', '10', 'S'); await KS('you', '6', 'H'); await KS('dealer', '10', 'D');
+const normalControls = await visibleControls();
+const bigNormal = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#answer .answer-big')).fontSize));
+ok('a "Table mode" button in the top bar, off at first', (await text('#tableMode')) === 'Table mode' && (await page.getAttribute('#tableMode', 'aria-pressed')) === 'false'
+  && !(await page.evaluate(() => document.body.classList.contains('table'))));
+await page.click('#tableMode');
+await page.waitForFunction(() => /awake/.test(document.getElementById('tableMode').textContent), null, { timeout: 3000 }).catch(() => {});
+ok('tapped: the screen goes dark, the button says "Table mode ON · awake"', await page.evaluate(() => {
+  const bg = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number);
+  return document.body.classList.contains('table') && bg.every((c) => c < 30);
+}) && /Table mode ON · awake/.test(await text('#tableMode')) && (await page.getAttribute('#tableMode', 'aria-pressed')) === 'true', await text('#tableMode'));
+ok('…the phone is asked to keep the screen on (once)', (await page.evaluate(() => window.__wake.asked)) === 1);
+const bigTable = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#answer .answer-big')).fontSize));
+ok('…the answer is bigger (' + bigNormal + 'px → ' + bigTable + 'px)', bigTable >= 44 && bigTable > bigNormal, bigNormal + ' → ' + bigTable);
+ok('…and nothing is hidden: the same controls as before', (await visibleControls()) === normalControls);
+ok('…the browser bar goes dark too (theme colour)', (await page.getAttribute('meta[name="theme-color"]', 'content')) === '#03120B');
+ok('…the answer still reads "Hit" on a dark colour, light text', await page.evaluate(() => {
+  const a = document.getElementById('answer'), c = getComputedStyle(a).color.match(/\d+/g).map(Number), bg = getComputedStyle(a).backgroundColor.match(/\d+/g).map(Number);
+  return /^Hit/.test(a.textContent) && c[0] > 200 && bg.every((x) => x < 100);
+}));
+await page.setViewportSize({ width: 390, height: 740 });
+await page.evaluate(() => window.scrollTo(0, 0));
+const inView = (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; }, sel);
+ok('…still one screen on a phone (390 × 740): felt, answer, what you did, keypad', (await inView('.felt')) && (await inView('#answer')) && (await inView('#didRow')) && (await inView('#padbox')),
+  J(await page.evaluate(() => ['.felt', '#answer', '#didRow', '#padbox'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)))));
+await page.setViewportSize({ width: 390, height: 844 });
+// The phone lets go of the screen (he switched apps); coming back asks again.
+await page.evaluate(() => { window.__wake.held.release(); document.dispatchEvent(new Event('visibilitychange')); });
+await page.waitForFunction(() => window.__wake.asked === 2, null, { timeout: 3000 }).catch(() => {});
+ok('back on the card after the phone let go: it asks again', (await page.evaluate(() => window.__wake.asked)) === 2);
+await page.reload();
+await page.waitForSelector('#tab-lookup .pad');
+await page.waitForFunction(() => window.__wake && window.__wake.asked === 1, null, { timeout: 3000 }).catch(() => {});
+ok('a reload mid-round saves the hand once, not twice (the round kept with its saved id)', await page.evaluate(() => {
+  const D = JSON.parse(localStorage.getItem('bjfReal.v1'));
+  return Object.values(D.sessions).reduce((n, v) => n + (v.lookups || []).length, 0) === 1;
+}));
+ok('remembered after a reload: still on, screen kept on again', await page.evaluate(() => document.body.classList.contains('table') && window.__wake.asked === 1));
+// A round kept on his phone before v1.4.69 may have lost the hand's saved id: still saved once.
+await page.evaluate(() => {
+  const r = JSON.parse(localStorage.getItem('bjfHippo.round'));
+  r.boxes.forEach((b) => b.hands.forEach((h) => { h.lookId = null; h.saved = ''; }));
+  localStorage.setItem('bjfHippo.round', JSON.stringify(r));
+});
+await page.reload();
+await page.waitForSelector('#tab-lookup .pad');
+ok('…and a round kept without the saved id (before this version): matched, not saved again', await page.evaluate(() => {
+  const D = JSON.parse(localStorage.getItem('bjfReal.v1'));
+  return Object.values(D.sessions).reduce((n, v) => n + (v.lookups || []).length, 0) === 1;
+}));
+await page.click('#tableMode');
+ok('tapped again: the normal screen, and the screen may sleep again', !(await page.evaluate(() => document.body.classList.contains('table')))
+  && (await page.evaluate(() => window.__wake.released)) === 1 && (await text('#tableMode')) === 'Table mode');
+await page.click('#tableMode');      // on for the rest: everything below also works in table mode
+await page.click('#clearBtn');
+
+console.log('\nTHE CARD CHECK: NO MORE OF A CARD THAN SIX DECKS HOLD');
+await page.click('[data-tab="side"]');
+for (const [k, v] of [['main', '400'], ['pairs', '0'], ['trilux', '0'], ['super3', '0']]) await page.click(`[data-bset="${k}"][data-v="${v}"]`);
+await page.click('[data-tab="lookup"]');
+await KS('you', '5', 'D'); await KS('you', '5', 'D'); await KS('dealer', '5', 'D');
+await KS('you', '5', 'D'); await KS('you', '5', 'D'); await KS('you', '5', 'D');
+ok('six 5♦ in a round: nothing said', !(await page.$('#cardCheck')), await text('#cardCheck'));
+await KS('dealer', '5', 'D');
+ok('a seventh: "5♦ ×7 in this round? Six decks have only 6 of each card"', /5♦ ×7 in this round\? Six decks have only 6 of each card/.test(await text('#cardCheck')), await text('#cardCheck'));
+ok('…how to put it right, and that the round is left out until then', /Tap the wrong card to fix its suit, or Undo\. Until then this round is left out of the figures/.test(await text('#cardCheck')));
+ok('…the seven are marked on the felt', (await page.$$('.felt .card.bad')).length === 7, String((await page.$$('.felt .card.bad')).length));
+await page.click('[data-edit="dealer:1"]');
+await page.click('#suits [data-suit="S"]');
+ok('the dealer\'s 5 made a 5♠: the warning goes', !(await page.$('#cardCheck')) && (await page.$$('.felt .card.bad')).length === 0);
+await page.click('[data-edit="dealer:1"]');
+await page.click('#suits [data-suit="D"]');
+ok('…back to 5♦: it is back', !!(await page.$('#cardCheck')));
+ok('This session: the round is left out ("1 round left out: impossible cards"), £0', /1 round left out: impossible cards/.test(await text('#tonight')) && (await text('#tonightSum')) === '£0',
+  await text('#tonight'));
+await page.click('#nextRound');
+
+console.log('\nROUNDS THAT CAN BE');
+// 16 v 10 stood (the card says Hit), lost £400.
+await K('you', '10'); await K('you', '6'); await K('dealer', '10');
+await page.click('[data-did="S"]');
+await K('dealer', '7');
+await page.click('#nextRound');
+// 20 v 5, the dealer busts: won £400.
+await K('you', '10'); await K('you', '10'); await K('dealer', '5');
+await K('dealer', '10'); await K('dealer', '10');
+await page.click('#nextRound');
+// A blackjack v 9: +£600.
+await K('you', 'A'); await K('you', 'K'); await K('dealer', '9');
+await K('dealer', '8');
+ok('This session: +£600 from 3 hands, the impossible round left out', (await text('#tonightSum')) === '+£600' && /1 round left out: impossible cards · from 3 hands/.test(await text('#tonight')),
+  await text('#tonight'));
+
+console.log('\nHISTORY: CHECKED BY THE APP');
+await page.click('[data-tab="history"]');
+await page.waitForSelector('#figs');
+const rows = async (sel) => page.$$eval(sel + ' tr', (t) => t.map((r) => [...r.cells].map((c) => c.textContent.replace(/\s+/g, ' ').trim()).join(' | ')));
+const money = await rows('#figMoney');
+ok('"Checked by the app": result +£600', money.some((r) => /^Result \| \+£600$/.test(r)), J(money));
+ok('…main bets only +£600, side bets only £0', money.some((r) => /^Main bets only.* \| \+£600$/.test(r)) && money.some((r) => /^Side bets only \| £0$/.test(r)), J(money));
+ok('…without the biggest win (the blackjack, +£600): £0', money.some((r) => /^Without the biggest win.* \| £0$/.test(r)) && /biggest win: \+£600 at \d\d:\d\d:\d\d/.test(await text('#figs')), J(money));
+const ups = await rows('#figUp');
+// v 10: the 16 he stood on, and the 10, 6 of the table-mode check (no result): 2 hands, the reload did not save it twice.
+ok('by the dealer\'s up-card: 5, 9, 10 (the left-out round not counted)', ups.length === 4 && /^5 \| 1 \| 1–0 \| \+£400/.test(ups[1]) && /^9 \| 1 \| 1–0 \| \+£600/.test(ups[2])
+  && /^10 \| 2 \| 0–1 \| −£400/.test(ups[3]), J(ups));
+ok('…v 10: the 16 he stood on, off the card, with what it gave up', /−£\d+(\.\d\d)? ?1 off the card$/.test(ups[3]), ups[3]);
+ok('…and v 5, v 9 no mistakes', /none$/.test(ups[1]) && /none$/.test(ups[2]));
+ok('the left-out round is said below: "5♦ ×7"', /1 round left out of these figures: the cards entered can't be in a six-deck shoe \(5♦ ×7\)/.test(await text('#figs')), await text('#figs'));
+ok('in the list: the round marked ⚠, open, what is wrong, its £ struck through', await page.evaluate(() => {
+  const v = document.querySelector('.hrow.void');
+  return !!v && v.querySelector('details').open && /5♦ ×7: a six-deck shoe has only 6 of each card\. A mis-tap/.test(v.textContent)
+    && getComputedStyle(v.querySelector('.hround-net')).textDecorationLine === 'line-through';
+}));
+ok('…the session says "⚠ 1 left out"', /5 rounds · ⚠ 1 left out/.test(await text('.hnight-head')), await text('.hnight-head'));
+await page.click('#copyAll');
+await page.waitForFunction(() => /Copied \d+ rounds?/.test(document.getElementById('copyMsg').textContent), null, { timeout: 5000 }).catch(() => {});
+const clip = await page.evaluate(() => navigator.clipboard.readText());
+ok('Copy for ChatGPT: the round says it is left out, and why', /LEFT OUT OF THE FIGURES: 5♦ ×7 cannot be in 6 decks \(a mis-tap\)/.test(clip)
+  && /on the card: \+£600 from 3 hands — 1 round left out \(impossible cards\)/.test(clip), clip.slice(0, 600));
+ok('the History tab reads in table mode too (dark)', await page.evaluate(() => {
+  const bg = getComputedStyle(document.getElementById('figs')).backgroundColor.match(/\d+/g).map(Number);
+  return document.body.classList.contains('table') && bg.every((x) => x < 40);
+}));
+ok('no page errors', errors.length === 0, errors.join(' | '));
+
+console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
+await browser.close();
+process.exit(fail ? 1 : 0);

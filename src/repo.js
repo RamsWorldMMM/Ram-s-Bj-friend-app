@@ -722,11 +722,16 @@ export async function latestLifetimeAnalysis(db, userId) {
 /** The Hippodrome card's coach (v1.4.50): its latest answer, kept beside the
  *  lifetime reviews with a card-* prompt version (and left out of those). */
 export async function latestCardAnalysis(db, userId) {
-  return db.prepare(`
+  return (await recentCardAnalyses(db, userId, 1))[0] || null;
+}
+/** His latest card analyses, newest first (v1.4.69: the newest whose visit is still there is shown). */
+export async function recentCardAnalyses(db, userId, limit = 10) {
+  const r = await db.prepare(`
     SELECT id, status, model, rounds, analysis_json, created_at
     FROM ai_lifetime_analyses WHERE user_id = ? AND status = 'complete' AND prompt_version LIKE 'card-%'
-    ORDER BY created_at DESC, rowid DESC LIMIT 1
-  `).bind(userId).first();
+    ORDER BY created_at DESC, rowid DESC LIMIT ?
+  `).bind(userId, limit).all();
+  return r.results || [];
 }
 
 /* ---------------------------------------------------- publish log (v1.4.27) */

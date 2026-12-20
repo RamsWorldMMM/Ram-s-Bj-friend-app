@@ -8,7 +8,7 @@
  */
 (function () {
   'use strict';
-  var H = window.BJFHippo, A = window.BJFAdvisor;
+  var H = window.BJFHippo, A = window.BJFAdvisor, F = window.BJFCardFigures;
   var $ = function (id) { return document.getElementById(id); };
   // J, Q and K have their own keys (v1.4.39): the play counts them as 10, but a
   // side bet does not (a K and a Q are not a pair).
@@ -124,6 +124,11 @@
     todo.forEach(function (t) {
       var entry = t.entry, k = -1;
       entry.at = now;
+      // A hand back after a reload without its saved id (kept before v1.4.69): the entry it already has.
+      if (!t.h.lookId) for (var q = 0; q < v.lookups.length; q++) {
+        var x = v.lookups[q];
+        if (x.round && x.round === entry.round && (x.box || 1) === entry.box && (x.hand || 1) === (entry.hand || 1)) { t.h.lookId = x.id; break; }
+      }
       if (t.h.lookId) for (var j = 0; j < v.lookups.length; j++) if (v.lookups[j].id === t.h.lookId) k = j;
       if (k >= 0) { entry.id = t.h.lookId; entry.at = v.lookups[k].at; v.lookups[k] = entry; }
       else { entry.id = uid().slice(0, 10); t.h.lookId = entry.id; v.lookups.push(entry); }
@@ -139,22 +144,26 @@
   /** Tonight in £: every saved hand of the visit that has a result and a main
    *  wager, plus the side bets settled. n: how many hands it covers. */
   function tallyOf(v) {
-    var sum = 0, n = 0;
-    (v && v.lookups || []).forEach(function (e) {
-      if (e.money == null && e.side_money == null) return;
-      n += 1;
-      sum += (e.money || 0) + (e.side_money || 0);
+    var sum = 0, n = 0, left = 0;
+    // A round whose cards no six-deck shoe can deal (eight 5♦) is left out (v1.4.69).
+    (v ? F.rounds(v) : []).forEach(function (r) {
+      if (r.problems.length) { left += 1; return; }
+      r.hands.forEach(function (e) {
+        if (e.money == null && e.side_money == null) return;
+        n += 1;
+        sum += (e.money || 0) + (e.side_money || 0);
+      });
     });
-    return { sum: Math.round(sum * 100) / 100, n: n };
+    return { sum: Math.round(sum * 100) / 100, n: n, left: left };
   }
   /* The visit's result is the card's tally (v1.4.49), so Real sessions and the
      analysis have it without him typing it, unless he set one himself on Real
      sessions (no net_source): that one is his and is never overwritten. */
   function autoNet(v) {
+    if (v.net != null && v.net_source !== 'card') return;
     var t = tallyOf(v);
-    if (!t.n || (v.net != null && v.net_source !== 'card')) return;
-    v.net = t.sum;
-    v.net_source = 'card';
+    if (t.n) { v.net = t.sum; v.net_source = 'card'; }
+    else if (v.net_source === 'card') { v.net = null; delete v.net_source; }   // its only rounds were left out
   }
   /** Takes out the entries of hands an Undo took back. */
   function dropEntries(ids) {
@@ -218,6 +227,7 @@
     var big = !t.n ? '£0' : (t.sum > 0 ? '+' : t.sum < 0 ? '−' : '') + money(t.sum);
     var note = t.n ? 'from ' + t.n + ' hand' + (t.n === 1 ? '' : 's') + ' · updates after every hand'
       : anyStake(look.active) ? 'updates after every hand' : 'set your bets on the Bets tab and it adds up in pounds';
+    if (t.left) note = t.left + ' round' + (t.left === 1 ? '' : 's') + ' left out: impossible cards' + (t.n ? ' · from ' + t.n + ' hand' + (t.n === 1 ? '' : 's') : '');
     return '<div class="tonight-live ' + cls + '" id="tonight" role="status" aria-live="polite">'
       + '<span class="tl-dot" aria-hidden="true"></span>'
       + '<span class="tl-text"><span class="tl-label">This session</span><span class="tl-note">' + note + '</span></span>'
@@ -588,8 +598,17 @@
      top corner, the suit large in the middle, the corner again upside down.
      With no suit tapped, the rank sits large in the middle instead. */
   var SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' };
+  /* The card check while he enters a round (v1.4.69): more of one card than six
+     decks hold (a seventh 5♦) is a mis-tap; it says so, and marks those cards. */
+  var badCards = [];
+  function lookCheck() {
+    var list = look.dealer.map(function (r, i) { return { r: r, s: look.dealerSuits[i] || '' }; });
+    look.boxes.forEach(function (b) { b.hands.forEach(function (h) { h.cards.forEach(function (r, i) { list.push({ r: r, s: (h.suits || [])[i] || '' }); }); }); });
+    return F.check(list);
+  }
   function cardHTML(r, st, cls, edit) {
     var icon = st ? H.SUIT_ICON[st] : '', idx = esc(r) + (icon ? '<br>' + icon : '');
+    if (badCards.indexOf(r + (st || '')) !== -1 || badCards.indexOf(r) !== -1) cls = (cls ? cls + ' ' : '') + 'bad';
     return '<span class="card ' + (st && H.isRed(st) ? 'red' : 'black') + (cls ? ' ' + cls : '') + '" data-c="' + esc(r) + icon + '"'
       + (edit ? ' data-edit="' + edit + '" role="button" title="Tap to set its suit"' : '')
       + ' aria-label="' + esc(r) + (st ? ' of ' + SUIT_NAME[st] : '') + '">'
@@ -719,6 +738,7 @@
     var b = box(), h = hand(b), many = look.boxes.length > 1, name = 'Box ' + (look.active + 1);
     var split = b.hands.length > 1, hname = 'Hand ' + (b.cur + 1);
     var d = decideHand(h), res;
+    badCards = lookCheck().map(function (x) { return x.card; });   // the card check (v1.4.69), before any card is drawn
     var pre = (many ? '<span class="answer-box">' + name + '</span> ' : '') + (split ? '<span class="answer-box">' + hname + '</span> ' : '');
     if (d) {
       res = '<div class="answer a-' + d.action + '" id="answer" role="status"><div class="answer-big">' + pre + d.name + '</div>'
@@ -771,6 +791,7 @@
         }).join('') + '</div>';
     }
     var on = function (t) { return look.target === t ? ' targeted' : ''; };
+    var bad = lookCheck();
     keepRound();
     $('tab-lookup').innerHTML = boxBar()
       // A round started by itself says so (v1.4.56): the last one is safe, and Undo brings it back.
@@ -778,6 +799,8 @@
         + (look.boxes.some(function (x) { return x.hands[0].cards.length; }) && look.boxes.filter(function (x) { return x.hands[0].cards.length; }).every(allFinished)
           ? '<button type="button" class="primary small-btn" id="nextRound2">Next round</button>' : '')
         + (history.length ? '<button type="button" class="link" id="undoNote">Undo</button>' : '') + '</span></div>' : '')
+      + (bad.length ? '<div class="card-check" id="cardCheck" role="alert"><b>⚠ ' + esc(F.problemText(bad)) + ' in this round?</b> Six decks have only '
+        + (bad[0].max === F.DECKS ? F.DECKS + ' of each card' : F.DECKS * 4 + ' of each rank') + '. Tap the wrong card to fix its suit, or Undo. Until then this round is left out of the figures.</div>' : '')
       + '<div class="felt">'
       + seat.replace('<div class="seat">', '<div class="seat seat-you' + on('you') + '" data-target="you">')
       + '<div class="seat seat-dealer' + on('dealer') + '" data-target="dealer"><div class="seat-label" id="dealerLabel">' + dealerLabel(many) + '</div><div class="cards" id="dealerCards">'
@@ -793,6 +816,7 @@
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
         + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>';
     recordAll();
+    keepRound();          // again, now with each hand's saved id: a reload must not save it twice (v1.4.69)
     var fv = findVisit(loadReal());
     savedCount = fv ? (fv.lookups || []).length : 0;
     savedLine();
@@ -1028,7 +1052,7 @@
       + line('super3', 'Super3', SIDE_STEP, SIDE_PRESETS)
       + (x.super3 && !x.trilux ? '<p class="warn" id="betWarn">Super3 needs a TriLux bet: it is not counted until you put one on TriLux.</p>' : '')
       + '</div>'
-      + '<p class="muted small">On Lookup, tap the suit, then the card: as soon as the cards that settle a side bet are in, it says what it won or lost, in pounds. '
+      + '<p class="muted small">On Lookup, tap the card, then its suit: as soon as the cards that settle a side bet are in, it says what it won or lost, in pounds. '
       + 'With the main wager set, won and lost for each box read in pounds too.</p>'
       + '<h2>How the side bets work</h2>'
       + '<h3>Pairs</h3><p>A bet that <b>your first two cards are a pair</b> (the same rank: 7 and 7; a K and a Q are not a pair). Anything else loses the bet.</p>'
@@ -1068,18 +1092,11 @@
   function lastAt(v) { var l = v.lookups || []; return l.reduce(function (m, e) { return String(e.at || '') > m ? String(e.at) : m; }, ''); }
   /** The night's hands gathered into rounds, oldest first (as src/card.js). */
   function roundsOfNight(v) {
-    var list = (v.lookups || []).slice().sort(function (a, b) { return String(a.at || '').localeCompare(String(b.at || '')); });
-    var byId = {}, out = [];
-    list.forEach(function (e, i) {
-      var key = e.round || 'h' + i;
-      if (!byId[key]) { byId[key] = { id: key, at: e.at, hands: [] }; out.push(byId[key]); }
-      byId[key].hands.push(e);
-    });
-    out.forEach(function (r, i) {
-      r.no = i + 1;
-      var withDealer = r.hands.reduce(function (m, e) { return (e.dealer || []).length > (m.dealer || []).length ? e : m; }, r.hands[0]);
-      r.dealer = withDealer.dealer && withDealer.dealer.length ? withDealer.dealer : [withDealer.up];
-      r.dealerSuits = withDealer.dealer_suits || (withDealer.up_suit ? [withDealer.up_suit] : []);
+    var out = F.rounds(v);                     // with the card check (v1.4.69): r.problems
+    out.forEach(function (r) {
+      var d = F.dealerOf(r.hands);
+      r.dealer = d.cards.length ? d.cards : [r.hands[0].up];
+      r.dealerSuits = d.suits;
       var boxes = {};
       r.hands.forEach(function (e) { var k = e.box || 1; (boxes[k] = boxes[k] || []).push(e); });
       r.boxes = Object.keys(boxes).map(Number).sort(function (a, b) { return a - b; }).map(function (k) {
@@ -1128,11 +1145,14 @@
     var key = v.id + ':' + r.id, cls = r.net == null ? 'flat' : r.net > 0 ? 'up' : r.net < 0 ? 'down' : 'flat';
     var dv = value(r.dealer.filter(Boolean)), dt = r.dealer.length > 1 ? (dv.total > 21 ? 'Bust ' + dv.total : dv.total) : '';
     var t = r.at ? new Date(r.at) : null;
-    var html = '<div class="hrow"><input type="checkbox" class="hpick" data-pick="' + esc(key) + '"' + (picked[key] ? ' checked' : '') + ' aria-label="Pick round ' + r.no + '">'
-      + '<details class="hround"' + (r.open ? ' open' : '') + '><summary class="hround-head">'
+    var bad = r.problems && r.problems.length;
+    var html = '<div class="hrow' + (bad ? ' void' : '') + '"><input type="checkbox" class="hpick" data-pick="' + esc(key) + '"' + (picked[key] ? ' checked' : '') + ' aria-label="Pick round ' + r.no + '">'
+      + '<details class="hround"' + (r.open || bad ? ' open' : '') + '><summary class="hround-head">'
       + '<span class="hround-no">#' + r.no + (t ? '<small>' + stamp(t) + '</small>' : '') + '</span>'
       + '<span class="hround-cards"><span class="hlabel">Dealer</span>' + minis(r.dealer, r.dealerSuits) + (dt !== '' ? '<b class="htotal">' + dt + '</b>' : '') + '</span>'
-      + '<span class="hround-net ' + cls + '">' + (r.net == null ? '—' : signedMoney(r.net)) + '</span></summary><div class="hround-body">';
+      + '<span class="hround-net ' + cls + '">' + (bad ? '<span class="hcheck" aria-hidden="true">⚠</span>' : '') + (r.net == null ? '—' : signedMoney(r.net)) + '</span></summary><div class="hround-body">'
+      // The card check (v1.4.69): a round no six-deck shoe can deal is a mis-tap, kept but left out.
+      + (bad ? '<p class="hvoid">⚠ ' + esc(F.problemText(r.problems)) + ': a six-deck shoe has only ' + F.DECKS + ' of each card. A mis-tap, so this round is left out of the figures.</p>' : '');
     r.boxes.forEach(function (bx) {
       var bet = (bx.hands.filter(function (e) { return e.bet; })[0] || {}).bet;
       var bnet = bx.hands.some(function (e) { return e.money != null || e.side_money != null; })
@@ -1172,14 +1192,16 @@
       var rounds = roundsOfNight(v).filter(function (r) { return !onlyPicked || picked[v.id + ':' + r.id]; });
       if (!rounds.length) return;
       var tally = tallyOf(v);
-      out.push('SESSION ON ' + v.played_on + (tally.n ? ' — on the card: ' + signedMoney(tally.sum) + ' from ' + tally.n + ' hands' : '') + (v.net != null && v.net_source !== 'card' ? ' — his own figure: ' + signedMoney(v.net) : ''));
+      out.push('SESSION ON ' + v.played_on + (tally.n ? ' — on the card: ' + signedMoney(tally.sum) + ' from ' + tally.n + ' hands' : '') + (v.net != null && v.net_source !== 'card' ? ' — his own figure: ' + signedMoney(v.net) : '')
+        + (tally.left ? ' — ' + tally.left + ' round' + (tally.left === 1 ? '' : 's') + ' left out (impossible cards)' : ''));
       rounds.forEach(function (r) {
         n += 1;
         var t = r.at ? new Date(r.at) : null;
         var dv = value(r.dealer.filter(Boolean));
         out.push('Round ' + r.no + (t ? ' · ' + stamp(t, true) : '') + ' · dealer '
           + r.dealer.map(function (x, i) { return cardText(x, r.dealerSuits[i]); }).join(' ')
-          + (r.dealer.length > 1 ? ' (' + (dv.total > 21 ? 'bust ' + dv.total : dv.total) + ')' : '') + (r.net != null ? ' · round ' + signedMoney(r.net) : ''));
+          + (r.dealer.length > 1 ? ' (' + (dv.total > 21 ? 'bust ' + dv.total : dv.total) + ')' : '') + (r.net != null ? ' · round ' + signedMoney(r.net) : '')
+          + (r.problems.length ? ' · LEFT OUT OF THE FIGURES: ' + F.problemText(r.problems) + ' cannot be in 6 decks (a mis-tap)' : ''));
         r.boxes.forEach(function (bx) {
           var bet = (bx.hands.filter(function (e) { return e.bet; })[0] || {}).bet;
           out.push('  Box ' + bx.no + (bet ? ' · bet ' + [bet.main ? money(bet.main) : '', bet.pairs ? 'Pairs ' + money(bet.pairs) : '', bet.trilux ? 'TriLux ' + money(bet.trilux) : '',
@@ -1247,6 +1269,46 @@
     }).catch(function () { /* no signal: this phone's nights */ });
   }
 
+  /* Checked by the app (v1.4.69): what a profit rests on, and the dealer's
+     up-cards, worked out as the coach is told them (public/hippodrome/figures.js). */
+  var UP_NAME = { A: 'Ace' };
+  function figsHTML(nights) {
+    if (!nights.length) return '';
+    var one = F.figures([nights[0]]), all = nights.length > 1 ? F.figures(nights) : null;
+    var cols = [one, all].filter(Boolean);
+    if (!cols.some(function (f) { return f.money || f.by_dealer_up_card.length; })) return '';
+    var sm = function (x) { return x == null ? '—' : '<span class="' + (x > 0 ? 'up' : x < 0 ? 'down' : '') + '">' + signedMoney(x) + '</span>'; };
+    var row = function (label, pick, tip) {
+      return '<tr><th>' + label + (tip ? '<small>' + tip + '</small>' : '') + '</th>' + cols.map(function (f) { return '<td>' + (f.money ? sm(pick(f.money)) : '—') + '</td>'; }).join('') + '</tr>';
+    };
+    var html = '<details class="figs" id="figs" open><summary><h2>Checked by the app</h2></summary>';
+    if (cols.some(function (f) { return f.money; })) {
+      var big = (one.money || {}).biggest_winning_round;
+      html += '<table class="figtab" id="figMoney"><tr><th></th><th>This session</th>' + (all ? '<th>All ' + nights.length + ' sessions</th>' : '') + '</tr>'
+        + row('Result', function (m) { return m.total; })
+        + row('Main bets only', function (m) { return m.main_bets_only; }, 'without side bets')
+        + row('Side bets only', function (m) { return m.side_bets_only; })
+        + row('Without the biggest win', function (m) { return m.without_the_biggest_winning_round; }, 'your best round taken out')
+        + row('Side bets without their biggest hit', function (m) { return m.side_bets_without_their_biggest_hit; })
+        + '</table>'
+        + '<p class="figs-note">Up overall but down without the biggest win? Then the profit was one lucky round, not your game.'
+        + (big ? ' This session\'s biggest win: ' + signedMoney(big.net) + (big.at ? ' at ' + stamp(new Date(big.at), true).replace(/^.* /, '') : '') + '.' : '') + '</p>';
+    }
+    var src = all || one;
+    if (src.by_dealer_up_card.length) {
+      html += '<h3>By the dealer\'s up-card' + (all ? ' · all sessions' : '') + '</h3>'
+        + '<table class="figtab byup" id="figUp"><tr><th>Up</th><th>Hands</th><th>Won–lost</th><th>Main bets</th><th>Mistakes</th></tr>'
+        + src.by_dealer_up_card.map(function (x) {
+          return '<tr><th>' + (UP_NAME[x.up] || x.up) + '</th><td>' + x.hands + '</td><td>' + x.won + '–' + x.lost + (x.push ? ' <small>' + x.push + ' push</small>' : '') + '</td>'
+            + '<td>' + sm(x.main_net) + '</td><td>' + (x.off_card ? '<span class="down">−' + money(x.mistakes_cost) + '</span><small>' + x.off_card + ' off the card</small>' : '<span class="muted">none</span>') + '</td></tr>';
+        }).join('') + '</table>'
+        + '<p class="figs-note">Main bets: what the hands made, mostly luck. Mistakes: what playing differently from the card gave up on average — that part is yours to fix.</p>';
+    }
+    var left = (all || one).rounds_left_out;
+    if (left.length) html += '<p class="hvoid">⚠ ' + left.length + ' round' + (left.length === 1 ? '' : 's') + ' left out of these figures: the cards entered can\'t be in a six-deck shoe ('
+      + esc(left.slice(0, 3).map(function (x) { return x.cards; }).join('; ')) + (left.length > 3 ? '…' : '') + ').</p>';
+    return html + '</details>';
+  }
   function renderHistory() {
     var nights = nightsAll(), html = coachPanel();
     html += '<div class="hist-tools"><button type="button" class="tool" id="copyAll">Copy all</button>'
@@ -1254,13 +1316,14 @@
       + '<span class="muted small" id="copyMsg">For ChatGPT: copy, then paste it into the chat.</span></div>'
       + '<textarea id="copyBox" class="copybox" hidden readonly></textarea>'
       + '<div class="hlegend"><span class="legend-red">♥ ♦ red</span><span class="legend-black">♠ ♣ black</span><span class="hverdict ok">✓ as the card said</span><span class="hverdict bad">✗ not</span></div>';
+    html += figsHTML(nights);
     if (!nights.length) html += '<p class="muted">No nights yet: the hands you enter on Lookup are kept here, round by round.</p>';
     nights.forEach(function (v, i) {
       var rounds = roundsOfNight(v), tally = tallyOf(v), d = new Date(v.played_on + 'T12:00:00');
       var day = isNaN(d) ? v.played_on : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       var res = tally.n ? tally.sum : v.net;
       html += '<details class="hnight"' + (i === 0 ? ' open' : '') + '><summary class="hnight-head"><b>' + esc(day) + '</b>'
-        + '<span class="muted small">' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's') + '</span>'
+        + '<span class="muted small">' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's') + (tally.left ? ' · <span class="hcheck">⚠ ' + tally.left + ' left out</span>' : '') + '</span>'
         + (res != null ? '<span class="hround-net ' + (res > 0 ? 'up' : res < 0 ? 'down' : 'flat') + '">' + signedMoney(res) + '</span>' : '') + '</summary>';
       if (!rounds.length) html += '<p class="muted small">No hands entered on the card that night.</p>';
       rounds.slice().reverse().forEach(function (r, j) { r.open = i === 0 && j === 0; html += roundHTML(v, r); });
@@ -1576,6 +1639,49 @@
     }
     if (e.target.dataset && e.target.dataset.bfield) { setStake(Math.min(betBox, look.boxes.length - 1), e.target.dataset.bfield, e.target.value); renderSide(); return; }
   });
+
+  // ------------------------------------------------------- table mode (v1.4.69)
+  /* For the casino: a dark screen, the answer big, and the phone kept awake
+     while the card is open (it may sleep again once he leaves the page or turns
+     table mode off). Remembered on the phone. Every control stays where it is. */
+  var TKEY = 'bjfHippo.table', wake = null, wakeState = '';
+  function tableOn() { return document.body.classList.contains('table'); }
+  function tableButton() {
+    var b = $('tableMode');
+    if (!b) return;
+    var on = tableOn();
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('on', on);
+    b.innerHTML = on ? 'Table mode <b>ON</b>' + (wake ? '<small> · awake</small>' : '') : 'Table mode';
+    b.title = !on ? 'Dark screen, big answer, the screen stays on'
+      : wake ? 'The screen stays on while the card is open. Tap for the normal screen.'
+        : wakeState === 'no' ? 'This phone may still dim the screen. Tap for the normal screen.' : 'Tap for the normal screen.';
+  }
+  function lockScreen() {
+    if (!tableOn() || wake || document.visibilityState !== 'visible') return;
+    if (!navigator.wakeLock || !navigator.wakeLock.request) { wakeState = 'no'; tableButton(); return; }
+    navigator.wakeLock.request('screen').then(function (l) {
+      wake = l; wakeState = 'on';
+      l.addEventListener('release', function () { if (wake === l) wake = null; tableButton(); });
+      if (!tableOn()) unlockScreen();
+      tableButton();
+    }).catch(function () { wakeState = 'no'; tableButton(); });
+  }
+  function unlockScreen() { var w = wake; wake = null; if (w) w.release().catch(function () { /* already let go */ }); }
+  function setTable(on) {
+    document.body.classList.toggle('table', on);
+    try { localStorage.setItem(TKEY, on ? '1' : ''); } catch (e) { /* storage off */ }
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', on ? '#03120B' : '#073A26');
+    if (on) lockScreen(); else unlockScreen();
+    tableButton();
+  }
+  // The phone lets go of the screen when the page is hidden; it is asked again on the way back.
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') lockScreen(); });
+  document.addEventListener('click', function (e) { if (e.target.closest('#tableMode')) setTable(!tableOn()); });
+  var tableSaved = false;
+  try { tableSaved = localStorage.getItem(TKEY) === '1'; } catch (e) { /* storage off */ }
+  setTable(tableSaved);
 
   if (!restoreRound()) look.roundId = uid().slice(0, 12);
   showTab('lookup');

@@ -10,7 +10,15 @@
  * are hands entered at the table as they were played, and the count of
  * decisions that matched the card says plainly that it covers only the hands
  * he entered.
+ *
+ * (v1.4.69) The card check, what a profit rests on and the up-card figures
+ * come from public/hippodrome/figures.js, which History on his phone uses too:
+ * a round whose cards no six-deck shoe can deal (eight 5♦) is left out of
+ * every figure here, and said to be.
  */
+import '../public/hippodrome/figures.js';
+
+const F = globalThis.BJFCardFigures;
 
 /* What each side bet loses on average per £100 on a full six-deck shoe, and
    the main bet played to the chart: the app's own engine (public/table/
@@ -19,12 +27,6 @@ export const SIDE_COST_PER_100 = { pairs: 5.79, trilux: 5.99, super3: 11.07 };
 export const MAIN_COST_PER_100 = 0.68;
 
 const SIDES = [['pairs', 'Pairs'], ['trilux', 'TriLux'], ['super3', 'Super3']];
-/* What each named outcome pays, to 1 (card.js / index.html paytables). */
-const PAYS = {
-  pairs: { 'Perfect pair': 30, 'Colour pair': 10, 'Mixed pair': 5 },
-  trilux: { 'Mini Royal': 100, 'Straight flush': 35, 'Three of a kind': 30, Straight: 10, Flush: 5 },
-  super3: { 'Suited trips': 270, 'Straight flush': 180, 'Three of a kind': 90 },
-};
 
 /* A round of blackjack swings by about 1.15 times the bet (one standard
    deviation, doubles and splits included): the usual figure for these rules. */
@@ -35,28 +37,12 @@ const at = (e) => String(e && e.at || '');
 const r2 = (x) => Math.round(x * 100) / 100;
 
 /** The visit's hands, oldest first, gathered into rounds (a hand saved before
- *  rounds were marked is a round of its own). */
-export function roundsOf(visit) {
-  const list = (visit && visit.lookups || []).slice().sort((a, b) => at(a).localeCompare(at(b)));
-  const byId = new Map();
-  const rounds = [];
-  list.forEach((e, i) => {
-    const key = e.round || 'h' + i;
-    let r = byId.get(key);
-    if (!r) { r = { id: key, at: e.at, hands: [] }; byId.set(key, r); rounds.push(r); }
-    r.hands.push(e);
-  });
-  return rounds;
-}
+ *  rounds were marked is a round of its own), each with what the card check
+ *  found (problems: empty when the round is fine). */
+export function roundsOf(visit) { return F.rounds(visit); }
 
-/** What one side bet on one box did: { stake, name, net } or null. */
-function sideResult(e, k) {
-  const stake = e.bet && e.bet[k];
-  const name = e.side && e.side[k];
-  if (!stake || !name) return null;
-  const mult = PAYS[k][name] || 0;
-  return { stake, name, net: mult ? stake * mult : -stake, hit: mult > 0 };
-}
+/** What one side bet on one box did: { stake, name, net, hit } or null. */
+const sideResult = (e, k) => F.sideOf(e, k);
 
 /** The facts for the coach about one night (the latest, or visitId), with his
  *  other Hippodrome nights beside it. null when there is nothing to look at. */
@@ -65,18 +51,13 @@ export function cardFacts(sessions, { visitId } = {}) {
     .sort((a, b) => at(lastOf(a)).localeCompare(at(lastOf(b))));
   if (!visits.length) return null;
   const night = (visitId && visits.find((v) => v.id === visitId)) || visits[visits.length - 1];
-  const rounds = roundsOf(night);
+  // Rounds whose cards cannot be (eight 5♦ in six decks) are left out of everything.
+  const everyRound = roundsOf(night);
+  const rounds = everyRound.filter((r) => !r.problems.length);
+  const leftOut = everyRound.filter((r) => r.problems.length)
+    .map((r) => ({ round: r.no, at: r.at, cards: F.problemText(r.problems) }));
   const hands = rounds.reduce((n, r) => n + r.hands.length, 0);
-
-  // His main bet on a hand: kept on it since v1.4.51; before, the box's bet in
-  // that round, or what the hand made over its result.
-  const stakeOf = (e, r) => {
-    if (e.stake) return e.stake;
-    if (e.bet && e.bet.main) return e.bet.main;
-    const first = r.hands.find((x) => (x.box || 1) === (e.box || 1) && x.bet && x.bet.main);
-    if (first) return first.bet.main;
-    return e.units && e.money != null ? Math.abs(e.money / e.units) : null;
-  };
+  const stakeOf = F.stakeOf;
 
   // Decisions: what the card said, what he did, and what doing otherwise cost.
   let decisions = 0, matched = 0, mistakesCost = 0, cautious = 0, aggressive = 0;
@@ -173,10 +154,16 @@ export function cardFacts(sessions, { visitId } = {}) {
     if (bet) prev = { bet, net, hits };
   }
 
-  return {
+  // What the profit rests on, and the dealer's up-cards (v1.4.69): this session and every session.
+  const here = F.figures([night]) || {};
+  const every = F.figures(visits) || {};
+  const resultOf = (v) => { const f = F.figures([v]); return f && f.money ? f.money.total : v.net; };
+
+  const facts = {
     session: {
       date: night.played_on,
       rounds: rounds.length,
+      rounds_left_out: leftOut,
       hands,
       hands_with_a_result: Object.values(results).reduce((a, b) => a + b, 0),
       results,
@@ -186,14 +173,31 @@ export function cardFacts(sessions, { visitId } = {}) {
         .sort((a, b) => b.cost - a.cost || b.times - a.times).slice(0, 10),
       leaning: { too_cautious: cautious, too_aggressive: aggressive },
       where_the_money_goes: moneyGoes,
-      money: withMoney || sideNet ? { main_net: r2(mainNet), side_net: r2(sideNet), total: r2(mainNet + sideNet), hands_counted: withMoney } : null,
+      money: withMoney || sideNet ? { main_net: r2(mainNet), side_net: r2(sideNet), total: r2(mainNet + sideNet), hands_counted: withMoney,
+        ...(here.money ? {
+          biggest_winning_round: here.money.biggest_winning_round ? here.money.biggest_winning_round.net : null,
+          without_the_biggest_winning_round: here.money.without_the_biggest_winning_round,
+          biggest_side_bet_hit: here.money.biggest_side_bet_hit,
+          side_bets_without_their_biggest_hit: here.money.side_bets_without_their_biggest_hit,
+        } : {}) } : null,
+      by_dealer_up_card: here.by_dealer_up_card || [],
       side_bets: sidePlayed,
       behaviour: { main_raised_after_a_losing_round: mainRaisedAfterLoss, side_bet_raised_straight_after_it_paid: sideRaisedAfterHit, main_bet_changes: betChanges },
     },
-    earlier_sessions: visits.filter((v) => v !== night).slice(-10).map((v) => ({ date: v.played_on, result: v.net, hands: (v.lookups || []).length })),
+    earlier_sessions: visits.filter((v) => v !== night).slice(-10).map((v) => ({ date: v.played_on, result: resultOf(v), hands: (v.lookups || []).length })),
+    all_sessions: {
+      sessions: visits.length,
+      rounds: every.rounds || 0,
+      rounds_left_out: (every.rounds_left_out || []).length,
+      money: every.money || null,
+      by_dealer_up_card: every.by_dealer_up_card || [],
+    },
     main_bet_cost_per_100_played_to_the_chart: MAIN_COST_PER_100,
     note: 'Only the hands he entered on the card. matched_card counts decisions that matched the card, of decisions_entered.',
   };
+  // Which visit this is, for the server only (not sent to the AI).
+  Object.defineProperty(facts, 'visitId', { value: night.id, enumerable: false });
+  return facts;
 }
 
 function lastOf(v) { const l = v.lookups || []; return l.reduce((m, e) => (at(e) > at(m) ? e : m), l[0]); }

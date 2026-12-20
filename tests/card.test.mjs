@@ -95,5 +95,60 @@ console.log('\nWHERE THE MONEY GOES (v1.4.51): costs over time, not tonight\'s l
   ok('unpriced (older) decisions still count, just without a £', cardFacts([night]).session.played_differently[0].cost_each === null);
 }
 
+console.log('\nWHAT A PROFIT RESTS ON, BY UP-CARD (v1.4.69)');
+{
+  const M = cardFacts([night]).session.money;
+  ok('result £3,000: main bets £1,200, side bets £1,800', M.total === 3000 && M.main_net === 1200 && M.side_net === 1800, JSON.stringify(M));
+  ok('…the biggest winning round (blackjack, +£1,200) out: +£1,800', M.biggest_winning_round === 1200 && M.without_the_biggest_winning_round === 1800, JSON.stringify(M));
+  ok('…side bets without their biggest hit (Pairs colour pair, +£1,000): +£800', M.biggest_side_bet_hit.product === 'Pairs' && M.biggest_side_bet_hit.net === 1000
+    && M.side_bets_without_their_biggest_hit === 800, JSON.stringify(M.biggest_side_bet_hit));
+  const U = cardFacts([night]).session.by_dealer_up_card;
+  ok('by up-card: 5, 6, 7, 9, 10 in order (J/Q/K count as 10)', U.map((x) => x.up).join() === '5,6,7,9,10', U.map((x) => x.up).join());
+  const ten = U.find((x) => x.up === '10');
+  ok('…v 10: 3 hands, won 1 lost 2, main −£400, 2 decisions both off the card', ten.hands === 3 && ten.won === 1 && ten.lost === 2 && ten.main_net === -400
+    && ten.decisions === 2 && ten.off_card === 2, JSON.stringify(ten));
+  ok('…v 6: the blackjack is a win, +£1,200; v 7: one push', U.find((x) => x.up === '6').won === 1 && U.find((x) => x.up === '6').main_net === 1200
+    && U.find((x) => x.up === '7').push === 1);
+  const priced = JSON.parse(JSON.stringify(night));
+  priced.lookups.forEach((e) => (e.steps || []).forEach((st) => { st.ev_cost = st.did === st.answer ? 0 : 0.1; }));
+  const U2 = cardFacts([priced]).session.by_dealer_up_card;
+  ok('…mistakes priced at his stake: v 10 £90 (£400 and £500 at 10%), v 9 £60', U2.find((x) => x.up === '10').mistakes_cost === 90 && U2.find((x) => x.up === '9').mistakes_cost === 60,
+    JSON.stringify(U2.map((x) => [x.up, x.mistakes_cost])));
+  const A2 = cardFacts([earlier, night]).all_sessions;
+  ok('all sessions beside it: 2 sessions, 8 rounds, the same money', A2.sessions === 2 && A2.rounds === 8 && A2.money.total === 3000, JSON.stringify(A2).slice(0, 200));
+}
+
+console.log('\nTHE CARD CHECK (v1.4.69): no more of a card than six decks hold');
+{
+  const C = globalThis.BJFCardFigures;
+  const five = (n, s = 'D') => Array.from({ length: n }, () => ({ r: '5', s }));
+  ok('six 5♦ in a round can be; a seventh cannot', C.check(five(6)).length === 0 && C.problemText(C.check(five(7))) === '5♦ ×7');
+  ok('without suits, 24 of a rank can be; 25 cannot', C.check(five(24, '')).length === 0 && C.problemText(C.check(five(25, ''))) === '5s ×25');
+  ok('10, J, Q, K are different cards', C.check([...Array(6)].flatMap(() => [{ r: '10', s: 'S' }, { r: 'K', s: 'S' }])).length === 0);
+  // The dealer's cards are on every hand of the round: counted once.
+  const d = { dealer: ['5', '5', '5'], dealer_suits: ['D', 'D', 'D'], up: '5', up_suit: 'D' };
+  const ok3 = [{ ...d, id: 'p', box: 1, cards: ['5', '5'], suits: ['D', 'D'] }, { ...d, id: 'q', box: 2, cards: ['10', '10'], suits: ['S', 'S'] }];
+  ok('the dealer\'s cards count once, not once per hand (3 + 2 = five 5♦)', C.check(C.roundCards(ok3)).length === 0);
+  const bad = [{ ...d, id: 'p', box: 1, cards: ['5', '5'], suits: ['D', 'D'] }, { ...d, id: 'q', box: 2, cards: ['5', '5', '5'], suits: ['D', 'D', 'D'] }];
+  ok('…3 for the dealer and 5 on the boxes: eight 5♦, flagged', C.problemText(C.check(C.roundCards(bad))) === '5♦ ×8');
+
+  // A session with that round in it (+£379,450 of Super3 on impossible suited trips).
+  const T2 = (m) => `2026-12-19T23:${String(m).padStart(2, '0')}:00.000Z`;
+  const tested = { id: 'visit-test', casino: 'hippodrome', played_on: '2026-12-19', net: 379450, net_source: 'card', lookups: [
+    { id: 'g1', round: 'ok1', at: T2(1), box: 1, cards: ['10', '7'], up: '9', result: 'lost', units: -1, money: -500, bet: { main: 500 } },
+    ...bad.map((e) => ({ ...e, round: 'bad', at: T2(16), result: 'lost', units: -1, money: -500, bet: { main: 500, trilux: 400, super3: 400 },
+      side: { trilux: 'Three of a kind', super3: 'Suited trips' }, side_money: 400 * 30 + 400 * 270 })),
+  ] };
+  const G = cardFacts([tested]);
+  ok('cardFacts leaves the impossible round out: 1 round, −£500', G.session.rounds === 1 && G.session.hands === 1 && G.session.money.total === -500, JSON.stringify(G.session.money));
+  ok('…and says so: rounds_left_out names round 2, "5♦ ×8"', G.session.rounds_left_out.length === 1 && G.session.rounds_left_out[0].round === 2
+    && G.session.rounds_left_out[0].cards === '5♦ ×8', JSON.stringify(G.session.rounds_left_out));
+  ok('…no Super3 "suited trips" from it reaches the side-bet figures', !G.session.side_bets.super3 && !G.session.side_bets.trilux, JSON.stringify(G.session.side_bets));
+  ok('…as the session before another: its result is the rounds that can be (−£500), not the +£379,450 saved',
+    cardFacts([tested, night]).earlier_sessions[0].result === -500, JSON.stringify(cardFacts([tested, night]).earlier_sessions));
+  ok('…all sessions count it left out', cardFacts([tested, night]).all_sessions.rounds_left_out === 1);
+  ok('which visit it was is kept for the server, and not sent to the AI', G.visitId === 'visit-test' && !JSON.stringify(G).includes('visit-test'));
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
