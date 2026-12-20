@@ -825,3 +825,8 @@ body.table .pm-btn { color: #86DDB0; }
 .conf.c3 { background: var(--green); color: #fff; }
 body.table .conf.c0 { background: #1E2622; } body.table .conf.c1 { color: #E9C866; } body.table .conf.c2 { background: #0F3A24; color: #86DDB0; }
 @media (min-width: 600px) { .pm-conf-head { font-size: 16px; } .conf { font-size: 14px; } }
+
+/* Each box's advice in its own panel of the round pop-up (v1.4.91). */
+.pbr-advice { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); }
+.pbr-advice .cs-chip { font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+@media (min-width: 600px) { .pbr-advice .cs-chip { font-size: 15px; padding: 3px 11px; } }

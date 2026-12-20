@@ -868,7 +868,7 @@
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
       + popBoxesHTML()
       + reviewHTML()
-      + adviceHTML('popAdvice', false)
+      + adviceHTML('popAdvice', false, true)
       + moreHTML()
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Bets</button></div></div>';
     document.body.appendChild(d);
@@ -1102,6 +1102,13 @@
         });
         if (lines.length) html += '<div class="pbr-sides">' + lines.join('') + '</div>';
       }
+      // This box's bets for the next round (v1.4.91): from its own stakes.
+      var adv = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true, cards: false });
+      var onb = adv.bets.filter(function (bt) { return bt.stake > 0 && bt.advice !== 'Off' && bt.advice !== 'Not set'; });
+      if (onb.length) html += '<div class="pbr-advice"><span class="pbr-lab">Next round</span>' + onb.map(function (bt) {
+        return '<button type="button" class="cs-chip c-' + (ADV_CLS[bt.advice] || 'off') + '" data-tab="side"><b>' + STRIP_LABEL[bt.key] + ' ' + money(bt.stake) + '</b> '
+          + esc(bt.advice + (bt.advice === 'Reduce' && bt.to ? ' to ' + money(bt.to) : '')) + '</button>';
+      }).join('') + '</div>';
       html += '</div>';
     });
     return html + '</div>';
@@ -1830,7 +1837,7 @@
      round, else the main reason. Tap a chip for the Bets tab. */
   var STRIP_LABEL = { main: 'Main', pairs: 'Pairs', trilux: 'TriLux', super3: 'Super3' };
   function coachStrip() { return adviceHTML('coachStrip', true); }
-  function adviceHTML(id, links) {
+  function adviceHTML(id, links, sessionOnly) {
     var bi = Math.min(look.active, look.boxes.length - 1), x = stakeOf(bi);
     var A2 = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true, cards: false });   // quick: on every tap
     var on = A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
@@ -1844,8 +1851,10 @@
     var line = coach.busy ? '<span class="cs-busy">Analysing the last round…</span>'
       : fresh ? '<span class="cs-next"><b class="cs-ai">Feedback</b> ' + esc(a.session_call.why) + '</span>'
         : '<span class="cs-next">' + esc(A2.verdict !== 'Keep playing' ? A2.why[0] : worst ? worst.label + ': ' + worst.reasons[0] : A2.why[0] || '') + '</span>';
-    return '<div class="coach-strip" id="' + id + '"><span class="cs-title">Analysis' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</span>'
-      + '<span class="cs-verdict ' + vc + '">' + esc(A2.verdict) + '</span>' + chips + line
+    // In the round pop-up (v1.4.91) each box's advice sits in its own panel: here, only the session's call.
+    if (sessionOnly) line = coach.busy || fresh ? line : '<span class="cs-next">' + esc(A2.why[0] || '') + '</span>';
+    return '<div class="coach-strip" id="' + id + '"><span class="cs-title">' + (sessionOnly ? 'This session' : 'Analysis' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '')) + '</span>'
+      + '<span class="cs-verdict ' + vc + '">' + esc(A2.verdict) + '</span>' + (sessionOnly ? '' : chips) + line
       + (links ? '<span class="cs-links"><button type="button" class="link" data-tab="side">bets</button>'
         + (signedIn === false ? '<button type="button" class="link" id="stripSignIn">sign in for feedback</button>' : '')
         + '<button type="button" class="link" data-tab="history">more</button></span>' : '') + '</div>';
@@ -1979,7 +1988,7 @@
     var st = $('coachStrip'), pn = $('coachPanel');
     if (st) st.outerHTML = coachStrip();
     var pa = $('popAdvice');
-    if (pa) pa.outerHTML = adviceHTML('popAdvice', false);
+    if (pa) pa.outerHTML = adviceHTML('popAdvice', false, true);
     else if (!$('tab-lookup').hidden && coachStrip()) renderLookup();
     if (pn) pn.outerHTML = coachPanel();
     if (!$('tab-side').hidden && !(document.activeElement && document.activeElement.classList.contains('bval'))) renderSide();   // the bet advisor's AI lines (v1.4.77)
