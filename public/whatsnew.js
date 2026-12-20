@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.76',
+      date: '20 December 2026',
+      items: [
+        { kind: 'change', text: 'Hippodrome card: cards are entered in the order the table deals them. Your first card, then the keypad moves to the Dealer for his face-up card, then back to you for your second card; with several boxes, each box\'s first card, the dealer\'s, then each box\'s second. After that, everything works as before. You can still switch Your cards / Dealer yourself.' },
+      ],
+    },
+    {
       version: '1.4.75',
       date: '20 December 2026',
       items: [

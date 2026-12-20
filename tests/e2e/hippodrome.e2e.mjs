@@ -124,11 +124,16 @@ ok('"+ Add a box": Box 1 and Box 2, Box 2 picked', (await page.$$('[data-box]'))
 ok('…with boxes, the keypad says which box: "Box 2"', (await page.textContent('.seg-you')) === 'Box 2');
 const n0 = (await visits())[0].lookups.length;
 await page.click('[data-box="0"]');
-for (const r of ['10', '6']) await K('you', r);
-ok('entering the deal: after Box 1\'s two cards the keypad moves on to Box 2', !!(await page.$('[data-box="1"].on')) && (await page.textContent('.seg-you')) === 'Box 2');
-for (const r of ['9', '9']) await K('you', r);
-ok('…after Box 2\'s, to the dealer', !!(await page.$('.seg-dealer.on')));
+// The deal as the table deals it (v1.4.76): each box's first card, the dealer's, then each box's second.
+await K('you', '10');
+ok('the deal: Box 1\'s first card, then the keypad moves on to Box 2', !!(await page.$('[data-box="1"].on')) && (await page.textContent('.seg-you')) === 'Box 2');
+await K('you', '9');
+ok('…Box 2\'s first card, then to the dealer', !!(await page.$('.seg-dealer.on')));
 await page.click('#keys [data-dealer="7"]'); if (await page.$('#pickSkip')) await page.click('#pickSkip');
+ok('…the dealer\'s face-up card, then back to Box 1 for its second card', !!(await page.$('.seg-you.on')) && !!(await page.$('[data-box="0"].on')));
+await page.click('#keys [data-you="6"]'); if (await page.$('#pickSkip')) await page.click('#pickSkip');
+ok('…Box 1\'s second card, then Box 2\'s', !!(await page.$('.seg-you.on')) && !!(await page.$('[data-box="1"].on')));
+await page.click('#keys [data-you="9"]'); if (await page.$('#pickSkip')) await page.click('#pickSkip');
 ok('one dealer card (7) answers both: Box 1 (10, 6) Hit · Box 2 (9, 9) Stand', /Box 1 Hit 10 6/.test(await chip(0)) && /Box 2 Stand 9 9/.test(await chip(1)), (await chip(0)) + ' | ' + (await chip(1)));
 ok('…then back to Box 1, the first to play: "Box 1 Hit"', /^Box 1 Hit Hard 16 v 7/.test(await ans()) && !!(await page.$('.seg-you.on')) && !!(await page.$('[data-box="0"].on')), await ans());
 v = await visits();
@@ -143,10 +148,12 @@ ok('Box 1 takes a 3: its own entry updates (10, 6, 3: Stand), no new one', L.len
 await page.click('#undoBtn');                            // the 3
 L = (await visits())[0].lookups;
 ok('"Undo" takes back the last tap (Box 1\'s 3): its entry is 10, 6 again', L.length === n0 + 2 && byBox(L, 1).cards.join() === '10,6' && !byBox(L, 1).steps, JSON.stringify(byBox(L, 1)));
-await page.click('#undoBtn');                            // the dealer's 7
+// Undo back past the dealer's 7 (Box 2's 9, Box 1's 6, then the 7), the 2 instead, then the second cards again.
+await page.click('#undoBtn'); await page.click('#undoBtn'); await page.click('#undoBtn');
 await K('dealer', '2');
+await K('you', '6'); await K('you', '9');
 L = (await visits())[0].lookups;
-ok('Undo again (the dealer\'s 7), then 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
+ok('Undo back to the dealer\'s 7, then 2: both boxes answer again (Box 2 now Split), both entries follow', L.length === n0 + 2
   && /Box 2 Split/.test(await chip(1)) && byBox(L, 2).answer === 'P' && byBox(L, 2).up === '2' && byBox(L, 1).up === '2', JSON.stringify(L.slice(-2)));
 await page.click('[data-box="0"]');
 await page.click('#clearBox');
@@ -187,8 +194,8 @@ ok('"Clear all" empties the dealer too', (await dealerCards()) === '');
 // A × on each box button.
 while ((await page.$$('[data-box]')).length > 1) await page.click('#removeBox');
 await page.click('#addBox'); await page.click('#addBox');                    // three boxes
-await page.click('[data-box="1"]'); await K('you', '8'); await K('you', '3');  // Box 2: 8, 3
-await page.click('[data-box="2"]'); await K('you', '9'); await K('you', '9');  // Box 3: 9, 9
+await page.click('[data-box="1"]'); await K('you', '8'); await page.click('[data-box="1"]'); await K('you', '3');  // Box 2: 8, 3
+await page.click('[data-box="2"]'); await K('you', '9'); await page.click('[data-box="2"]'); await K('you', '9');  // Box 3: 9, 9
 await page.click('[data-tab="side"]'); await page.click('[data-betbox="2"]'); await page.click('[data-bset="pairs"][data-v="400"]');
 await page.click('[data-tab="lookup"]');
 ok('each box button has a ×', (await page.$$('.boxbar .chipx')).length === 3);
@@ -387,10 +394,9 @@ ok('the round is over: his next card changes nothing and says to tap Next round;
 await page.click('#clearBtn');
 await page.click('#addBox');
 await page.click('[data-box="0"]');
-for (const r of ['10', '8']) await K('you', r);
-await page.click('[data-box="1"]');
-for (const r of ['10', '6']) await K('you', r);
-await K('dealer', '9');
+await K('you', '10'); await K('you', '10');            // the deal: Box 1's first, Box 2's first,
+await K('dealer', '9');                                // the dealer's,
+await K('you', '8'); await K('you', '6');              // Box 1's second, Box 2's second
 await page.click('[data-box="1"]');
 await K('you', '10');
 await K('dealer', '9');
@@ -501,6 +507,8 @@ ok('the card first: nothing goes on the table yet; the keypad asks "Which 9? Tap
 ok('…with the four 9s to tap, in their colours (9♠ 9♥ 9♦ 9♣)', (await page.$$eval('#pickRow .pickcard', (b) => b.map((x) => (x.classList.contains('red') ? 'r' : 'b') + x.textContent).join())) === 'b9♠,r9♥,r9♦,b9♣');
 await page.click('#pickRow [data-pick-suit="C"]');
 ok('…9♣ tapped: 9♣ goes on the table in black, the keys come back', (await mine()) === 'black:9♣' && !!(await page.$('#keys')) && !(await page.$('#pickRow')), await mine());
+ok('…and as the table deals, the keypad moves to the Dealer for his face-up card (v1.4.76)', !!(await page.$('.seg-dealer.on')));
+await page.click('.seg-you');
 await page.click('#keys [data-you="9"]');
 await page.click('#pickBack');
 ok('"Back" if the wrong number was tapped: the keys again, nothing added', !!(await page.$('#keys')) && (await mine()) === 'black:9♣');
@@ -533,11 +541,12 @@ ok('the felt, the answer, "What you did" and the whole keypad fit without scroll
 await page.click('#clearBtn');
 await page.click('#addBox');
 await page.click('[data-box="0"]');
-await KS('you', '7', 'H');
-await KS('you', '7', 'D');
+await KS('you', '7', 'H');                 // the deal as dealt: Box 1, Box 2, the dealer, Box 1, Box 2
 await KS('you', '9', 'C');
-await KS('you', '9', 'S');
 await KS('dealer', '7', 'H');
+await KS('you', '7', 'D');
+await KS('you', '9', 'S');
+await page.click('[data-box="0"]');
 await page.evaluate(() => window.scrollTo(0, 0));
 ok('…with two boxes and all three side bets showing too', (await inView('#boxBar')) && (await inView('#answer')) && (await inView('#didRow')) && (await inView('#sideLine')) && (await inView('#padbox')),
   J(await page.evaluate(() => ['#boxBar', '#answer', '#didRow', '#sideLine', '#padbox'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().bottom)))));

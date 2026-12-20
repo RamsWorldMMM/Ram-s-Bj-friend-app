@@ -862,16 +862,34 @@
       closeIfDone(h);
       nextOpen(b);
       if (!upCard()) {
-        // Entering the deal: two cards for each box in turn, then the dealer's card.
-        // (Before the dealer's card there is no hit, so no card can land in the wrong box.)
-        if (b.hands.length === 1 && h.cards.length >= 2) {
+        // The deal as the table deals it (v1.4.76): each box's first card in
+        // turn, then the dealer's face-up card, then each box's second card.
+        // (A second card tapped before the dealer's, as before, still works.)
+        if (b.hands.length === 1 && h.cards.length >= 1) {
           var next = look.boxes[look.active + 1];
           if (next && !next.hands[0].cards.length) look.active += 1;
           else look.target = 'dealer';
         }
+      } else if (b.hands.length === 1 && h.cards.length === 2 && !h.steps.length && dealingSecond()) {
+        // His second card after the dealer's: on to the next box waiting for its second card.
+        look.active = dealingSecond();
+      } else if (b.hands.length === 1 && h.cards.length === 2 && !h.steps.length) {
+        // The deal is in: play from the first box still open.
+        for (var k = 0; k < look.boxes.length; k++) if (look.boxes[k].hands[0].cards.length && !allClosed(look.boxes[k])) { look.active = k; break; }
+        if (allClosed(b)) toNextBox();
       } else if (allClosed(b)) toNextBox();
       pend = at;
     });
+  }
+  /** The first box dealt one card only (waiting for its second), or -1. */
+  function firstWaiting() {
+    for (var i = 0; i < look.boxes.length; i++) { var h0 = look.boxes[i].hands[0]; if (look.boxes[i].hands.length === 1 && h0.cards.length === 1) return i; }
+    return -1;
+  }
+  /** During the second round of the deal: the next box after this one still waiting, or 0 (none). */
+  function dealingSecond() {
+    for (var i = look.active + 1; i < look.boxes.length; i++) { var h0 = look.boxes[i].hands[0]; if (look.boxes[i].hands.length === 1 && h0.cards.length === 1) return i; }
+    return 0;
   }
   /** His box is played: on to the next box still to play, else the dealer's draws. */
   function toNextBox() {
@@ -954,9 +972,12 @@
       var at = armed || noSuit ? null : { who: 'dealer', i: look.dealer.length - 1 };
       armed = '';
       if (look.dealer.length === 1) {
-        // The face-up card: back to his boxes, the first one still to play.
+        // The face-up card: back to his boxes: the first waiting for its second
+        // card (v1.4.76), else the first one still to play.
         look.target = 'you';
-        for (var i = 0; i < look.boxes.length; i++) {
+        var w = firstWaiting();
+        if (w >= 0) look.active = w;
+        else for (var i = 0; i < look.boxes.length; i++) {
           if (look.boxes[i].hands[0].cards.length && !allClosed(look.boxes[i])) { look.active = i; break; }
         }
       } else if (dealerDone()) look.target = 'you';   // the dealer is done: Next round, when he wants it
