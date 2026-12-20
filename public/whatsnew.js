@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.74',
+      date: '20 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card, Bets: a Bet advisor at the top, updated after every round. For each bet: maintain, reduce or remove it, with the reason in £ (what it costs a round, its share of the table\'s cost, your results against what was expected); and whether to keep playing, take a break or stop for today (chasing losses, mistakes creeping in, a long session, 20 main bets down). One tap applies its advice. It never says raise a bet.' },
+      ],
+    },
+    {
       version: '1.4.73',
       date: '20 December 2026',
       items: [

@@ -195,6 +195,21 @@ ok('the History tab reads in table mode too (dark)', await page.evaluate(() => {
   const bg = getComputedStyle(document.getElementById('figs')).backgroundColor.match(/\d+/g).map(Number);
   return document.body.classList.contains('table') && bg.every((x) => x < 40);
 }));
+console.log('\nTHE BET ADVISOR ON BETS (v1.4.74)');
+await page.click('[data-tab="side"]');
+for (const [k, v] of [['main', '400'], ['pairs', '100'], ['trilux', '0'], ['super3', '0']]) await page.click(`#betCard [data-bset="${k}"][data-v="${v}"]`);
+const adv = async () => (await text('#betAdvisor'));
+ok('always at the top of Bets: a verdict, after round 4 (the impossible round not counted)', /^Bet advisor/.test(await adv()) && /after round 4/.test(await adv()) && /Keep playing|Take a break|Stop for today/.test(await text('#advVerdict')), (await adv()).slice(0, 200));
+ok('…main £400: Maintain; Pairs £100: Remove (68% of what the table costs a round)', /Maintain/.test(await text('[data-adv="main"]')) && /Remove/.test(await text('[data-adv="pairs"]'))
+  && /68% of what this table costs you per round/.test(await text('[data-adv="pairs"]')), await text('[data-adv="pairs"]'));
+ok('…TriLux, Super3 off; and it says the table costs about £8.57 a round (mistakes included)', /Off/.test(await text('[data-adv="trilux"]')) && /about £8\.57 a round/.test(await adv()), await adv());
+await page.click('[data-adv="pairs"] .adv-do');
+ok('"Remove it": Pairs £0, and the advice redrawn ("Off")', (await page.inputValue('#bet-pairs')) === '0' && /Off/.test(await text('[data-adv="pairs"]')));
+await page.click('[data-tab="lookup"]');
+await page.click('#nextRound');
+await K('you', '10'); await K('you', '9'); await K('dealer', '7'); await K('dealer', '10');
+await page.click('[data-tab="side"]');
+ok('after another round it has moved on: "after round 5"', /after round 5/.test(await adv()), (await adv()).slice(0, 120));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);

@@ -150,5 +150,45 @@ console.log('\nTHE CARD CHECK (v1.4.69): no more of a card than six decks hold')
   ok('which visit it was is kept for the server, and not sent to the AI', G.visitId === 'visit-test' && !JSON.stringify(G).includes('visit-test'));
 }
 
+console.log('\nTHE BET ADVISOR (v1.4.74)');
+{
+  const C = globalThis.BJFCardFigures;
+  ok('its costs are the coach\'s (src/card.js, checked against the engine above)', JSON.stringify(C.SIDE_COST_PER_100) === JSON.stringify(SIDE_COST_PER_100) && C.MAIN_COST_PER_100 === MAIN_COST_PER_100);
+  const at = (i) => new Date(Date.UTC(2026, 11, 24, 20, 0) + i * 60000).toISOString();
+  const mk = (list) => ({ id: 'adv-visit', casino: 'hippodrome', played_on: '2026-12-24', lookups: list.map((x, i) => ({ id: 'a' + i, round: 'r' + i, at: at(i), box: 1, cards: ['10', '7'], up: '9', answer: 'S',
+    situation: 'Hard 17 v 9', stake: x.main, bet: { main: x.main, ...(x.side || {}) }, result: x.money > 0 ? 'won' : x.money < 0 ? 'lost' : 'push', units: Math.sign(x.money), money: x.money, ...(x.extra || {}) })) });
+  // A calm session: £400 main, £100 Pairs, no chasing.
+  const calm = mk(Array.from({ length: 10 }, (_, i) => ({ main: 400, money: i % 2 ? -400 : 400 })));
+  let A = C.advise(calm, [calm], { main: 400, pairs: 100, trilux: 0, super3: 0 });
+  const by = (k) => A.bets.find((b) => b.key === k);
+  ok('calm session: Keep playing, within the normal swing', A.verdict === 'Keep playing' && /normal swing/.test(A.why.join(' ')), JSON.stringify(A.why));
+  ok('main £400: Maintain, about £2.72 a round', by('main').advice === 'Maintain' && by('main').cost_per_round === 2.72);
+  ok('Pairs £100 = £5.79 a round, 68% of the table\'s cost: Remove', by('pairs').advice === 'Remove' && by('pairs').share_pct === 68 && by('pairs').to === 0, JSON.stringify(by('pairs')));
+  ok('TriLux and Super3 off: "Off"', by('trilux').advice === 'Off' && by('super3').advice === 'Off');
+  A = C.advise(calm, [calm], { main: 1500, pairs: 25, trilux: 25, super3: 0 });
+  ok('main £1,500 with £25 side bets (each 6% of the cost): Maintain', by('pairs').advice === 'Maintain' && by('trilux').advice === 'Maintain', JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.share_pct])));
+  A = C.advise(calm, [calm], { main: 1500, pairs: 0, trilux: 50, super3: 25 });
+  ok('Super3 never just "Maintain": Reduce at least', by('super3').advice === 'Reduce', by('super3').advice);
+  A = C.advise(calm, [calm], { main: 400, pairs: 0, trilux: 0, super3: 100 });
+  ok('Super3 without TriLux: Remove (it does nothing)', by('super3').advice === 'Remove');
+  ok('it never says raise anything', ![C.advise(calm, [calm], { main: 50, pairs: 5, trilux: 5, super3: 5 })].some((x) => x.bets.some((b) => /raise|increase/i.test(b.advice))));
+  // Chasing: main raised after losing rounds.
+  const chase = mk([{ main: 400, money: -400 }, { main: 800, money: -800 }, { main: 1500, money: -1500 }, { main: 3000, money: -3000 }]);
+  A = C.advise(chase, [chase], { main: 3000 });
+  ok('main raised after 3 losing rounds: Stop for today; main Reduce back to £400', A.verdict === 'Stop for today' && by('main').advice === 'Reduce' && by('main').to === 400, JSON.stringify([A.verdict, by('main')]));
+  // Stop-loss: 20 main bets down.
+  const down = mk(Array.from({ length: 25 }, () => ({ main: 100, money: -100 })));
+  A = C.advise(down, [down], { main: 100 });
+  ok('down £2,500 at £100 (25 bets): Stop for today', A.verdict === 'Stop for today' && /20 main bets/.test(A.why.join(' ')), JSON.stringify(A.why));
+  // Tiring: mistakes pile up in the second half.
+  const tired = mk(Array.from({ length: 24 }, (_, i) => ({ main: 100, money: i % 2 ? 100 : -100,
+    extra: i >= 18 ? { steps: [{ cards: ['10', '6'], answer: 'H', did: 'S', situation: 'Hard 16 v 10', ev_cost: 0.01 }] } : {} })));
+  A = C.advise(tired, [tired], { main: 100 });
+  ok('6 mistakes late, none early: Take a break', A.verdict === 'Take a break' && /second half/.test(A.why.join(' ')), JSON.stringify(A.why));
+  const bad3 = mk([{ main: 400, money: -400 }, { main: 400, money: -400 }, { main: 400, money: -400 }]);
+  ok('down £1,200 in 3 rounds at £400 (swing ±£797): "more than a normal swing", not "within"', /more than a normal swing \(about ±£797\), bad luck/.test(C.advise(bad3, [bad3], { main: 400 }).why.join(' ')), C.advise(bad3, [bad3], { main: 400 }).why.join(' '));
+  ok('no session yet: Keep playing, "No rounds yet"', C.advise(null, [], { main: 400 }).verdict === 'Keep playing');
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

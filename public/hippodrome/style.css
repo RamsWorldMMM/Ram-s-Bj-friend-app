@@ -596,3 +596,30 @@ body.table .cardkey, body.table .pickcard { background: #ECEFED; }
 body.table .suitkey { background: #ECEFED; }
 body.table .suitkey.on { background: #FFF4C2; }
 body.table .ex.black { color: var(--text); } body.table .ex.red { color: #FF7A7A; }
+
+/* The bet advisor (v1.4.74): always at the top of Bets. */
+.advisor { border: 2px solid var(--gold); border-radius: 16px; background: var(--panel); padding: 10px 12px; margin: 4px 0 12px; }
+.adv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.adv-head h2 { margin: 0; font-size: 17px; }
+.adv-when { font-size: 12px; color: var(--muted); }
+.adv-verdict { border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+.adv-verdict b { font-size: 20px; display: block; }
+.adv-verdict p { margin: 2px 0 0; font-size: 13px; }
+.adv-verdict.v-keep { background: #E3F5EA; } .adv-verdict.v-keep b { color: var(--win); }
+.adv-verdict.v-break { background: var(--gold-soft); } .adv-verdict.v-break b { color: #8A6400; }
+.adv-verdict.v-stop { background: var(--danger-soft); } .adv-verdict.v-stop b { color: var(--danger); }
+.adv-row { border-top: 1px solid var(--border); padding: 7px 0; }
+.adv-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adv-name { font-weight: 800; flex: 1; }
+.adv-chip { border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 800; border: 1px solid transparent; }
+.adv-chip.c-maintain { background: #E3F5EA; color: #0E6B44; border-color: #8FD3AA; }
+.adv-chip.c-reduce { background: var(--gold-soft); color: #7A5A00; border-color: var(--gold); }
+.adv-chip.c-remove { background: var(--danger-soft); color: var(--danger); border-color: #F0B9B9; }
+.adv-chip.c-off { background: #EEF1EF; color: var(--muted); }
+.adv-do { border: 1px solid var(--border); background: var(--panel); border-radius: 10px; padding: 4px 10px; font-weight: 800; font-size: 13px; color: var(--text); }
+.adv-row p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+.adv-foot { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+body.table .adv-verdict.v-keep { background: #0F3A24; } body.table .adv-verdict.v-keep b { color: #62DB9C; }
+body.table .adv-verdict.v-break b, body.table .adv-chip.c-reduce { color: #E9C866; }
+body.table .adv-chip.c-maintain { background: #0F3A24; color: #86DDB0; border-color: #2E7D52; }
+body.table .adv-chip.c-off { background: #1E2622; }

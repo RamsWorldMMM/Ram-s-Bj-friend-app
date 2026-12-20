@@ -1016,6 +1016,31 @@
   }
 
   // ------------------------------------------------------------- side bets
+  /* The bet advisor (v1.4.74): always at the top of Bets, worked out again from
+     his saved rounds each time it is drawn, so it moves after every round.
+     public/hippodrome/figures.js advise() does the working out. */
+  var ADV_CLS = { Maintain: 'maintain', Reduce: 'reduce', Remove: 'remove', Off: 'off', 'Not set': 'off' };
+  function advisorHTML(bi, x) {
+    var nights = nightsAll(), v = findVisit(loadReal());
+    var A2 = F.advise(v, nights, x);
+    var vc = A2.verdict === 'Stop for today' ? 'v-stop' : A2.verdict === 'Take a break' ? 'v-break' : 'v-keep';
+    var when = A2.updated ? new Date(A2.updated) : null;
+    var hhmm = when ? ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2) : '';
+    return '<section class="advisor" id="betAdvisor" aria-live="polite"><div class="adv-head"><h2>Bet advisor' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</h2>'
+      + '<span class="adv-when">' + (A2.rounds ? 'after round ' + A2.rounds + (hhmm ? ' · ' + hhmm : '') : 'updates after every round') + '</span></div>'
+      + '<div class="adv-verdict ' + vc + '" id="advVerdict"><b>' + esc(A2.verdict) + '</b><p>' + A2.why.map(esc).join(' ') + '</p></div>'
+      + A2.bets.map(function (b) {
+        var chip = b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '');
+        var act = (b.advice === 'Reduce' && b.to) || b.advice === 'Remove'
+          ? '<button type="button" class="adv-do" data-bset="' + b.key + '" data-v="' + (b.to || 0) + '">' + (b.advice === 'Remove' ? 'Remove it' : 'Set ' + money(b.to)) + '</button>' : '';
+        return '<div class="adv-row" data-adv="' + b.key + '"><div class="adv-top"><span class="adv-name">' + esc(b.label) + (b.stake ? ' ' + money(b.stake) : '') + '</span>'
+          + '<span class="adv-chip c-' + (ADV_CLS[b.advice] || 'off') + '">' + esc(chip) + '</span>' + act + '</div>'
+          + '<p>' + b.reasons.map(esc).join(' ') + '</p></div>';
+      }).join('')
+      + (A2.cost_per_round ? '<p class="adv-foot">At these bets the table costs you about <b>' + money(A2.cost_per_round) + ' a round</b> on average (' + money(Math.round(A2.expected_per_100_rounds)) + ' per 100 rounds). '
+        + 'Every bet here loses over time, so the advisor never says raise one.</p>' : '')
+      + '</section>';
+  }
   function renderSide() {
     var e = null, edge = null;
     try { var shoe = A.newShoe(6); e = A.sideBets(shoe); edge = A.edge(shoe); } catch (x) { e = null; }
@@ -1041,8 +1066,8 @@
           return '<button type="button" class="bp' + (x[k] === v ? ' on' : '') + '" data-bset="' + k + '" data-v="' + v + '">£' + v.toLocaleString('en-GB') + '</button>';
         }).join('') + '</div>';
     };
-    $('tab-side').innerHTML =
-      (look.boxes.length > 1 ? '<div class="betboxes">' + look.boxes.map(function (b2, i) {
+    $('tab-side').innerHTML = advisorHTML(bi, x)
+      + (look.boxes.length > 1 ? '<div class="betboxes">' + look.boxes.map(function (b2, i) {
         return '<button type="button" class="betbox' + (i === bi ? ' on' : '') + '" data-betbox="' + i + '">Box ' + (i + 1) + '</button>';
       }).join('') + '</div>' : '')
       + '<div class="betcard" id="betCard"><div class="bc-top"><b>Box ' + (bi + 1) + '</b><span>Bets remembered automatically</span></div>'
@@ -1266,6 +1291,7 @@
       if (changed) saveReal(D);
       pulled = true;
       if (!$('tab-history').hidden) renderHistory();
+      if (!$('tab-side').hidden) renderSide();          // the bet advisor with his other phone's rounds too
     }).catch(function () { /* no signal: this phone's nights */ });
   }
 
