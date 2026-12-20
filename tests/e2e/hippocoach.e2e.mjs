@@ -92,7 +92,17 @@ await page.click('#askSave');
 ok('…"+ Add", a short name and what to do, Save: a chip "Stop side bets?"', (await page.$$eval('#askBox .ac-name', (b) => b.map((x) => x.textContent).join())) === 'Stop side bets?');
 await page.click('#askBox [data-sugg="Top mistakes"]');
 ok('…a suggestion with one tap: "Top mistakes" is a chip too', (await page.$$eval('#askBox .ac-name', (b) => b.map((x) => x.textContent).join())) === 'Stop side bets?,Top mistakes');
+ok('the answers say which analysis they are: "Latest analysis · 21:04 · 1 round"', /^Latest analysis · \d\d:\d\d · 1 round/.test(await page.textContent('#coachWhen')), await page.textContent('#coachWhen').catch(() => ''));
+// Slow the next answer down, to see what shows while it comes.
+await page.route('**/api/card/analyse', async (route) => { await new Promise((r) => setTimeout(r, 2500)); await route.continue(); });
 await page.click('#coachRun');
+await page.waitForSelector('#coachBusy', { timeout: 5000 }).catch(() => {});
+ok('while a new analysis comes: "Analysing your session…", the old answers greyed and said to be the previous ones', /Analysing your session, with the last round…/.test(await page.textContent('#coachBusy'))
+  && /The answers below are the previous ones \(\d\d:\d\d · 1 round\)/.test(await page.textContent('#coachBusy')) && !!(await page.$('#coachAnswers.stale')),
+  await page.textContent('#coachBusy').catch(() => ''));
+await page.waitForSelector('#coachWhen', { timeout: 20000 }).catch(() => {});
+await page.unroute('**/api/card/analyse');
+ok('…then the new one, in full colour: "Latest analysis · … · updated just now"', /updated just now/.test(await page.textContent('#coachWhen')) && !(await page.$('#coachAnswers.stale')) && !(await page.$('#coachBusy')));
 ok('"Analyse with AI": asked again, with his request', await waitCoach(2) && cardRows().length === 2);
 await page.waitForFunction(() => /Your instructions\n/.test(document.getElementById('coachPanel').innerText), null, { timeout: 30000 }).catch(() => {});
 rows = cardRows(); A = JSON.parse(rows[1].analysis_json);

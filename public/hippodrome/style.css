@@ -515,3 +515,11 @@ span.ask-note { margin: 0; }
 #roundNote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .rn-btns { display: inline-flex; gap: 10px; align-items: center; margin-left: auto; }
 .small-btn { padding: 6px 12px; font-size: 14px; border-radius: 10px; }
+/* v1.4.67: which analysis it is; the old one greyed while a new one comes. */
+.coach-busy { display: flex; gap: 10px; align-items: flex-start; background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 12px; padding: 8px 10px; margin: 8px 0; }
+.coach-busy b { display: block; font-size: 14px; } .coach-busy small { display: block; color: #5A4300; font-size: 12px; margin-top: 2px; }
+.spin { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; border: 3px solid rgba(201,162,39,.35); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.coach-answers.stale { opacity: .4; filter: grayscale(.6); pointer-events: none; }
+.coach-when { font-size: 12px; font-weight: 700; color: var(--muted); margin: 8px 0 2px; }
+.coach-when.fresh { color: var(--win); }

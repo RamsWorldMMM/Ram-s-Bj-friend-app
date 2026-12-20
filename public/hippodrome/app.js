@@ -1399,10 +1399,19 @@
       + askHTML();
     if (signedIn === false) html += '<p class="muted">The AI coach needs your account. <button type="button" class="link" id="signInOpen">Sign in</button></p>';
     if (coach.error) html += '<p class="warn">' + esc(coach.error) + '</p>';
-    if (coach.busy && !a) html += '<p class="muted">Looking at this session…</p>';
+    // Which analysis this is (v1.4.67): while a new one is coming, the old answers are greyed and said to be the previous ones.
+    var hhmm = function (d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+    var what = a ? (coach.at ? hhmm(coach.at) : '') + (a.rounds ? (coach.at ? ' · ' : '') + a.rounds + ' round' + (a.rounds === 1 ? '' : 's') : '') : '';
+    if (coach.busy) {
+      html += '<div class="coach-busy" id="coachBusy" role="status"><span class="spin" aria-hidden="true"></span><div><b>Analysing your session, with the last round…</b>'
+        + (a ? '<small>The answers below are the previous ones' + (what ? ' (' + esc(what) + ')' : '') + '. They update in a few seconds.</small>' : '<small>A few seconds.</small>') + '</div></div>';
+    } else if (a) {
+      var fresh = coach.at && Date.now() - coach.at.getTime() < 60000;
+      html += '<div class="coach-when' + (fresh ? ' fresh' : '') + '" id="coachWhen">Latest analysis' + (what ? ' · ' + esc(what) : '') + (fresh ? ' · updated just now' : '') + '</div>';
+    }
     if (a) {
       var row = function (t, v) { return v ? '<div class="coach-row"><h3>' + t + '</h3><p>' + esc(v) + '</p></div>' : ''; };
-      html += (a.your_request ? row('Your instructions', a.your_request) : '')
+      html += '<div class="coach-answers' + (coach.busy ? ' stale' : '') + '" id="coachAnswers">' + (a.your_request ? row('Your instructions', a.your_request) : '')
         + row('This session', a.summary)
         + row('Where the money goes', a.where_the_money_goes)
         + ((a.side_bets_advice || []).length ? '<div class="coach-row"><h3>Side bets</h3>' + a.side_bets_advice.map(function (x) {
@@ -1411,8 +1420,7 @@
         + row('Where the mistakes are', a.where_mistakes_happen)
         + row('Behaviour', a.behaviour)
         + ((a.next_actions || []).length ? '<div class="coach-row"><h3>Next</h3><ul>' + a.next_actions.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '')
-        + '<p class="muted small">' + (coach.at ? 'Looked at ' + ('0' + coach.at.getHours()).slice(-2) + ':' + ('0' + coach.at.getMinutes()).slice(-2) : '')
-        + (a.rounds ? ' · ' + a.rounds + ' round' + (a.rounds === 1 ? '' : 's') + ' of the session on ' + esc(a.session || a.night || '') : '') + '</p>';
+        + '</div>';
     }
     return html + '</section>';
   }
