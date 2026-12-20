@@ -37,6 +37,7 @@ const PW = 'e2e-coach-123';
 const mock = /"model":"mock"|mock/.test(JSON.stringify(await (await fetch(BASE + '/api/health')).json())) || process.env.BJF_E2E_MOCK === '1';
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE, permissions: ['clipboard-read', 'clipboard-write'] });
+await context.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
 const login = await context.request.post('/api/login', { data: { username: 'coachtest', password: PW } });
 const page = await context.newPage();
 const errors = [];
@@ -130,6 +131,7 @@ await page.waitForSelector('#tab-lookup .pad');
 await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
 ok('after a reload the strip shows the advice and the AI\'s latest line', /Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+await ctx2.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
 await ctx2.request.post('/api/login', { data: { username: 'coachtest', password: PW } });
 const p2 = await ctx2.newPage();
 await p2.goto('/hippodrome/');
@@ -183,6 +185,7 @@ ok('…so once that visit is deleted, its analyses are not his latest any more',
 console.log('\nSIGNING IN ON THE CARD (v1.4.61)');
 {
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctx3.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
   const p3 = await ctx3.newPage();
   await p3.goto('/hippodrome/');
   await p3.waitForSelector('#tab-lookup .pad');

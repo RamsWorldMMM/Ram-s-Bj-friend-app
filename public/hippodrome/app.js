@@ -823,7 +823,55 @@
     var tn = $('tonight');                     // drawn before this tap's hand was saved: again, now
     if (tn) tn.outerHTML = tonightHTML();
     coachAfterRound();
+    maybePop();
   }
+  /* The round's result, in a pop-up (v1.4.79): as soon as every hand he played
+     has its result, once per round: won or lost (each box, the side bets), then
+     the bet advice (the AI's line fills in when it answers), then Next round or
+     Bets. × closes it to look at the table (Undo, the dealer's last cards);
+     nothing starts by itself. */
+  var POPKEY = 'bjfHippo.popped', popped = '';
+  try { popped = localStorage.getItem(POPKEY) || ''; } catch (e) { /* storage off */ }
+  function popOn() { try { return localStorage.getItem('bjfHippo.roundPop') !== 'off'; } catch (e) { return true; } }
+  function roundResult() {
+    var played = look.boxes.filter(function (b) { return b.hands[0].cards.length; });
+    if (!played.length) return null;
+    var units = 0, pounds = 0, inPounds = true, side = 0, parts = [];
+    for (var i = 0; i < look.boxes.length; i++) {
+      var b = look.boxes[i];
+      if (!b.hands[0].cards.length) continue;
+      var n = boxNet(b), m = mainOf(b);
+      if (n == null) return null;
+      units += n;
+      if (m) pounds += n * m; else inPounds = false;
+      side += sideNet(b);
+      parts.push((look.boxes.length > 1 ? 'Box ' + (i + 1) + ' ' : '') + (b.hands.length > 1 ? netShort(n, m).toLowerCase() : resultText(outcome(b.hands[0]), m).toLowerCase()));
+    }
+    if (side) parts.push('side bets ' + signed(side));
+    var all = inPounds ? pounds + side : null;
+    return { all: all, units: units, parts: parts, sig: look.roundId + ':' + JSON.stringify([units, pounds, side]) };
+  }
+  function maybePop() {
+    if (!popOn() || $('roundPop') || $('tab-lookup').hidden) return;
+    var r = roundResult();
+    if (!r || r.sig === popped) return;
+    popped = r.sig;
+    try { localStorage.setItem(POPKEY, popped); } catch (e) { /* storage off */ }
+    var big = r.all != null ? (r.all > 0 ? 'You won ' + money(r.all) : r.all < 0 ? 'You lost ' + money(r.all) : 'Even: no money won or lost')
+      : r.units > 0 ? 'You won ' + bets(r.units) : r.units < 0 ? 'You lost ' + bets(r.units) : 'Push';
+    var d = document.createElement('div');
+    d.id = 'roundPop';
+    d.className = 'sheet pop';
+    d.innerHTML = '<div class="sheet-box pop-box" role="dialog" aria-label="Round finished">'
+      + '<button type="button" class="pop-x" id="popClose" aria-label="Close and look at the table">×</button>'
+      + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
+      + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
+      + adviceHTML('popAdvice', false)
+      + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Bets</button></div></div>';
+    document.body.appendChild(d);
+  }
+  function closePop() { var d = $('roundPop'); if (d) d.remove(); }
+
   /* Nothing starts over by itself (v1.4.66). A new round only on Next round
      (or Clear); a card that does not fit this round says why and changes
      nothing. Before, a card after the round was over started a new round, a
@@ -1487,7 +1535,8 @@
      has on as a chip, and one line: the AI's word once it has seen the last
      round, else the main reason. Tap a chip for the Bets tab. */
   var STRIP_LABEL = { main: 'Main', pairs: 'Pairs', trilux: 'TriLux', super3: 'Super3' };
-  function coachStrip() {
+  function coachStrip() { return adviceHTML('coachStrip', true); }
+  function adviceHTML(id, links) {
     var bi = Math.min(look.active, look.boxes.length - 1), x = stakeOf(bi);
     var A2 = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true });
     var on = A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
@@ -1501,11 +1550,11 @@
     var line = coach.busy ? '<span class="cs-busy">AI coach is looking at the last round…</span>'
       : fresh ? '<span class="cs-next"><b class="cs-ai">AI</b> ' + esc(a.session_call.why) + '</span>'
         : '<span class="cs-next">' + esc(A2.verdict !== 'Keep playing' ? A2.why[0] : worst ? worst.label + ': ' + worst.reasons[0] : A2.why[0] || '') + '</span>';
-    return '<div class="coach-strip" id="coachStrip"><span class="cs-title">AI coach' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</span>'
+    return '<div class="coach-strip" id="' + id + '"><span class="cs-title">AI coach' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</span>'
       + '<span class="cs-verdict ' + vc + '">' + esc(A2.verdict) + '</span>' + chips + line
-      + '<span class="cs-links"><button type="button" class="link" data-tab="side">bets</button>'
-      + (signedIn === false ? '<button type="button" class="link" id="stripSignIn">sign in for the AI</button>' : '')
-      + '<button type="button" class="link" data-tab="history">more</button></span></div>';
+      + (links ? '<span class="cs-links"><button type="button" class="link" data-tab="side">bets</button>'
+        + (signedIn === false ? '<button type="button" class="link" id="stripSignIn">sign in for the AI</button>' : '')
+        + '<button type="button" class="link" data-tab="history">more</button></span>' : '') + '</div>';
   }
 
   /** His instructions as chips, + Add, one-tap suggestions; the form when adding or editing. */
@@ -1613,6 +1662,8 @@
     if (an) { an.disabled = coach.busy; an.textContent = coach.busy ? 'Analysing…' : 'Analyse with AI'; }
     var st = $('coachStrip'), pn = $('coachPanel');
     if (st) st.outerHTML = coachStrip();
+    var pa = $('popAdvice');
+    if (pa) pa.outerHTML = adviceHTML('popAdvice', false);
     else if (!$('tab-lookup').hidden && coachStrip()) renderLookup();
     if (pn) pn.outerHTML = coachPanel();
     if (!$('tab-side').hidden && !(document.activeElement && document.activeElement.classList.contains('bval'))) renderSide();   // the bet advisor's AI lines (v1.4.77)
@@ -1636,6 +1687,15 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvent = e; var b = $('installBtn'); if (b) b.hidden = false; });
 
   document.addEventListener('click', function (e) {
+    // The round pop-up (v1.4.79): its buttons, a bet in it (to Bets), × or outside it close it.
+    var rp = $('roundPop');
+    if (rp) {
+      if (e.target.id === 'popNext') { closePop(); act(newRound); return; }
+      if (e.target.id === 'popBets') { closePop(); showTab('side'); return; }
+      if (e.target.id === 'popClose' || e.target === rp) { closePop(); return; }
+      if (e.target.closest('#roundPop [data-tab]')) closePop();
+      else if (e.target.closest('#roundPop')) return;
+    }
     if (hint && e.target.closest('button, [data-edit], [data-target]')) { hint = ''; var rn = $('roundNote'); if (rn) rn.remove(); }
     var ce = e.target.closest('[data-edit]');
     if (ce) {
@@ -1709,6 +1769,7 @@
     if (t.id === 'clearBtn' || t.id === 'nextRound' || t.id === 'nextRound2') { act(newRound); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
   document.addEventListener('submit', function (e) {
     if (e.target.id === 'signinForm') { e.preventDefault(); signIn(); }
   });

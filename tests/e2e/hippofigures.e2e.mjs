@@ -15,6 +15,7 @@ const J = (x) => JSON.stringify(x);
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE, permissions: ['clipboard-read', 'clipboard-write'] });
+await context.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
 // The screen wake lock, watched: how often it is asked for and let go.
 await context.addInitScript(() => {
   window.__wake = { asked: 0, released: 0, held: null };
@@ -213,6 +214,42 @@ await page.click('#nextRound');
 await K('you', '10'); await K('you', '9'); await K('dealer', '7'); await K('dealer', '10');
 await page.click('[data-tab="side"]');
 ok('after another round it has moved on: "after round 5"', /after round 5/.test(await adv()), (await adv()).slice(0, 120));
+console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
+{
+  const ctxP = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  const pp = await ctxP.newPage();
+  pp.on('pageerror', (e) => errors.push(String(e)));
+  const KP = async (who, r) => { if (!(await pp.$(`#keys [data-${who}="${r}"]`))) await pp.click(`.seg-${who}`); await pp.click(`#keys [data-${who}="${r}"]`); if (await pp.$('#pickSkip')) await pp.click('#pickSkip'); };
+  const tp = async (sel) => ((await pp.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  const KSP = async (who, r, st) => { if (!(await pp.$(`#keys [data-${who}="${r}"]`))) await pp.click(`.seg-${who}`); await pp.click(`#keys [data-${who}="${r}"]`); await pp.click(`#pickRow [data-pick-suit="${st}"]`); };
+  await pp.goto('/hippodrome/'); await pp.waitForSelector('#tab-lookup .pad');
+  await pp.click('[data-tab="side"]');
+  for (const [k, v] of [['main', '400'], ['pairs', '100'], ['trilux', '0'], ['super3', '0']]) await pp.click(`#betCard [data-bset="${k}"][data-v="${v}"]`);
+  await pp.click('[data-tab="lookup"]');
+  await KSP('you', '10', 'S'); await KSP('dealer', '7', 'H'); await KSP('you', '9', 'D');
+  ok('mid-round (19 v 7, dealer to draw): no pop-up', !(await pp.$('#roundPop')));
+  await KSP('dealer', '10', 'C');
+  ok('the round done (19 v 17): a pop-up, "You won £300" (£400 won, Pairs £100 lost)', /^Round finished · dealer 17 You won £300 won £400 · side bets −£100$/i.test(await tp('#roundPop .pop-result')), await tp('#roundPop .pop-result'));
+  ok('…then the bet advice: Keep playing, Main £400 Maintain, Pairs £100 Remove', /KEEP PLAYING|Keep playing/.test(await tp('#popAdvice')) && /Main £400 Maintain Pairs £100 Remove/.test(await tp('#popAdvice')), await tp('#popAdvice'));
+  ok('…and "Next round" and "Bets"', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Bets');
+  await pp.click('#popClose');
+  ok('× closes it: the table as it was (19 v 17), and it does not come back by itself', !(await pp.$('#roundPop')) && /Won £400/.test(await tp('#answer')));
+  await pp.click('.seg-you');
+  ok('…tapping on does not bring it back either', !(await pp.$('#roundPop')));
+  await pp.reload(); await pp.waitForSelector('#tab-lookup .pad');
+  ok('…nor a reload', !(await pp.$('#roundPop')));
+  await pp.click('#nextRound');
+  await KP('you', '10'); await KP('dealer', '6'); await KP('you', '6'); await KP('you', '10');    // 26: bust, over at once
+  ok('a bust: the pop-up at once, "You lost £400" (no suits tapped: Pairs not settled)', /You lost £400/.test(await tp('#roundPop .pop-result')), await tp('#roundPop .pop-result'));
+  await pp.click('#popNext');
+  ok('"Next round" in it: closed, a new round, the table empty', !(await pp.$('#roundPop')) && !(await pp.$('.felt .seat-you .card')) && /Tap your cards/.test(await tp('#answer')));
+  await KP('you', '10'); await KP('dealer', '6'); await KP('you', '7'); await pp.click('[data-did="S"]'); await KP('dealer', '10'); await KP('dealer', '10');
+  await pp.click('#popBets');
+  ok('"Bets" in it: closed, on the Bets tab with the Bet advisor', !(await pp.$('#roundPop')) && !(await pp.isHidden('#tab-side')) && !!(await pp.$('#betAdvisor')));
+  await pp.click('[data-tab="lookup"]');
+  ok('…and back on Lookup it does not pop up again for that round', !(await pp.$('#roundPop')));
+  await ctxP.close();
+}
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);

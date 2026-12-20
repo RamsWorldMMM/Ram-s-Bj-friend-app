@@ -653,3 +653,18 @@ body.table .adv-chip.c-off { background: #1E2622; }
 body.table .cs-chip.c-maintain, body.table .cs-verdict.v-keep { background: #0F3A24; color: #86DDB0; border-color: #2E7D52; }
 body.table .cs-chip.c-reduce, body.table .cs-verdict.v-break { background: #2A220A; color: #E9C866; }
 body.table .cs-chip.c-remove, body.table .cs-verdict.v-stop { background: #3A1515; color: #FF9A9A; border-color: #7A2E2E; }
+
+/* The round's result, in a pop-up (v1.4.79). */
+.sheet.pop { align-items: center; padding: 14px; }
+.pop-box { position: relative; padding: 16px 14px 14px; }
+.pop-x { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 26px; line-height: 1; color: var(--muted); }
+.pop-result { border-radius: 14px; padding: 10px 12px; text-align: center; margin: 4px 0 10px; background: #EEF1EF; }
+.pop-result small { display: block; color: var(--muted); font-size: 13px; }
+.pop-result b { display: block; font-size: 30px; line-height: 1.15; margin: 2px 0; }
+.pop-result p { margin: 0; font-size: 14px; }
+.pop-result.res-win { background: #CDEFD9; } .pop-result.res-win b { color: var(--win); }
+.pop-result.res-lose { background: var(--danger-soft); } .pop-result.res-lose b { color: var(--danger); }
+.pop-box .coach-strip { margin: 0 0 12px; }
+.pop-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.pop-btns .primary { font-size: 18px; padding: 14px; }
+body.table .pop-result { background: #1E2622; } body.table .pop-result.res-win { background: #0F3A24; } body.table .pop-result.res-lose { background: #3A1515; }
