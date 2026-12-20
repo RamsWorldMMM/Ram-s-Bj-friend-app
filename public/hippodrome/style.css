@@ -830,3 +830,9 @@ body.table .conf.c0 { background: #1E2622; } body.table .conf.c1 { color: #E9C86
 .pbr-advice { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); }
 .pbr-advice .cs-chip { font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 @media (min-width: 600px) { .pbr-advice .cs-chip { font-size: 15px; padding: 3px 11px; } }
+
+/* Table mode, the chart (v1.4.95): its cells keep their colours (the legend's
+   code) and take dark letters; the light text of table mode vanished on them. */
+body.table .c-H, body.table .c-S, body.table .c-D, body.table .c-P, body.table .c-R { color: #0F1A15; }
+body.table table.chart th, body.table table.chart td { border-color: #33423A; }
+body.table td.hl { outline-color: #F5D76E; }

@@ -106,6 +106,15 @@ await page.click('#tableMode');
 ok('tapped again: the normal screen, and the screen may sleep again', !(await page.evaluate(() => document.body.classList.contains('table')))
   && (await page.evaluate(() => window.__wake.released)) === 1 && (await text('#tableMode')) === 'Table mode');
 await page.click('#tableMode');      // on for the rest: everything below also works in table mode
+await page.click('[data-tab="chart"]');
+ok('table mode, the chart: its letters readable on their coloured cells (v1.4.95)', await page.evaluate(() => {
+  const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+  return [...document.querySelectorAll('#tab-chart td[class^="c-"]')].every((td) => {
+    const a = lum(getComputedStyle(td).color), b = lum(getComputedStyle(td).backgroundColor);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5;
+  });
+}));
+await page.click('[data-tab="lookup"]');
 await page.click('#clearBtn');
 
 console.log('\nSIDE BETS: TYPED, IN £5s (v1.4.71)');
