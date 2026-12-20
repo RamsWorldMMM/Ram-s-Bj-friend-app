@@ -294,7 +294,10 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   await pp.click('#popBets');
   ok('"Bets" in it: closed, on the Bets tab with the Bet advisor', !(await pp.$('#roundPop')) && !(await pp.isHidden('#tab-side')) && !!(await pp.$('#betAdvisor')));
   await pp.click('[data-tab="lookup"]');
-  ok('…and back on Lookup it does not pop up again for that round', !(await pp.$('#roundPop')));
+  ok('…and back on Lookup the next round is ready: the table empty, no pop-up (v1.4.93)', !(await pp.$('#roundPop')) && !(await pp.$('.felt .seat-you .card'))
+    && /Tap your cards/.test(await tp('#answer')), await tp('#answer'));
+  await pp.click('#undoBtn');
+  ok('…and Undo still brings that round back', !!(await pp.$('.felt .seat-you .card')));
   await ctxP.close();
 }
 ok('no page errors', errors.length === 0, errors.join(' | '));

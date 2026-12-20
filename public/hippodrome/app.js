@@ -2016,9 +2016,12 @@
     var rp = $('roundPop');
     if (rp) {
       if (e.target.id === 'popNext') { closePop(); act(newRound); return; }
-      if (e.target.id === 'popBets') { closePop(); showTab('side'); return; }
+      // To Bets from the pop-up (v1.4.93) is on to the next round too: the table is
+      // cleared, so back on Lookup it is ready for the new round at the new bets.
+      if (e.target.id === 'popBets') { closePop(); act(newRound); showTab('side'); return; }
       if (e.target.id === 'popClose' || e.target === rp) { closePop(); return; }
-      if (e.target.closest('#roundPop [data-tab]')) closePop();
+      var toTab = e.target.closest('#roundPop [data-tab]');
+      if (toTab) { closePop(); if (toTab.dataset.tab === 'side') act(newRound); }
       else if (e.target.closest('#roundPop')) return;
     }
     if (hint && e.target.closest('button, [data-edit], [data-target]')) { hint = ''; var rn = $('roundNote'); if (rn) rn.remove(); }
