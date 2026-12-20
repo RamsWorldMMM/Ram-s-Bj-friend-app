@@ -1950,6 +1950,27 @@
   try { tableSaved = localStorage.getItem(TKEY) === '1'; } catch (e) { /* storage off */ }
   setTable(tableSaved);
 
+  /* Tablets (v1.4.87): as on the practice game, a touch screen 900px or wider
+     held upright is laid out at 800px and scaled to fill it (with the tablet
+     sizes), instead of a narrow strip with wide margins. */
+  function fitTablet() {
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'viewport'; document.head.appendChild(meta); }
+    if (!fitTablet.orig) fitTablet.orig = meta.getAttribute('content') || 'width=device-width, initial-scale=1';
+    var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var upright = !!(window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
+    var tablet = touch && upright && Math.min(screen.width, screen.height) >= 900;
+    var want = tablet ? 'width=800' : fitTablet.orig;
+    if (meta.getAttribute('content') !== want) meta.setAttribute('content', want);
+    document.documentElement.style.zoom = '';
+    // A browser that ignores it (a "desktop site" setting): zoom the page instead.
+    if (tablet) setTimeout(function () {
+      if (window.innerWidth >= 900) document.documentElement.style.zoom = String(Math.round(Math.min(1.8, window.innerWidth / 800) * 100) / 100);
+    }, 250);
+  }
+  fitTablet();
+  window.addEventListener('orientationchange', function () { setTimeout(fitTablet, 200); });
+
   if (!restoreRound()) look.roundId = uid().slice(0, 12);
   showTab('lookup');
   coachLoad();

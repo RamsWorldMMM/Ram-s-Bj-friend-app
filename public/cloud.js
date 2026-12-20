@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.86";
+  var APP_VERSION = "Ram's BJ Friend v1.4.87";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -1729,6 +1729,29 @@
     renderAnalysis(null);
     loadHistory();
   };
+
+  /* Tablets (v1.4.87): a touch screen 900px or wider, held upright, is laid
+     out at 820px and scaled to fill it, so the game picks its tablet layout
+     instead of the wide laptop one with small text (Ram's tablet reports about
+     1200px). Only the page's size changes: nothing in the game is touched.
+     Laptops (no touch), phones and tablets on their side are left as they are. */
+  function fitTablet() {
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'viewport'; document.head.appendChild(meta); }
+    if (!fitTablet.orig) fitTablet.orig = meta.getAttribute('content') || 'width=device-width, initial-scale=1';
+    var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var upright = !!(window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
+    var tablet = touch && upright && Math.min(screen.width, screen.height) >= 900;
+    var want = tablet ? 'width=820' : fitTablet.orig;
+    if (meta.getAttribute('content') !== want) meta.setAttribute('content', want);
+    document.documentElement.style.zoom = '';
+    // A browser that ignores it (a "desktop site" setting): zoom the page instead.
+    if (tablet) setTimeout(function () {
+      if (window.innerWidth >= 900) document.documentElement.style.zoom = String(Math.round(Math.min(1.8, window.innerWidth / 820) * 100) / 100);
+    }, 250);
+  }
+  fitTablet();
+  window.addEventListener('orientationchange', function () { setTimeout(fitTablet, 200); });
 
   function boot() {
     /* global state */
