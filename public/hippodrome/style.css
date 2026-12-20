@@ -753,3 +753,35 @@ body { min-height: 100vh; }
   .round-done .primary, .round-done .ai-now { font-size: 22px; padding: 18px 8px; }
   body.table .answer-big { font-size: 64px; } body.table .answer.done .answer-big { font-size: 40px; }
 }
+
+/* The round pop-up, bigger, box by box (v1.4.86). */
+.sheet.pop .pop-box { max-width: 560px; max-height: calc(100vh - 28px); overflow-y: auto; }
+.pop-boxes { margin: 0 0 10px; display: grid; gap: 8px; }
+.pb-dealer-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pbr { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; background: var(--panel); }
+.pbr.res-win { border-color: #8FD3AA; } .pbr.res-lose { border-color: #F0B9B9; }
+.pbr-head { display: flex; align-items: baseline; gap: 8px; }
+.pbr-bets { flex: 1; font-size: 13px; color: var(--muted); }
+.pbr-net { font-weight: 800; font-size: 17px; }
+.pbr.res-win .pbr-net { color: var(--win); } .pbr.res-lose .pbr-net { color: var(--danger); }
+.pbr-hand { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pbr-lab { font-size: 12px; color: var(--muted); font-weight: 700; }
+.pbr-tot { font-weight: 700; font-size: 14px; }
+.pbr-res { margin-left: auto; font-weight: 700; font-size: 14px; }
+.pbr-steps, .pbr-sides { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.pbr-step, .pbr-side { font-size: 12px; border-radius: 999px; padding: 2px 8px; border: 1px solid var(--border); }
+.pbr-step.ok { color: #0E6B44; } .pbr-step.bad { color: var(--danger); border-color: #F0B9B9; }
+.pbr-side.up { color: #0E6B44; border-color: #8FD3AA; } .pbr-side.down { color: var(--muted); }
+body.table .pbr-step.ok, body.table .pbr-side.up { color: #86DDB0; border-color: #2E7D52; }
+body.table .pbr-step.bad { border-color: #7A2E2E; }
+@media (min-width: 600px) {
+  .sheet.pop { align-items: center; }
+  .sheet.pop .pop-box { max-width: 720px; padding: 22px 22px 18px; }
+  .pop-result b { font-size: 40px; } .pop-result small, .pop-result p { font-size: 17px; }
+  .pb-dealer-row, .pbr-tot, .pbr-res { font-size: 18px; }
+  .pbr { padding: 12px 14px; } .pbr-head b { font-size: 19px; } .pbr-bets { font-size: 15px; } .pbr-net { font-size: 22px; }
+  .pbr-step, .pbr-side { font-size: 15px; padding: 3px 10px; }
+  .pop-boxes .hcard { width: 40px; height: 54px; } .pop-boxes .hcard b { font-size: 18px; } .pop-boxes .hcard i { font-size: 17px; }
+  .pop-btns .primary, .pop-btns .ai-now { font-size: 22px; padding: 18px; }
+  .pop-box .coach-strip { font-size: 16px; } .pop-box .coach-strip .cs-chip, .pop-box .cs-verdict { font-size: 15px; }
+}

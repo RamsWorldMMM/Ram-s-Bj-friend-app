@@ -251,6 +251,11 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   await KSP('dealer', '10', 'C');
   ok('the round done (19 v 17): a pop-up, "You won £300" (£400 won, Pairs £100 lost)', /^Round finished · dealer 17 You won £300 won £400 · side bets −£100$/i.test(await tp('#roundPop .pop-result')), await tp('#roundPop .pop-result'));
   ok('…then the bet advice: Keep playing, Main £400 Maintain, Pairs £100 Remove', /KEEP PLAYING|Keep playing/.test(await tp('#popAdvice')) && /Main £400 Maintain Pairs £100 Remove/.test(await tp('#popAdvice')), await tp('#popAdvice'));
+  ok('…box by box (v1.4.86): the dealer\'s cards and total, then Box 1: its bets, its cards with suits, 19, "Won £400", +£300',
+    /^Dealer 7 ♥ 10 ♣ 17/.test(await tp('#popBoxes .pb-dealer-row')) && /^Box 1 £400 · Pairs £100 \+£300/.test(await tp('[data-popbox="1"] .pbr-head'))
+    && /10 ♠ 9 ♦ 19 Won £400/.test(await tp('[data-popbox="1"] .pbr-hand')), (await tp('#popBoxes')).slice(0, 200));
+  ok('…each decision against the card ("✓ Hard 19 v 7: stood") and each side bet ("Pairs £100: lost")', /✓ Hard 19 v 7: stood/.test(await tp('[data-popbox="1"] .pbr-steps'))
+    && /Pairs £100: lost/.test(await tp('[data-popbox="1"] .pbr-sides')), await tp('[data-popbox="1"]'));
   ok('…and "Next round" and "Bets"', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Bets');
   await pp.click('#popClose');
   ok('× closes it: the table as it was (19 v 17), and it does not come back by itself', !(await pp.$('#roundPop')) && /Won £400/.test(await tp('#answer')));

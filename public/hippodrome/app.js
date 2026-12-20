@@ -866,11 +866,53 @@
       + '<button type="button" class="pop-x" id="popClose" aria-label="Close and look at the table">×</button>'
       + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
+      + popBoxesHTML()
       + adviceHTML('popAdvice', false)
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Bets</button></div></div>';
     document.body.appendChild(d);
   }
   function closePop() { var d = $('roundPop'); if (d) d.remove(); }
+  /* Each box in the pop-up (v1.4.86), as the practice game shows a round: the
+     dealer's cards, then for every box its bets, its cards with their suits and
+     total, the result in £, each decision against the card, and what each
+     side bet did. */
+  function popBoxesHTML() {
+    var html = '<div class="pop-boxes" id="popBoxes"><div class="pb-dealer-row"><b>Dealer</b>' + minis(look.dealer, look.dealerSuits)
+      + '<span class="pbr-tot">' + (look.dealer.length > 1 ? esc(tot(look.dealer)) : 'face-up card') + '</span></div>';
+    look.boxes.forEach(function (b, i) {
+      if (!b.hands[0].cards.length) return;
+      var m = mainOf(b), x = stakeOf(i), n = boxNet(b), side = sideNet(b);
+      var all = m ? n * m + side : null;
+      var betsTxt = [m ? money(m) : 'no main bet', x.pairs ? 'Pairs ' + money(x.pairs) : '', x.trilux ? 'TriLux ' + money(x.trilux) : '', x.super3 && x.trilux ? 'Super3 ' + money(x.super3) : '']
+        .filter(Boolean).join(' · ');
+      html += '<div class="pbr ' + resCls(all != null ? all : n) + '" data-popbox="' + (i + 1) + '"><div class="pbr-head"><b>Box ' + (i + 1) + '</b><span class="pbr-bets">' + esc(betsTxt) + '</span>'
+        + '<span class="pbr-net">' + (all != null ? signedMoney(all) : esc(netShort(n, m))) + '</span></div>';
+      b.hands.forEach(function (h, j) {
+        var o = outcome(h);
+        html += '<div class="pbr-hand">' + (b.hands.length > 1 ? '<span class="pbr-lab">Hand ' + (j + 1) + '</span>' : '') + minis(h.cards, h.suits)
+          + '<span class="pbr-tot">' + esc(tot(h.cards)) + (h.doubled ? ' · doubled' : '') + '</span>'
+          + (o ? '<span class="pbr-res">' + esc(resultText(o, m)) + '</span>' : '') + '</div>';
+        var steps = stepsOf(h);
+        if (steps.length) {
+          html += '<div class="pbr-steps">' + steps.map(function (st) {
+            var good = st.did === st.answer;
+            return '<span class="pbr-step ' + (good ? 'ok' : 'bad') + '">' + (good ? '✓ ' : '✗ ') + esc(st.situation) + ': ' + (PAST[st.did] || st.did)
+              + (good ? '' : ' · the card says ' + esc((H.NAMES[st.answer] || st.answer).toLowerCase())) + '</span>';
+          }).join('') + '</div>';
+        }
+      });
+      var sb = sideBets(b);
+      if (sb) {
+        var lines = [['pairs', 'Pairs'], ['trilux', 'TriLux'], ['super3', 'Super3']].filter(function (k) { return sb[k[0]]; }).map(function (k) {
+          var o2 = sb[k[0]], stake = x[k[0]];
+          return '<span class="pbr-side ' + (o2.mult ? 'up' : 'down') + '">' + k[1] + ' ' + money(stake) + ': ' + esc(o2.mult ? o2.name + ', won ' + money(stake * o2.mult) : 'lost') + '</span>';
+        });
+        if (lines.length) html += '<div class="pbr-sides">' + lines.join('') + '</div>';
+      }
+      html += '</div>';
+    });
+    return html + '</div>';
+  }
 
   /* Nothing starts over by itself (v1.4.66). A new round only on Next round
      (or Clear); a card that does not fit this round says why and changes
