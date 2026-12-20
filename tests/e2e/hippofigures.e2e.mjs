@@ -285,6 +285,10 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…at his bets and the advised ones: out £500 → £400 a round; costs £8.51 → £2.72; the next 50 rounds, both', /^Out a round £500 £400$/.test(expo[1]) && /^Costs a round, on average £8\.51 £2\.72$/.test(expo[2])
     && /^Next 50 rounds/.test(expo[3] || ''), JSON.stringify(expo));
   ok('…and "Next round" and "Bets"', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Bets');
+  ok('the pop-up fits the screen (v1.4.96): its top and bottom on screen, Next round visible at its foot, with More analysis open', await pp.evaluate(() => {
+    const bx = document.querySelector('.pop-box').getBoundingClientRect(), nx = document.getElementById('popNext').getBoundingClientRect();
+    return bx.top >= 0 && bx.bottom <= innerHeight && nx.bottom <= innerHeight && nx.top >= bx.top;
+  }));
   ok('no × on the pop-up (v1.4.94)', !(await pp.$('#roundPop .pop-x')) && !/×/.test(await tp('#roundPop .pop-box > :first-child')));
   await pp.mouse.click(5, 5);                                  // a tap outside it closes it, to look at the table
   ok('a tap outside closes it: the table as it was (19 v 17), and it does not come back by itself', !(await pp.$('#roundPop')) && /Won £400/.test(await tp('#answer')));

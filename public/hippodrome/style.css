@@ -836,3 +836,11 @@ body.table .conf.c0 { background: #1E2622; } body.table .conf.c1 { color: #E9C86
 body.table .c-H, body.table .c-S, body.table .c-D, body.table .c-P, body.table .c-R { color: #0F1A15; }
 body.table table.chart th, body.table table.chart td { border-color: #33423A; }
 body.table td.hl { outline-color: #F5D76E; }
+
+/* The round pop-up always fits the screen (v1.4.96): sized to the part of the
+   screen that is visible (the browser's bars take part of 100vh), its middle
+   scrolls, and Next round / Bets stay pinned at its foot. */
+.sheet.pop { padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.sheet.pop .pop-box { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; }
+.pop-btns { position: sticky; bottom: 0; z-index: 1; background: var(--panel); padding: 10px 0 14px; margin-top: 4px; box-shadow: 0 -10px 12px -10px rgba(0,0,0,.35); }
+@media (min-width: 600px) { .sheet.pop .pop-box { padding-bottom: 0; } .pop-btns { padding-bottom: 18px; } }
