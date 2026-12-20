@@ -1,20 +1,20 @@
 {
  "what_this_is": "Every departure from basic strategy, one record each, with what was possible at the time and whether the choice changed the order of the cards that followed.",
- "generated_at": "2026-12-16T18:04:00.905Z",
+ "generated_at": "2026-12-20T05:10:22.456Z",
  "read_this_first": [
   "shoe_effect decides what can be said about cost. \"neutral\" means the correct play would have used the same number of cards, so the difference is exact arithmetic. \"changed\" means every card after it moved, so the cost is permanently unknowable — do not estimate one.",
   "forced_by_bankroll true means the correct play was unaffordable at that moment. That is not a mistake in judgement.",
   "Intent — deliberate or accidental — is not recorded and cannot be inferred from the action. Only Ram can say.",
   "expected_cost is a different measure from shoe_effect: what the choice gave up on average against the correct play, priced by the strategy engine at the moment of the decision. It is an expectation, not what actually happened, so it exists even where shoe_effect is \"changed\". null means the decision predates the pricing (16 Dec 2026).",
-  "59 of 167 deviations predate the capture of bankroll and legality, so those fields are null — unknown, not false."
+  "59 of 168 deviations predate the capture of bankroll and legality, so those fields are null — unknown, not false."
  ],
  "totals": {
-  "deviations": 167,
+  "deviations": 168,
   "forced_by_bankroll": 0,
   "affordability_unknown": 19,
   "shoe_neutral": 25,
   "shoe_changed": 61,
-  "effect_not_determinable": 81,
+  "effect_not_determinable": 82,
   "without_decision_context": 59
  },
  "deviations": [
@@ -2391,6 +2391,31 @@
    "forced_by_bankroll": false,
    "hand_result": "Lost",
    "hand_net": -1000,
+   "dealer_total": 18
+  },
+  {
+   "session_id": "7d090390-1ee2-4ccb-946a-9b165fdc4bc1",
+   "round": 88,
+   "box": 1,
+   "hand_index": 0,
+   "shoe": 4,
+   "position_in_shoe": 11,
+   "cards_remaining_at_decision": 229,
+   "hand": "2♣ 5♦ A♦",
+   "dealer_card": "10♥",
+   "chose": "Stand",
+   "correct_play": "Hit",
+   "cards_consumed": 0,
+   "correct_play_would_consume": null,
+   "shoe_effect": "not determinable",
+   "expected_cost": 107.11,
+   "bankroll_available": 56450,
+   "hand_bet": 3500,
+   "could_double": false,
+   "could_split": false,
+   "forced_by_bankroll": false,
+   "hand_result": "Push",
+   "hand_net": 0,
    "dealer_total": 18
   },
   {
