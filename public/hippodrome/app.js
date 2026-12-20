@@ -869,6 +869,7 @@
       + popBoxesHTML()
       + reviewHTML()
       + adviceHTML('popAdvice', false)
+      + moreHTML()
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Bets</button></div></div>';
     document.body.appendChild(d);
   }
@@ -964,7 +965,74 @@
     }
     if (A2.bets_vs_start >= 1.5) pat += ' Your bets are ' + A2.bets_vs_start + '× where you started this session.';
     html += row('Your pattern', pat, 'rvPattern');
+    // His limits for the session (the stop point and the break, as the analysis gives them).
+    html += row('Limits', stopAt ? 'Stop at <b>−' + money(stopAt) + '</b> (now ' + signedMoney(A2.net) + ') · a break after round ' + F.LONG_SESSION + ' (' + A2.rounds + ' played)'
+      : 'Set your main bet on the Bets tab for a stop point.', 'rvLimits');
     return html + '</div>';
+  }
+
+  /* More analysis (v1.4.89), folded under the advice in the pop-up: the exact
+     chance of each side-bet hand on a fresh six-deck shoe, about how many hands
+     between them, the chance of at least one over the next 50 rounds with his
+     boxes, his own hands against those chances, and what he has out and what it
+     costs at his bets against the advised ones. The maths only; the feedback
+     lines say it in his terms. Nothing here is a reason to bet more. */
+  function pctOf(p) { return (p * 100).toFixed(p >= 0.01 ? 2 : p >= 0.001 ? 3 : 4).replace(/0+$/, '').replace(/\.$/, '') + '%'; }
+  function moreHTML() {
+    var played = [];
+    look.boxes.forEach(function (b, i) { if (b.hands[0].cards.length) played.push(i); });
+    var n = played.length || 1, bi = Math.min(look.active, look.boxes.length - 1);
+    var A2 = F.advise(findVisit(loadReal()), nightsAll(), stakeOf(bi));
+    var plays = { pairs: false, trilux: false, super3: false };
+    played.forEach(function (i) { var x = stakeOf(i); if (x.pairs) plays.pairs = true; if (x.trilux) plays.trilux = true; if (x.trilux && x.super3) plays.super3 = true; });
+    var any = plays.pairs || plays.trilux || plays.super3;
+    var cats = F.sideCategories().filter(function (c) { return !any || plays[c.product]; });
+    var cols = n > 1 ? [1, n] : [1];
+    var html = '<details class="pop-more" id="popMore"><summary class="pm-btn">More analysis</summary><div class="pm-body">';
+    // The chances.
+    html += '<h4>Side-bet hands: the chances' + (any ? ' (the bets you play)' : '') + '</h4><table class="figtab pm-tab" id="pmOdds"><tr><th>Hand</th><th>Pays</th><th>Each hand</th><th>About 1 in</th>'
+      + cols.map(function (k) { return '<th>Next 50 rounds' + (n > 1 ? ', ' + k + ' box' + (k > 1 ? 'es' : '') : '') + '</th>'; }).join('') + '</tr>'
+      + cats.map(function (c) {
+        return '<tr><th>' + c.label + ' · ' + esc(c.hand) + '</th><td>' + c.pays + ' to 1</td><td>' + pctOf(c.p) + '</td><td>' + Math.round(1 / c.p).toLocaleString('en-GB') + ' hands</td>'
+          + cols.map(function (k) { var q = F.atLeastOnce(c.p, 50 * k) * 100; return '<td>' + (q > 99 ? '&gt;99' : q < 1 ? '&lt;1' : Math.round(q)) + '%</td>'; }).join('') + '</tr>';
+      }).join('') + '</table>'
+      + '<p class="figs-note">A fresh six-deck shoe; "next 50 rounds" is the chance of at least one. These are the same every round: past hands do not change them.</p>';
+    // His hands against the chances.
+    var got = ((A2.cards || {}).side_bet_hands || []).filter(function (x) { return x.out_of; });
+    if (got.length) {
+      html += '<h4>Your hands against the chances</h4><table class="figtab pm-tab" id="pmGot"><tr><th>Hand</th><th>You got</th><th>Six decks give</th><th></th></tr>'
+        + got.map(function (x) {
+          return '<tr><th>' + esc(x.hand) + '</th><td>' + x.got + ' in ' + x.out_of + '</td><td>' + (x.six_decks_give === '<0.1' ? 'under 0.1' : 'about ' + x.six_decks_give) + '</td>'
+            + '<td class="ac-v ' + (x.verdict === 'about normal' ? 'ok' : 'odd') + '">' + esc(x.verdict) + '</td></tr>';
+        }).join('') + '</table>';
+    }
+    // What he has out, and what it costs, at his bets and at the advised ones (every box he played).
+    var outNow = 0, outAdv = 0, costNow = 0, costAdv = 0;
+    var rate = { main: F.MAIN_COST_PER_100, pairs: F.SIDE_COST_PER_100.pairs, trilux: F.SIDE_COST_PER_100.trilux, super3: F.SIDE_COST_PER_100.super3 };
+    played.forEach(function (i) {
+      var x = stakeOf(i), adv = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true, cards: false });
+      adv.bets.forEach(function (b) {
+        var now = b.key === 'super3' && !x.trilux ? 0 : (x[b.key] || 0);
+        var to = b.advice === 'Remove' ? 0 : b.advice === 'Reduce' && b.to != null ? b.to : now;
+        if (b.key === 'super3' && adv.bets.filter(function (t) { return t.key === 'trilux'; })[0].advice === 'Remove') to = 0;
+        outNow += now; outAdv += to; costNow += now * rate[b.key] / 100; costAdv += to * rate[b.key] / 100;
+      });
+    });
+    var sm = A2.simulation;
+    html += '<h4>At your bets and at the advised bets' + (n > 1 ? ' (all ' + n + ' boxes)' : '') + '</h4><table class="figtab pm-tab" id="pmExposure"><tr><th></th><th>Now</th><th>Advised</th></tr>'
+      + '<tr><th>Out a round</th><td>' + money(outNow) + '</td><td>' + money(outAdv) + '</td></tr>'
+      + '<tr><th>Costs a round, on average</th><td>' + money(Math.round(costNow * 100) / 100) + '</td><td>' + money(Math.round(costAdv * 100) / 100) + '</td></tr>'
+      + (sm ? '<tr><th>Next 50 rounds' + (n > 1 ? ' (Box ' + (bi + 1) + ')' : '') + '<small>on average; 8 times in 10 between</small></th><td>' + signed(sm.now.expected) + '<small>' + signed(sm.now.low) + ' to ' + signed(sm.now.high) + '</small></td>'
+        + '<td>' + (sm.advised ? signed(sm.advised.expected) + '<small>' + signed(sm.advised.low) + ' to ' + signed(sm.advised.high) + '</small>' : 'the same') + '</td></tr>' : '')
+      + '</table>';
+    // The analysis's word on each bet, once it has seen this round.
+    var cd = coach.data;
+    if (cd && cd.bet_plan && cd.rounds === A2.rounds) {
+      html += '<h4>Feedback on each bet</h4><ul class="pm-feedback">' + cd.bet_plan.filter(function (x) { return x.why; }).map(function (x) {
+        return '<li><b>' + esc(x.bet) + '</b>: ' + esc(x.why) + '</li>';
+      }).join('') + '</ul>';
+    }
+    return html + '</div></details>';
   }
 
   /* Each box in the pop-up (v1.4.86), as the practice game shows a round: the

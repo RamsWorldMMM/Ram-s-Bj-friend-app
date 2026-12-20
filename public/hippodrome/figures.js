@@ -229,6 +229,32 @@
     JOINT = list;
     return list;
   }
+  /** Each side bet's paying hands, exact for a fresh six-deck shoe (v1.4.89):
+   *  [{ product, label, hand, pays, p }]. Pairs on his two cards; TriLux and
+   *  Super3 on those and the dealer's face-up card. */
+  var CATS = null;
+  function sideCategories() {
+    if (CATS) return CATS;
+    var J = joint(), sum = function (f) { return J.reduce(function (t, x) { return t + (f(x) ? x.w : 0); }, 0); };
+    var list = [
+      ['pairs', 'Pairs', 'Perfect pair', 30, function (x) { return x.p === 30; }],
+      ['pairs', 'Pairs', 'Colour pair', 10, function (x) { return x.p === 10; }],
+      ['pairs', 'Pairs', 'Mixed pair', 5, function (x) { return x.p === 5; }],
+      ['trilux', 'TriLux', 'Mini Royal', 100, function (x) { return x.t === 100; }],
+      ['trilux', 'TriLux', 'Straight flush', 35, function (x) { return x.t === 35; }],
+      ['trilux', 'TriLux', 'Three of a kind', 30, function (x) { return x.t === 30; }],
+      ['trilux', 'TriLux', 'Straight', 10, function (x) { return x.t === 10; }],
+      ['trilux', 'TriLux', 'Flush', 5, function (x) { return x.t === 5; }],
+      ['super3', 'Super3', 'Suited trips', 270, function (x) { return x.s === 270; }],
+      ['super3', 'Super3', 'Straight flush', 180, function (x) { return x.s === 180; }],
+      ['super3', 'Super3', 'Three of a kind', 90, function (x) { return x.s === 90; }],
+    ];
+    CATS = list.map(function (c) { return { product: c[0], label: c[1], hand: c[2], pays: c[3], p: sum(c[4]) }; });
+    return CATS;
+  }
+  /** The chance of at least one in n hands (each hand on its own, so "about" with several boxes). */
+  function atLeastOnce(p, n) { return 1 - Math.pow(1 - p, n); }
+
   /** Each side bet's average return per £1 (the exact figures; −0.0579 for Pairs). */
   function sideEdges() {
     var e = { pairs: 0, trilux: 0, super3: 0 };
@@ -559,6 +585,7 @@
 
   root.BJFCardFigures = {
     STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION,
+    sideCategories: sideCategories, atLeastOnce: atLeastOnce,
     advise: advise, simulate: simulate, sideEdges: sideEdges, cardsReport: cardsReport, chances: function () { joint(); return PROB; }, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
     DECKS: DECKS, UPS: UPS, PAYS: PAYS, SIDES: SIDES,
     check: check, roundCards: roundCards, problemText: problemText, rounds: rounds, dealerOf: dealerOf,

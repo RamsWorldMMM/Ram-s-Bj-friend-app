@@ -799,3 +799,17 @@ body.table .sev-small { background: #1E2622; } body.table .sev-costly { color: #
 @media (min-width: 600px) {
   .rv-row { grid-template-columns: 130px 1fr; font-size: 16px; } .rv-row > b { font-size: 14px; }
 }
+
+/* More analysis in the round pop-up (v1.4.89). */
+.pop-more { margin: 0 0 10px; }
+.pop-more > summary { list-style: none; }
+.pop-more > summary::-webkit-details-marker { display: none; }
+.pm-btn { display: block; text-align: center; border: 1px solid var(--border); border-radius: 12px; padding: 10px; font-weight: 800; color: var(--green); background: var(--panel); cursor: pointer; }
+.pm-btn::after { content: ' ▾'; } .pop-more[open] .pm-btn::after { content: ' ▴'; }
+.pm-body h4 { margin: 12px 0 2px; font-size: 14px; }
+.pm-tab { font-size: 12px; }
+.pm-tab th, .pm-tab td { padding: 4px 3px; }
+.pm-tab small { display: block; color: var(--muted); font-size: 11px; font-weight: 500; }
+.pm-feedback { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+body.table .pm-btn { color: #86DDB0; }
+@media (min-width: 600px) { .pm-tab { font-size: 15px; } .pm-body h4 { font-size: 17px; } .pm-btn { font-size: 18px; padding: 14px; } .pm-feedback { font-size: 16px; } }

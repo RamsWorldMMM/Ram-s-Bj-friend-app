@@ -260,6 +260,16 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…decisions "1 of 1 as the card"; boxes "Keep 1 box"; no "since last round" on the first round', /1 of 1 as the card/.test(await tp('#rvDec'))
     && /Keep 1 box/.test(await tp('#rvBoxes')) && !(await pp.$('#rvChange')), await tp('#popReview'));
   ok('…his pattern: "All as the card this round."', /All as the card this round\./.test(await tp('#rvPattern')), await tp('#rvPattern'));
+  ok('…his limits: "Stop at −£8,000 (now +£300) · a break after round 150 (1 played)"', /Stop at −£8,000 \(now \+£300\) · a break after round 150 \(1 played\)/.test(await tp('#rvLimits')), await tp('#rvLimits'));
+  ok('"More analysis" (v1.4.89): folded at first', !(await pp.$eval('#popMore', (d) => d.open)) && /More analysis/.test(await tp('#popMore summary')));
+  await pp.click('#popMore summary');
+  const odds = await pp.$$eval('#pmOdds tr', (t) => t.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+  ok('…the chances of each Pairs hand (the bet he plays): Perfect pair 30 to 1, 1.61%, about 1 in 62 hands, 56% over the next 50 rounds',
+    odds.length === 4 && /^Pairs · Perfect pair 30 to 1 1\.61% 62 hands 56%$/.test(odds[1]) && /^Pairs · Mixed pair 5 to 1 3\.86% 26 hands 86%$/.test(odds[3]), JSON.stringify(odds));
+  ok('…his hands against the chances', /A pair \(first two cards\) 0 in 1/.test(await tp('#pmGot')), await tp('#pmGot'));
+  const expo = await pp.$$eval('#pmExposure tr', (t) => t.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
+  ok('…at his bets and the advised ones: out £500 → £400 a round; costs £8.51 → £2.72; the next 50 rounds, both', /^Out a round £500 £400$/.test(expo[1]) && /^Costs a round, on average £8\.51 £2\.72$/.test(expo[2])
+    && /^Next 50 rounds/.test(expo[3] || ''), JSON.stringify(expo));
   ok('…and "Next round" and "Bets"', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Bets');
   await pp.click('#popClose');
   ok('× closes it: the table as it was (19 v 17), and it does not come back by itself', !(await pp.$('#roundPop')) && /Won £400/.test(await tp('#answer')));

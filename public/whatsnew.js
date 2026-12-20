@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.89',
+      date: '20 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card, round pop-up: your limits (stop point and break) in the review, and a "More analysis" button: the exact chance of each side-bet hand, about how many hands between them, the chance of at least one over the next 50 rounds with your boxes, your own hands against those chances, and what you have out and what it costs at your bets against the advised ones.' },
+      ],
+    },
+    {
       version: '1.4.88',
       date: '20 December 2026',
       items: [
