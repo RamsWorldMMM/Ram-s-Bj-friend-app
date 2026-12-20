@@ -256,6 +256,10 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
     && /10 ♠ 9 ♦ 19 Won £400/.test(await tp('[data-popbox="1"] .pbr-hand')), (await tp('#popBoxes')).slice(0, 200));
   ok('…each decision against the card ("✓ Hard 19 v 7: stood") and each side bet ("Pairs £100: lost")', /✓ Hard 19 v 7: stood/.test(await tp('[data-popbox="1"] .pbr-steps'))
     && /Pairs £100: lost/.test(await tp('[data-popbox="1"] .pbr-sides')), await tp('[data-popbox="1"]'));
+  ok('the round review (v1.4.88): out this round, main and side apart: "£400 main · £100 side · £500 in all"', /£400 main · £100 side · £500 in all/.test(await tp('#rvOut')), await tp('#rvOut'));
+  ok('…decisions "1 of 1 as the card"; boxes "Keep 1 box"; no "since last round" on the first round', /1 of 1 as the card/.test(await tp('#rvDec'))
+    && /Keep 1 box/.test(await tp('#rvBoxes')) && !(await pp.$('#rvChange')), await tp('#popReview'));
+  ok('…his pattern: "All as the card this round."', /All as the card this round\./.test(await tp('#rvPattern')), await tp('#rvPattern'));
   ok('…and "Next round" and "Bets"', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Bets');
   await pp.click('#popClose');
   ok('× closes it: the table as it was (19 v 17), and it does not come back by itself', !(await pp.$('#roundPop')) && /Won £400/.test(await tp('#answer')));
@@ -265,6 +269,9 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…nor a reload', !(await pp.$('#roundPop')));
   await pp.click('#nextRound');
   await KP('you', '10'); await KP('dealer', '6'); await KP('you', '6'); await KP('you', '10');    // 26: bust, over at once
+  ok('the next round\'s review: hit 16 v 6 is a "big" mistake with its £, and his pattern says what the card says', /0 of 1 as the card · big · £\d+ Hard 16 v 6/.test(await tp('#rvDec'))
+    && /Hard 16 v 6: off the card 1 of 1 time so far\. The card says stand\./.test(await tp('#rvPattern')), await tp('#popReview'));
+  ok('…and what changed since the last round (here: nothing)', /No change: the same advice as the last round\./.test(await tp('#rvChange')), await tp('#rvChange'));
   ok('a bust: the pop-up at once, "You lost £400" (no suits tapped: Pairs not settled)', /You lost £400/.test(await tp('#roundPop .pop-result')), await tp('#roundPop .pop-result'));
   await pp.click('#popNext');
   ok('"Next round" in it: closed, a new round, the table empty', !(await pp.$('#roundPop')) && !(await pp.$('.felt .seat-you .card')) && /Tap your cards/.test(await tp('#answer')));

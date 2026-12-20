@@ -867,11 +867,106 @@
       + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
       + popBoxesHTML()
+      + reviewHTML()
       + adviceHTML('popAdvice', false)
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Bets</button></div></div>';
     document.body.appendChild(d);
   }
   function closePop() { var d = $('roundPop'); if (d) d.remove(); }
+  /* The round review in the pop-up (v1.4.88), between the boxes and the
+     advice, worked out on the phone after every round: what was out this round
+     (main and side apart), his decisions against the card with how much each
+     mistake costs, how many boxes to keep (never more), what changed in the
+     advice since the last round and why, and his own pattern from every hand he
+     has entered. Winning is never a reason for more boxes or bigger bets. */
+  var LASTADV = 'bjfHippo.lastAdvice';
+  function severity(c) { return c == null ? '' : c >= 0.10 ? 'big' : c >= 0.02 ? 'costly' : 'small'; }
+  /** How often he has met this spot, and played it off the card, in every hand he has entered. */
+  function spotHistory(sit) {
+    var times = 0, off = 0;
+    nightsAll().forEach(function (v) { F.rounds(v).forEach(function (r) { if (r.problems.length) return;
+      r.hands.forEach(function (e) { (e.steps || []).forEach(function (st) { if (st.situation === sit) { times += 1; if (st.did !== st.answer) off += 1; } }); }); }); });
+    return { times: times, off: off };
+  }
+  function boxAdvice(n, out, A2, offNow, stopAt) {
+    if (n <= 1) return { advice: 'Keep 1 box', why: 'One box: the fewest decisions and the least out a round.' };
+    var drop = 'Drop to ' + (n - 1) + ' box' + (n - 1 === 1 ? '' : 'es');
+    if (A2.verdict !== 'Keep playing') return { advice: drop, why: A2.verdict + ': fewer boxes mean less out while you do.' };
+    if (A2.recent_mistakes >= 3) return { advice: drop, why: A2.recent_mistakes + ' plays off the card in your last 10 rounds: fewer boxes, fewer decisions.' };
+    if (offNow >= 2) return { advice: drop, why: offNow + ' mistakes this round across ' + n + ' boxes.' };
+    if (stopAt && out >= stopAt / 4) return { advice: drop, why: money(out) + ' out a round is a quarter of your stop point (' + money(stopAt) + ').' };
+    return { advice: 'Keep ' + n + ' boxes', why: 'Your play and what you put out are steady. Winning is no reason to add one.' };
+  }
+  function adviceSnap(A2, bx) {
+    var bets = {};
+    A2.bets.forEach(function (b) { bets[b.key] = b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : ''); });
+    return { verdict: A2.verdict, boxes: bx.advice, bets: bets };
+  }
+  function reviewHTML() {
+    var nBox = 0, main = 0, side = 0, all = 0, ok = 0, off = [];
+    look.boxes.forEach(function (b, i) {
+      if (!b.hands[0].cards.length) return;
+      nBox += 1;
+      var m = mainOf(b), x = stakeOf(i);
+      b.hands.forEach(function (h) {
+        main += m * (h.doubled ? 2 : 1);
+        stepsOf(h).forEach(function (st) {
+          all += 1;
+          if (st.did === st.answer) ok += 1;
+          else off.push({ st: st, cost: typeof st.ev_cost === 'number' && m ? st.ev_cost * m : null });
+        });
+      });
+      side += (x.pairs || 0) + (x.trilux || 0) + (x.trilux ? x.super3 || 0 : 0);
+    });
+    var bi = Math.min(look.active, look.boxes.length - 1);
+    var A2 = F.advise(findVisit(loadReal()), nightsAll(), stakeOf(bi), { noSim: true });
+    var stopAt = (stakeOf(bi).main || 0) * F.STOP_LOSS_BETS;
+    var bx = boxAdvice(nBox, main + side, A2, off.length, stopAt);
+    var row = function (label, body, id) { return '<div class="rv-row"' + (id ? ' id="' + id + '"' : '') + '><b>' + label + '</b><span>' + body + '</span></div>'; };
+    var html = '<div class="pop-review" id="popReview">';
+    // What was out this round.
+    html += row('Out this round', money(main) + ' main · ' + money(side) + ' side · <b>' + money(main + side) + '</b> in all', 'rvOut');
+    // His decisions against the card, and how much each mistake costs.
+    var dec = all ? ok + ' of ' + all + ' as the card' : 'no decisions this round';
+    if (off.length) dec += ' · ' + off.map(function (o) {
+      var sv = severity(o.st.ev_cost);
+      return '<em class="sev sev-' + (sv || 'none') + '">' + (sv ? sv : 'mistake') + (o.cost ? ' · ' + money(Math.round(o.cost)) : '') + '</em> ' + esc(o.st.situation);
+    }).join(', ');
+    html += row('Decisions', dec, 'rvDec');
+    // How many boxes.
+    html += row('Boxes', '<span class="cs-chip ' + (/^Drop/.test(bx.advice) ? 'c-reduce' : 'c-maintain') + '">' + esc(bx.advice) + '</span> ' + esc(bx.why), 'rvBoxes');
+    // What changed in the advice since the last round, and why.
+    var now = adviceSnap(A2, bx), prev = null;
+    try { prev = JSON.parse(localStorage.getItem(LASTADV) || 'null'); } catch (e) { prev = null; }
+    try { localStorage.setItem(LASTADV, JSON.stringify(now)); } catch (e) { /* storage off */ }
+    if (prev) {
+      var ch = [];
+      if (prev.verdict !== now.verdict) ch.push(esc(prev.verdict) + ' → <b>' + esc(now.verdict) + '</b>: ' + esc(A2.why[0] || ''));
+      A2.bets.forEach(function (b) {
+        var was = prev.bets && prev.bets[b.key], is = now.bets[b.key];
+        if (was && was !== is) {
+          var why = b.reasons.filter(function (t) { return /raised|started|chas|after|mistake|creep/i.test(t); })[0] || b.reasons[0] || '';
+          ch.push(STRIP_LABEL[b.key] + ': ' + esc(was) + ' → <b>' + esc(is) + '</b>: ' + esc(why));
+        }
+      });
+      if (prev.boxes !== now.boxes && /^Drop/.test(now.boxes)) ch.push('Boxes: <b>' + esc(now.boxes) + '</b>: ' + esc(bx.why));
+      html += row('Since last round', ch.length ? ch.join('<br>') : 'No change: the same advice as the last round.', 'rvChange');
+    }
+    // His own pattern, from every hand he has entered.
+    var pat = '';
+    var worst = off.slice().sort(function (a, b) { return (b.cost || 0) - (a.cost || 0); })[0];
+    if (worst) {
+      var hs = spotHistory(worst.st.situation);
+      pat = esc(worst.st.situation) + ': off the card ' + hs.off + ' of ' + hs.times + ' time' + (hs.times === 1 ? '' : 's') + ' so far. The card says <b>' + esc((H.NAMES[worst.st.answer] || worst.st.answer).toLowerCase()) + '</b>.';
+    } else {
+      var cr = F.cardsReport(nightsAll()), top = cr.costliest_spots[0];
+      pat = 'All as the card this round.' + (top ? ' Your costliest habit: ' + esc(top.spot) + ' (off ' + top.off + ' of ' + top.times + '): the card says <b>' + esc((H.NAMES[top.card_says] || top.card_says).toLowerCase()) + '</b>.' : '');
+    }
+    if (A2.bets_vs_start >= 1.5) pat += ' Your bets are ' + A2.bets_vs_start + '× where you started this session.';
+    html += row('Your pattern', pat, 'rvPattern');
+    return html + '</div>';
+  }
+
   /* Each box in the pop-up (v1.4.86), as the practice game shows a round: the
      dealer's cards, then for every box its bets, its cards with their suits and
      total, the result in £, each decision against the card, and what each

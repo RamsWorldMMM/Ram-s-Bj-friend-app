@@ -785,3 +785,17 @@ body.table .pbr-step.bad { border-color: #7A2E2E; }
   .pop-btns .primary, .pop-btns .ai-now { font-size: 22px; padding: 18px; }
   .pop-box .coach-strip { font-size: 16px; } .pop-box .coach-strip .cs-chip, .pop-box .cs-verdict { font-size: 15px; }
 }
+
+/* The round review in the pop-up (v1.4.88). */
+.pop-review { border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; margin: 0 0 10px; background: var(--panel); }
+.rv-row { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.35; }
+.rv-row:last-child { border-bottom: 0; }
+.rv-row > b { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; padding-top: 1px; }
+.sev { font-style: normal; font-weight: 800; border-radius: 6px; padding: 0 5px; }
+.sev-big { background: var(--danger-soft); color: var(--danger); }
+.sev-costly { background: var(--gold-soft); color: #8A6400; }
+.sev-small { background: #EEF1EF; color: var(--muted); }
+body.table .sev-small { background: #1E2622; } body.table .sev-costly { color: #E9C866; }
+@media (min-width: 600px) {
+  .rv-row { grid-template-columns: 130px 1fr; font-size: 16px; } .rv-row > b { font-size: 14px; }
+}
