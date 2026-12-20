@@ -163,7 +163,7 @@ console.log('\nTHE BET ADVISOR (v1.4.74)');
   const by = (k) => A.bets.find((b) => b.key === k);
   ok('calm session: Keep playing, within the normal swing', A.verdict === 'Keep playing' && /normal swing/.test(A.why.join(' ')), JSON.stringify(A.why));
   ok('main £400: Maintain, about £2.72 a round', by('main').advice === 'Maintain' && by('main').cost_per_round === 2.72);
-  ok('Pairs £100 = £5.79 a round, 68% of the table\'s cost: Remove', by('pairs').advice === 'Remove' && by('pairs').share_pct === 68 && by('pairs').to === 0, JSON.stringify(by('pairs')));
+  ok('Pairs £100 = £5.79 a round, 68% of what his bets cost: Remove', by('pairs').advice === 'Remove' && by('pairs').share_pct === 68 && by('pairs').to === 0, JSON.stringify(by('pairs')));
   ok('TriLux and Super3 off: "Off"', by('trilux').advice === 'Off' && by('super3').advice === 'Off');
   A = C.advise(calm, [calm], { main: 1500, pairs: 25, trilux: 25, super3: 0 });
   ok('main £1,500 with £25 side bets (each 6% of the cost): Maintain', by('pairs').advice === 'Maintain' && by('trilux').advice === 'Maintain', JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.share_pct])));
@@ -187,6 +187,29 @@ console.log('\nTHE BET ADVISOR (v1.4.74)');
   ok('6 mistakes late, none early: Take a break', A.verdict === 'Take a break' && /second half/.test(A.why.join(' ')), JSON.stringify(A.why));
   const bad3 = mk([{ main: 400, money: -400 }, { main: 400, money: -400 }, { main: 400, money: -400 }]);
   ok('down £1,200 in 3 rounds at £400 (swing ±£797): "more than a normal swing", not "within"', /more than a normal swing \(about ±£797\), bad luck/.test(C.advise(bad3, [bad3], { main: 400 }).why.join(' ')), C.advise(bad3, [bad3], { main: 400 }).why.join(' '));
+  // v1.4.77: the simulation, bets creeping up, mistakes lately.
+  const E = C.sideEdges();
+  ok('the simulation\'s side bets are exact: −5.79% Pairs, −5.99% TriLux, −11.07% Super3 (the engine\'s)', Math.round(-E.pairs * 10000) / 100 === SIDE_COST_PER_100.pairs
+    && Math.round(-E.trilux * 10000) / 100 === SIDE_COST_PER_100.trilux && Math.round(-E.super3 * 10000) / 100 === SIDE_COST_PER_100.super3, JSON.stringify(E));
+  const S1 = C.simulate({ main: 400, pairs: 100, trilux: 100, super3: 100 }), S2 = C.simulate({ main: 400 });
+  ok('50 rounds at £400 + £100 on each side bet: on average about −£1,280 (±10%); the main alone about −£136 (±£200)', Math.abs(S1.expected + 1278) < 130 && Math.abs(S2.expected + 136) < 200, JSON.stringify([S1, S2]));
+  ok('…the side bets widen the range (8 in 10 between) and make a losing session likelier', S1.high - S1.low > S2.high - S2.low && S1.down_pct > S2.down_pct, JSON.stringify([S1, S2]));
+  ok('…and the same figures every time (a fixed seed: the advice does not flicker)', JSON.stringify(C.simulate({ main: 400, pairs: 100 })) === JSON.stringify(C.simulate({ main: 400, pairs: 100 })));
+  A = C.advise(calm, [calm], { main: 400, pairs: 100, trilux: 0, super3: 0 });
+  ok('the advisor plays out the next 50 rounds at his bets and at the advised ones (Pairs off)', A.simulation && A.simulation.now.rounds === 50 && A.simulation.advised
+    && A.simulation.advised.expected > A.simulation.now.expected, JSON.stringify(A.simulation));
+  const creepV = mk([...Array.from({ length: 6 }, () => ({ main: 200, money: 200 }))]);
+  A = C.advise(creepV, [creepV], { main: 500 });
+  ok('started at £200 a round, now £500 (2.5×): Take a break; main back to £200', A.verdict === 'Take a break' && by('main').advice === 'Reduce' && by('main').to === 200
+    && /2\.5×/.test(A.why.join(' ')), JSON.stringify([A.verdict, A.why, by('main')]));
+  const lately = mk(Array.from({ length: 12 }, (_, i) => ({ main: 100, money: 0,
+    extra: i >= 8 ? { steps: [{ cards: ['10', '6'], answer: 'H', did: 'S', situation: 'Hard 16 v 10', ev_cost: 0.01 }] } : {} })));
+  A = C.advise(lately, [lately], { main: 100 });
+  ok('4 plays off the card in the last 10 rounds: Take a break', A.verdict === 'Take a break' && /last 10 rounds/.test(A.why.join(' ')), JSON.stringify(A.why));
+  const FB = cardFacts([calm], { stakes: { main: 400, pairs: 100 } }).bet_advisor;
+  ok('the coach is told the advisor\'s decisions, reasons and the next 50 rounds', FB && FB.bets.find((b) => b.bet === 'Pairs').advice === 'Remove' && FB.next_50_rounds.now.rounds === 50
+    && FB.session_call === 'Keep playing', JSON.stringify(FB).slice(0, 300));
+  ok('…without stakes sent, at his last round\'s bets (£400)', cardFacts([calm]).bet_advisor.bets[0].stake === 400);
   ok('no session yet: Keep playing, "No rounds yet"', C.advise(null, [], { main: 400 }).verdict === 'Keep playing');
 }
 

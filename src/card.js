@@ -46,7 +46,7 @@ const sideResult = (e, k) => F.sideOf(e, k);
 
 /** The facts for the coach about one night (the latest, or visitId), with his
  *  other Hippodrome nights beside it. null when there is nothing to look at. */
-export function cardFacts(sessions, { visitId } = {}) {
+export function cardFacts(sessions, { visitId, stakes } = {}) {
   const visits = (sessions || []).filter((s) => s && s.casino === 'hippodrome' && (s.lookups || []).length)
     .sort((a, b) => at(lastOf(a)).localeCompare(at(lastOf(b))));
   if (!visits.length) return null;
@@ -194,6 +194,18 @@ export function cardFacts(sessions, { visitId } = {}) {
     },
     main_bet_cost_per_100_played_to_the_chart: MAIN_COST_PER_100,
     note: 'Only the hands he entered on the card. matched_card counts decisions that matched the card, of decisions_entered.',
+  };
+  // The bet advisor (v1.4.77): what the maths says for each bet at the stakes
+  // on the Bets tab (else his last round's), for the AI to explain, never to change.
+  const lastBet = (rounds.slice().reverse().map((r) => (r.hands.find((e) => e.bet) || {}).bet).find(Boolean)) || {};
+  const st = stakes && typeof stakes === 'object' ? stakes : lastBet;
+  const adv = F.advise(night, visits, { main: +st.main || 0, pairs: +st.pairs || 0, trilux: +st.trilux || 0, super3: +st.super3 || 0 });
+  facts.bet_advisor = {
+    session_call: adv.verdict, session_reasons: adv.why,
+    bets: adv.bets.map((b) => ({ bet: b.label, stake: b.stake, advice: b.advice, to: b.to ?? null, cost_per_round: b.cost_per_round, share_of_table_cost_pct: b.share_pct, reasons: b.reasons })),
+    table_cost_per_round: adv.cost_per_round,
+    next_50_rounds: adv.simulation,
+    bets_now_vs_session_start: adv.bets_vs_start, plays_off_the_card_last_10_rounds: adv.recent_mistakes,
   };
   // Which visit this is, for the server only (not sent to the AI).
   Object.defineProperty(facts, 'visitId', { value: night.id, enumerable: false });

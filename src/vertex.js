@@ -431,7 +431,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.5';
+export const CARD_PROMPT_VERSION = 'card-1.6';
 
 /* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
    side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
@@ -479,8 +479,14 @@ HOW TO THINK
 - rounds_left_out: rounds whose cards no six-deck shoe can deal (a mis-tap,
   e.g. eight 5♦). They are left out of every figure. If there are any, say so
   in the summary in one short sentence and ask him to check those entries.
+- bet_advisor: the app's decision for each bet he has on (advice: Maintain,
+  Reduce, Remove or Off, and the amount) and for the session (Keep playing,
+  Take a break, Stop for today), with its reasons, the table's cost a round,
+  and next_50_rounds (those rounds played out 2,000 times at his bets and at
+  the advised bets). These decisions are FINAL: never change, soften or
+  contradict them. Your job is to say WHY, to Ram, in his terms.
 
-Answer seven things, in plain simple English, short sentences, with his £:
+Answer seven things, then the bet plan, in plain simple English, short sentences, with his £:
 1. summary: one or two sentences: this session's result and what really drove it
    (luck, or the cost of his choices).
 2. where_the_money_goes: what this session is costing him over time and from where,
@@ -513,6 +519,16 @@ Answer seven things, in plain simple English, short sentences, with his £:
    the facts only (say what is missing if they cannot answer it). Otherwise an
    empty string.
 
+8. bet_plan: one entry per bet in bet_advisor.bets (same bet name): why, in
+   at most 20 plain words, personal to him (his stake, his £, what he did:
+   chasing, mistakes, bets creeping up), so he can act without thinking. Never
+   say a streak will continue or turn; never promise an outcome. A bet's cost
+   is what it loses on average, not "variance" or "normal"; never call a
+   side bet's cost acceptable when the advice is Reduce or Remove.
+9. session_call: why the app says its session_call (Keep playing, Take a
+   break or Stop for today), in at most 25 words, using next_50_rounds or his
+   behaviour when it helps.
+
 Round every £ to whole pounds. Never encourage bigger bets to win back losses.
 No main-wager sizing advice beyond not raising it after losses. Be brief and
 specific.`;
@@ -539,8 +555,14 @@ const CARD_SCHEMA = {
     },
     next_actions: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Two to four short, concrete things.' },
     your_request: { type: 'STRING', description: 'His request answered in under 80 words, or an empty string.' },
+    bet_plan: {
+      type: 'ARRAY',
+      description: 'One per bet in bet_advisor.bets: why the app advises what it does, in at most 20 words.',
+      items: { type: 'OBJECT', properties: { bet: { type: 'STRING', enum: ['Main wager', 'Pairs', 'TriLux', 'Super3'] }, why: { type: 'STRING' } }, required: ['bet', 'why'] },
+    },
+    session_call: { type: 'OBJECT', properties: { why: { type: 'STRING', description: 'At most 25 words.' } }, required: ['why'] },
   },
-  required: ['summary', 'where_the_money_goes', 'where_mistakes_happen', 'behaviour', 'side_bets_advice', 'next_actions', 'your_request'],
+  required: ['summary', 'where_the_money_goes', 'where_mistakes_happen', 'behaviour', 'side_bets_advice', 'next_actions', 'your_request', 'bet_plan', 'session_call'],
 };
 
 /** The card's coach on one night: the facts from src/card.js (with his_request
@@ -558,6 +580,8 @@ export async function analyseCard(env, { facts }) {
       side_bets_advice: Object.values(n.side_bets).map((x) => ({ product: x.label, advice: 'Lower it', reason: `Mock: loses £${x.cost_per_100_on_average} per £100.` })),
       next_actions: ['Mock: disable MOCK_LLM for a real analysis.'],
       your_request: facts.his_request ? 'Mock answer to: ' + facts.his_request : '',
+      bet_plan: (facts.bet_advisor ? facts.bet_advisor.bets : []).map((b) => ({ bet: b.bet, why: `Mock: ${b.advice} — £${b.cost_per_round} a round.` })),
+      session_call: { why: 'Mock: ' + (facts.bet_advisor ? facts.bet_advisor.session_call : '') },
     };
     return { model: 'mock', promptVersion: CARD_PROMPT_VERSION, json, text: renderAnalysis(json),
       promptTokens: 0, candidateTokens: 0, totalTokens: 0, latencyMs: Date.now() - started };

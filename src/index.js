@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.76',
+      appVersion: '1.4.77',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.76' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.77' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.76',
+      appVersion: '1.4.77',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -425,7 +425,9 @@ async function route(request, env, ctx, url) {
   // answers plus his own request. Kept beside the lifetime reviews (card-*).
   if (path === '/api/card/analyse' && method === 'POST') {
     const body = await request.json().catch(() => ({}));
-    const facts = cardFacts(await repo.listRealSessions(env.DB, user.id), { visitId: typeof body.visit_id === 'string' ? body.visit_id : undefined });
+    const stakes = body.stakes && typeof body.stakes === 'object'
+      ? Object.fromEntries(['main', 'pairs', 'trilux', 'super3'].map((k) => [k, Math.max(0, Math.min(100000, Number(body.stakes[k]) || 0))])) : undefined;
+    const facts = cardFacts(await repo.listRealSessions(env.DB, user.id), { visitId: typeof body.visit_id === 'string' ? body.visit_id : undefined, stakes });
     if (!facts) return error('No Hippodrome hands to look at yet.', 400);
     // His instructions (v1.4.64): a list of chips, each a short name and what to do; or one text (before).
     const asks = (Array.isArray(body.requests) ? body.requests : []).slice(0, 8)
@@ -437,6 +439,11 @@ async function route(request, env, ctx, url) {
     const id = crypto.randomUUID();
     try {
       const result = await analyseCard(env, { facts });
+      // The bet plan (v1.4.77): the maths decides each bet's advice and the session call; the AI only says why.
+      const math = facts.bet_advisor;
+      const aiWhy = Object.fromEntries((result.json.bet_plan || []).map((x) => [x.bet, String(x.why || '').slice(0, 240)]));
+      result.json.bet_plan = math.bets.map((b) => ({ bet: b.bet, advice: b.advice, to: b.to, why: aiWhy[b.bet] || b.reasons[0] || '' }));
+      result.json.session_call = { verdict: math.session_call, why: String((result.json.session_call || {}).why || math.session_reasons.join(' ')).slice(0, 300) };
       const out = { ...result.json, asked: ask || undefined, asked_list: asks.length ? asks : undefined, session: facts.session.date, rounds: facts.session.rounds, hands: facts.session.hands,
         visit_id: facts.visitId, left_out: facts.session.rounds_left_out.length || undefined };
       await repo.saveLifetimeAnalysis(env.DB, {

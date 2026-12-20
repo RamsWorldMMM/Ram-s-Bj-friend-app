@@ -201,8 +201,11 @@ for (const [k, v] of [['main', '400'], ['pairs', '100'], ['trilux', '0'], ['supe
 const adv = async () => (await text('#betAdvisor'));
 ok('always at the top of Bets: a verdict, after round 4 (the impossible round not counted)', /^Bet advisor/.test(await adv()) && /after round 4/.test(await adv()) && /Keep playing|Take a break|Stop for today/.test(await text('#advVerdict')), (await adv()).slice(0, 200));
 ok('…main £400: Maintain; Pairs £100: Remove (68% of what the table costs a round)', /Maintain/.test(await text('[data-adv="main"]')) && /Remove/.test(await text('[data-adv="pairs"]'))
-  && /68% of what this table costs you per round/.test(await text('[data-adv="pairs"]')), await text('[data-adv="pairs"]'));
+  && /68% of what your bets cost you per round/.test(await text('[data-adv="pairs"]')), await text('[data-adv="pairs"]'));
 ok('…TriLux, Super3 off; and it says the table costs about £8.57 a round (mistakes included)', /Off/.test(await text('[data-adv="trilux"]')) && /about £8\.57 a round/.test(await adv()), await adv());
+ok('the next 50 rounds played out: at these bets and at the advised ones (v1.4.77)', /Your next 50 rounds/.test(await text('#advSim')) && /At these bets: on average −£\d/.test(await text('#advSim'))
+  && /At the advised bets: on average/.test(await text('#advSim')) && /Past wins or losses do not change these/.test(await text('#advSim')), await text('#advSim'));
+ok('…signed out: "Sign in for the AI\'s word on each bet"', /Sign in for the AI's word on each bet/.test(await adv()));
 await page.click('[data-adv="pairs"] .adv-do');
 ok('"Remove it": Pairs £0, and the advice redrawn ("Off")', (await page.inputValue('#bet-pairs')) === '0' && /Off/.test(await text('[data-adv="pairs"]')));
 await page.click('[data-tab="lookup"]');

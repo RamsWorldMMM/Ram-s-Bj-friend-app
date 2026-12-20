@@ -30,6 +30,16 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.77',
+      date: '20 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card, Bet advisor: your next 50 rounds played out 2,000 times, at your bets and at the advised ones: what you can expect and the range 8 times in 10 land in.' },
+        { kind: 'add', text: 'Bet advisor: after every round the AI adds one plain line per bet and for the session, saying why, in your terms (signed in). The app\'s maths decides the advice; the AI only explains it.' },
+        { kind: 'add', text: 'Bet advisor: it now notices when your bets creep up from where you started the session, and when plays off the card pile up in your last 10 rounds.' },
+        { kind: 'fix', text: 'Bet advisor: a side bet\'s share is now measured against what your bets cost, so costly mistakes no longer make a side bet look small.' },
+      ],
+    },
+    {
       version: '1.4.76',
       date: '20 December 2026',
       items: [

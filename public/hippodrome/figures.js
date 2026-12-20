@@ -185,6 +185,74 @@
     };
   }
 
+  /* ------------------------------------------- the simulation (v1.4.77)
+     What the next rounds can look like at given bets. The side bets are
+     exact: every way three cards (his two, the dealer's face-up card) can come
+     out of a six-deck shoe, with what Pairs, TriLux and Super3 each pay on
+     them together (they share cards, so they are drawn together). The main
+     bet is drawn from its average (−0.68% played to the card) and its usual
+     spread (1.15 bets a round). Then many sessions are played out. */
+  var JOINT = null;
+  function joint() {
+    if (JOINT) return JOINT;
+    var red = function (st) { return st === 1 || st === 2; };          // suits 0..3: S, H, D, C
+    var val = function (r) { return r === 1 ? 14 : r; };               // ranks 1..13, Ace high for poker
+    var acc = {};
+    for (var a = 0; a < 52; a++) for (var b = 0; b < 52; b++) for (var c = 0; c < 52; c++) {
+      var wb = 6 - (b === a ? 1 : 0), wc = 6 - (c === a ? 1 : 0) - (c === b ? 1 : 0);
+      if (wb <= 0 || wc <= 0) continue;
+      var w = (6 / 312) * (wb / 311) * (wc / 310);
+      var r1 = a % 13 + 1, r2 = b % 13 + 1, r3 = c % 13 + 1, s1 = (a / 13) | 0, s2 = (b / 13) | 0, s3 = (c / 13) | 0;
+      var pm = r1 !== r2 ? 0 : s1 === s2 ? 30 : red(s1) === red(s2) ? 10 : 5;
+      var v = [val(r1), val(r2), val(r3)].sort(function (x, y) { return x - y; });
+      var flush = s1 === s2 && s2 === s3, trips = v[0] === v[2];
+      var straight = (v[1] === v[0] + 1 && v[2] === v[1] + 1) || (v[0] === 2 && v[1] === 3 && v[2] === 14);
+      var royal = flush && v[0] === 12 && v[1] === 13 && v[2] === 14;
+      var tm = royal ? 100 : flush && straight ? 35 : trips ? 30 : straight ? 10 : flush ? 5 : 0;
+      var sm = flush && trips ? 270 : flush && straight ? 180 : trips ? 90 : 0;
+      var k = pm + '|' + tm + '|' + sm;
+      acc[k] = (acc[k] || 0) + w;
+    }
+    var list = Object.keys(acc).map(function (k) { var m = k.split('|').map(Number); return { p: m[0], t: m[1], s: m[2], w: acc[k] }; });
+    var cum = 0;
+    list.forEach(function (x) { cum += x.w; x.cum = cum; });
+    JOINT = list;
+    return list;
+  }
+  /** Each side bet's average return per £1 (the exact figures; −0.0579 for Pairs). */
+  function sideEdges() {
+    var e = { pairs: 0, trilux: 0, super3: 0 };
+    joint().forEach(function (x) { e.pairs += x.w * (x.p || -1); e.trilux += x.w * (x.t || -1); e.super3 += x.w * (x.s || -1); });
+    return e;
+  }
+  function rng(seed) { var x = seed >>> 0 || 1; return function () { x = (x * 1664525 + 1013904223) >>> 0; return (x + 0.5) / 4294967296; }; }
+  /** Plays out `sessions` sessions of `rounds` rounds at these stakes: the
+   *  average, the range 8 in 10 land in, and how often it ends down. */
+  function simulate(stakes, rounds, sessions, seed) {
+    rounds = rounds || 50; sessions = sessions || 2000;
+    var J = joint(), R = rng(seed || 20261224), m = stakes.main || 0, pa = stakes.pairs || 0, tr = stakes.trilux || 0, su = tr ? (stakes.super3 || 0) : 0;
+    var out = [], sd = SWING_PER_ROUND * m, mean = -MAIN_COST_PER_100 / 100 * m;
+    for (var i = 0; i < sessions; i++) {
+      var tot = 0;
+      for (var j = 0; j < rounds; j++) {
+        if (m) { var u = R(), v = R(); tot += mean + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+        if (pa || tr) {
+          var q = R(), lo = 0, hi = J.length - 1;
+          while (lo < hi) { var mid = (lo + hi) >> 1; if (J[mid].cum < q) lo = mid + 1; else hi = mid; }
+          var x = J[lo];
+          if (pa) tot += x.p ? pa * x.p : -pa;
+          if (tr) tot += x.t ? tr * x.t : -tr;
+          if (su) tot += x.s ? su * x.s : -su;
+        }
+      }
+      out.push(tot);
+    }
+    out.sort(function (a, b) { return a - b; });
+    var at = function (f) { return Math.round(out[Math.min(out.length - 1, Math.floor(f * out.length))]); };
+    var sum = out.reduce(function (a, b) { return a + b; }, 0);
+    return { rounds: rounds, expected: Math.round(sum / out.length), low: at(0.1), high: at(0.9), down_pct: Math.round(out.filter(function (t) { return t < 0; }).length / out.length * 100) };
+  }
+
   /* ------------------------------------------------ the bet advisor (v1.4.74)
      For each bet he has on: maintain, reduce or remove it, and whether to keep
      playing, take a break or stop for today. From the mathematics (what each
@@ -236,6 +304,14 @@
       });
     });
     var n = rs.length, half = Math.floor(n / 2);
+    // Mistakes in his last 10 rounds (v1.4.77).
+    var recentOff = offs.filter(function (i) { return i >= n - 10; }).length;
+    // What he puts out a round now against how he started the session (v1.4.77).
+    var outOf = function (bt) { return bt ? (bt.main || 0) + (bt.pairs || 0) + (bt.trilux || 0) + (bt.trilux ? bt.super3 || 0 : 0) : 0; };
+    var startRounds = seq.filter(function (x) { return x.bet; }).slice(0, 5);
+    var startOut = startRounds.length ? startRounds.reduce(function (t, x) { return t + outOf(x.bet); }, 0) / startRounds.length : 0;
+    var nowOut = outOf(stakes);
+    var creep = n >= 5 && startOut > 0 ? nowOut / startOut : 1;
     var early = offs.filter(function (i) { return i < half; }).length, late = offs.length - early;
     var tiring = n >= 20 && late >= 3 && late >= 2 * Math.max(1, early);
     var avgMain = mainN ? mainSum / mainN : (stakes.main || 0);
@@ -246,7 +322,10 @@
     var cost = { main: main * MAIN_COST_PER_100 / 100, mistakes: n ? mistakesCost / n : 0 };
     SIDES.forEach(function (k) { cost[k[0]] = (k[0] === 'super3' && !stakes.trilux ? 0 : (stakes[k[0]] || 0)) * SIDE_COST_PER_100[k[0]] / 100; });
     var total = cost.main + cost.mistakes + cost.pairs + cost.trilux + cost.super3;
-    var share = function (c) { return total > 0 ? Math.round(c / total * 100) : 0; };
+    // A bet's share of what his BETS cost (mistakes apart, v1.4.77): costly
+    // mistakes must not make a side bet look small.
+    var betsCost = cost.main + cost.pairs + cost.trilux + cost.super3;
+    var share = function (c) { return betsCost > 0 ? Math.round(c / betsCost * 100) : 0; };
 
     // Every session he has played, for each side bet: staked, expected, actual.
     var life = {};
@@ -269,6 +348,10 @@
         mb.to = startMain && startMain < main ? startMain : five(main / 2);
         mb.reasons.push('You raised it straight after a losing round ' + chaseMain + ' time' + (chaseMain === 1 ? '' : 's') + ' this session: a loss does not make the next hand likelier to win. Go back to ' + money(mb.to) + '.');
       }
+      if (creep >= 1.5 && startMain && main > startMain) {
+        mb.advice = 'Reduce'; mb.to = startMain;
+        mb.reasons.push('Your bets are now ' + (Math.round(creep * 10) / 10) + '× what you started this session with: back to ' + money(startMain) + ' on the main.');
+      }
       if (cost.mistakes > cost.main) mb.reasons.push('Your mistakes cost more than the house edge (about ' + money(r2(cost.mistakes)) + ' a round): follow the card on every hand.');
     }
     bets.push(mb);
@@ -285,7 +368,7 @@
       } else {
         var sh = share(cost[key]);
         b.advice = sh >= 40 ? 'Remove' : sh >= 20 ? 'Reduce' : 'Maintain';
-        b.reasons.push('Costs about ' + money(r2(cost[key])) + ' a round on average (' + SIDE_COST_PER_100[key] + '% of what you put on it): ' + sh + '% of what this table costs you per round.');
+        b.reasons.push('Costs about ' + money(r2(cost[key])) + ' a round on average (' + SIDE_COST_PER_100[key] + '% of what you put on it): ' + sh + '% of what your bets cost you per round.');
         if (key === 'super3' && b.advice === 'Maintain') { b.advice = 'Reduce'; b.reasons.push('Super3 costs about twice as much as the other side bets for every £100.'); }
         if (chaseSide[key]) { if (b.advice === 'Maintain') b.advice = 'Reduce'; b.reasons.push('You raised it straight after it paid (' + chaseSide[key] + '×): a win does not make the next one likelier.'); }
         if (b.advice === 'Reduce') b.to = five(st / 2) < st ? five(st / 2) : null;
@@ -307,12 +390,20 @@
       if (tiring) { verdict = 'Take a break'; why.push('More mistakes in the second half of the session (' + late + ') than the first (' + early + '): you may be tired.'); }
       if (n >= LONG_SESSION) { verdict = 'Take a break'; why.push(n + ' rounds this session: a long one.'); }
       if (SIDES.some(function (k) { return chaseSide[k[0]] >= 2; })) { verdict = 'Take a break'; why.push('You keep raising side bets after they pay.'); }
+      if (recentOff >= 3 && n >= 10) { verdict = 'Take a break'; why.push(recentOff + ' plays off the card in your last 10 rounds.'); }
+      if (creep >= 2) { verdict = 'Take a break'; why.push('You are putting out ' + (Math.round(creep * 10) / 10) + '× a round what you started with.'); }
     }
     if (verdict === 'Keep playing') {
       why.push(n ? 'This session ' + (net >= 0 ? '+' : '−') + money(r2(net)) + ' over ' + n + ' round' + (n === 1 ? '' : 's') + (swing ? (Math.abs(net) <= swing ? ': within the normal swing (about ±' + money(Math.round(swing)) + ')'
         : ': more than a normal swing (about ±' + money(Math.round(swing)) + '), ' + (net < 0 ? 'bad' : 'good') + ' luck so far; what each bet costs has not changed') : '') + '. No chasing.' : 'No rounds yet this session.');
     }
+    // The next 50 rounds, played out at these bets and at the advised ones.
+    var advised = {};
+    bets.forEach(function (bt) { advised[bt.key] = bt.advice === 'Remove' ? 0 : bt.advice === 'Reduce' && bt.to != null ? bt.to : bt.stake; });
+    var changed = bets.some(function (bt) { return advised[bt.key] !== bt.stake; });
+    var sim = (main || stakes.pairs || stakes.trilux) ? { now: simulate(stakes), advised: changed ? simulate(advised) : null } : null;
     return {
+      simulation: sim, recent_mistakes: recentOff, bets_vs_start: r2(creep),
       verdict: verdict, why: why, bets: bets, rounds: n, net: r2(net),
       cost_per_round: r2(total), expected_per_100_rounds: r2(total * 100), normal_swing: Math.round(swing),
       updated: rs.length ? rs[rs.length - 1].at : null,
@@ -320,7 +411,7 @@
   }
 
   root.BJFCardFigures = {
-    advise: advise, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
+    advise: advise, simulate: simulate, sideEdges: sideEdges, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
     DECKS: DECKS, UPS: UPS, PAYS: PAYS, SIDES: SIDES,
     check: check, roundCards: roundCards, problemText: problemText, rounds: rounds, dealerOf: dealerOf,
     stakeOf: stakeOf, sideOf: sideOf, upOf: upOf, figures: figures,

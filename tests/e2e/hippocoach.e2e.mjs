@@ -171,6 +171,9 @@ ok('…so once that visit is deleted, its analyses are not his latest any more',
   ok('a visit with an impossible round: analysed from the round that can be (1 round, 1 hand)', put.ok() && res.ok() && aj.rounds === 1 && aj.hands === 1 && aj.left_out === 1, JSON.stringify(aj).slice(0, 300));
   if (mock) ok('…and the coach is told which round was left out ("5♦ ×7")', /Left out: 5♦ ×7/.test(aj.summary), aj.summary);
   else console.log('        summary: ' + aj.summary);
+  ok('the bet plan (v1.4.77): the maths decides each bet, the AI says why', Array.isArray(aj.bet_plan) && aj.bet_plan.length === 4
+    && aj.bet_plan.find((x) => x.bet === 'Main wager').advice === 'Maintain' && aj.bet_plan.every((x) => x.why && x.why.length > 5)
+    && aj.session_call && /Keep playing|Take a break|Stop for today/.test(aj.session_call.verdict), JSON.stringify(aj.bet_plan));
   const latest = (await (await context.request.get('/api/card/analyses/latest')).json()).analysis;
   ok('…that one is his latest analysis now', !!latest && latest.analysis_json.visit_id === vid);
   await context.request.delete('/api/real-sessions/' + vid);
