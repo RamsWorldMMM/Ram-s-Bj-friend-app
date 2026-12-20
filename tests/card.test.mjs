@@ -272,5 +272,30 @@ console.log('\nTHE PLAN\'S FIXED PARTS (v1.4.83): worked out by the app, not the
   ok('followed the card on everything: no hands to remember', cardFacts([earlier]).hand_rules.length === 0);
 }
 
+console.log('\nANALYSIS CONFIDENCE (v1.4.90): about his past hands, never a prediction');
+{
+  const C = globalThis.BJFCardFigures;
+  const at = (i) => new Date(Date.UTC(2026, 11, 24, 20, 0) + i * 60000).toISOString();
+  const S = ['S', 'H', 'D', 'C'], RK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const mkv = (n, pairEvery, spotTimes) => ({ id: 'conf' + n, casino: 'hippodrome', played_on: '2026-12-24', lookups: Array.from({ length: n }, (_, i) => {
+    const c1 = RK[(i * 7) % 13], c2 = pairEvery && i % pairEvery === 0 ? c1 : RK[(i * 7 + 5) % 13];
+    const e = { id: 'v' + i, round: 'q' + i, at: at(i), box: 1, cards: [c1, c2], suits: [S[i % 4], S[(i + 1) % 4]], up: RK[(i * 3 + 2) % 13], up_suit: S[(i + 2) % 4], answer: 'S', situation: 'Hard 17 v 9' };
+    if (i < spotTimes) e.steps = [{ cards: ['10', '6'], answer: 'H', did: 'S', situation: 'Hard 16 v 10', ev_cost: 0.0006 }];
+    return e;
+  }) });
+  const few = C.confidence(C.cardsReport([mkv(10, 0, 1)]));
+  const pr = (cf) => cf.patterns.find((x) => x.pattern.startsWith('A pair'));
+  ok('10 hands, no pair (six decks give 0.7): "Insufficient", about 4 more hands for Low', pr(few).level === 'Insufficient' && pr(few).more_hands === 4 && few.hands === 10, JSON.stringify(pr(few)));
+  const mid = C.confidence(C.cardsReport([mkv(100, 13, 4)]));
+  ok('100 hands, 8 pairs (about 7.4): "about normal", "Moderate", about 171 more hands for High', /about normal/.test(pr(mid).finding) && pr(mid).level === 'Moderate' && pr(mid).more_hands === 171, JSON.stringify(pr(mid)));
+  const sp = mid.patterns.find((x) => x.kind === 'decision');
+  ok('a spot met 4 times: "Low"; meet it 1 more time for Moderate', sp.pattern === 'Hard 16 v 10' && sp.level === 'Low' && sp.more_times === 1, JSON.stringify(sp));
+  const taps = C.confidence(C.cardsReport([mkv(60, 2, 0)]));
+  ok('30 pairs in 60 hands (about 4.4): "more than usual", far from chance: "High"', /more than usual/.test(pr(taps).finding) && pr(taps).level === 'High', JSON.stringify(pr(taps)));
+  ok('the milestone is 1,000 hands; the note says it is not a prediction; no accuracy percentage anywhere', mid.milestone === 1000 && /not in predicting the next round/.test(mid.note)
+    && !/\d%/.test(JSON.stringify(mid.patterns)), mid.note);
+  ok('only the bets he plays when asked (Pairs: the two pair rows, and his spots)', C.confidence(C.cardsReport([mkv(100, 13, 4)]), ['Pairs']).patterns.filter((x) => x.kind === 'side bet').length === 2);
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.90',
+      date: '20 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card, More analysis: "Analysis confidence". How many verified hands the analysis stands on (towards a 1,000-hand milestone), and for each pattern it shows (your side-bet hands, your costliest spots) how sure it can be that the pattern is real and not chance: Insufficient, Low, Moderate or High, with what would firm it up. It is about your past hands, not the next round, and it never gives an accuracy percentage.' },
+      ],
+    },
+    {
       version: '1.4.89',
       date: '20 December 2026',
       items: [

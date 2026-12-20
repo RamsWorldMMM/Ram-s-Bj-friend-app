@@ -977,6 +977,35 @@
      boxes, his own hands against those chances, and what he has out and what it
      costs at his bets against the advised ones. The maths only; the feedback
      lines say it in his terms. Nothing here is a reason to bet more. */
+  /* Analysis confidence (v1.4.90), at the top of More analysis: how many
+     verified hands the analysis stands on (impossible rounds and deleted
+     visits left out), and for each pattern it shows how sure it can be that
+     the pattern is real and not chance, and what would firm it up. Not a
+     prediction of the next round; never an accuracy percentage. */
+  var CONF_CLS = { Insufficient: 'c0', Low: 'c1', Moderate: 'c2', High: 'c3' };
+  function confidenceHTML(cr, products) {
+    var C = F.confidence(cr, products);
+    if (!C) return '';
+    var html = '<h4>Analysis confidence</h4><div class="pm-conf" id="pmConf"><p class="pm-conf-head"><b>' + C.hands.toLocaleString('en-GB') + '</b> verified hand' + (C.hands === 1 ? '' : 's')
+      + ' analysed, of a ' + C.milestone.toLocaleString('en-GB') + '-hand milestone'
+      + (C.hands ? ' · suits on ' + C.with_suits : '') + (C.rounds_left_out ? ' · ' + C.rounds_left_out + ' round' + (C.rounds_left_out === 1 ? '' : 's') + ' left out (impossible cards)' : '') + '</p>'
+      + '<div class="pm-bar" aria-hidden="true"><span style="width:' + Math.min(100, C.hands / C.milestone * 100).toFixed(1) + '%"></span></div>';
+    if (cr && (cr.ranks.looks_like_a_shoe === false || cr.suits.looks_like_a_shoe === false)) {
+      html += '<p class="hvoid">⚠ The cards entered do not look like a real shoe: these patterns may come from mis-taps or test entries, not from the game.</p>';
+    }
+    if (C.patterns.length) {
+      html += '<table class="figtab pm-tab" id="pmConfTab"><tr><th>Pattern</th><th>What your hands show</th><th>Confidence</th><th>For stronger evidence</th></tr>'
+        + C.patterns.map(function (x) {
+          var more = !x.next_level ? '—' : x.kind === 'decision' ? 'meet it ' + x.more_times + ' more time' + (x.more_times === 1 ? '' : 's') + ' (' + x.next_level + ')'
+            : 'about ' + x.more_hands.toLocaleString('en-GB') + ' more hands (' + x.next_level + ')';
+          return '<tr><th>' + esc(x.pattern) + '<small>' + esc(x.about) + '</small></th><td>' + esc(x.finding) + '</td><td><span class="conf ' + CONF_CLS[x.level] + '">' + x.level + '</span></td><td>' + esc(more) + '</td></tr>';
+        }).join('') + '</table>';
+    } else {
+      html += '<p class="muted small">No patterns yet: they appear as you enter rounds.</p>';
+    }
+    return html + '<p class="figs-note"><b>This is about your past hands, not the next round.</b> It says how sure the analysis can be that a pattern is real and not chance. '
+      + 'No number of hands makes the next card predictable, and no accuracy is promised: ' + C.milestone.toLocaleString('en-GB') + ' hands is a milestone for clearer patterns, not a guarantee.</p></div>';
+  }
   function pctOf(p) { return (p * 100).toFixed(p >= 0.01 ? 2 : p >= 0.001 ? 3 : 4).replace(/0+$/, '').replace(/\.$/, '') + '%'; }
   function moreHTML() {
     var played = [];
@@ -989,6 +1018,7 @@
     var cats = F.sideCategories().filter(function (c) { return !any || plays[c.product]; });
     var cols = n > 1 ? [1, n] : [1];
     var html = '<details class="pop-more" id="popMore"><summary class="pm-btn">More analysis</summary><div class="pm-body">';
+    html += confidenceHTML(A2.cards, any ? ['Pairs', 'TriLux', 'Super3'].filter(function (l) { return plays[l === 'Pairs' ? 'pairs' : l === 'TriLux' ? 'trilux' : 'super3']; }) : null);
     // The chances.
     html += '<h4>Side-bet hands: the chances' + (any ? ' (the bets you play)' : '') + '</h4><table class="figtab pm-tab" id="pmOdds"><tr><th>Hand</th><th>Pays</th><th>Each hand</th><th>About 1 in</th>'
       + cols.map(function (k) { return '<th>Next 50 rounds' + (n > 1 ? ', ' + k + ' box' + (k > 1 ? 'es' : '') : '') + '</th>'; }).join('') + '</tr>'

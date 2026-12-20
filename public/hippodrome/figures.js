@@ -320,10 +320,59 @@
     var atMost = below + term;                                    // P(X <= k)
     return 1 - below < 0.025 ? 'more than usual' : atMost < 0.025 ? 'fewer than usual' : 'about normal';
   }
+  /** Two-sided: how likely a count this far from lambda is by chance alone (Poisson). */
+  function pValue(k, l) {
+    var term = Math.exp(-l), below = 0;
+    for (var i = 0; i < k; i++) { below += term; term *= l / (i + 1); }
+    var atLeast = 1 - below, atMost = below + term;
+    return Math.min(1, 2 * Math.min(atLeast, atMost));
+  }
+
+  /* ---------------------------------------------- analysis confidence (v1.4.90)
+     How far each pattern the analysis shows can be trusted AS A DESCRIPTION OF
+     HIS PAST HANDS (could it be chance?), from how many verified hands are
+     behind it, how complete they are (suits entered), how often the thing
+     comes up, and how far from chance the finding is. It is NOT a measure of
+     predicting the next round: no number of hands makes the next card
+     predictable. No accuracy percentage is ever given. 1,000 verified hands is
+     a milestone for clearer patterns, not a guarantee. */
+  var LEVELS = ['Insufficient', 'Low', 'Moderate', 'High'];
+  var MILESTONE = 1000;
+  function confidence(cr, products) {
+    if (!cr) return null;
+    var out = [];
+    // Side-bet hands: by how many of them six decks would give in his hands (expected count).
+    var TIERS = [1, 5, 20];                                   // expected count for Low, Moderate, High
+    (cr.side_bet_hands || []).forEach(function (x) {
+      if (!x.out_of) return;
+      if (products && !products.some(function (pr) { return x.side_bet.indexOf(pr) !== -1; })) return;
+      // "About normal": as sure as the hands behind it (how many six decks would give).
+      // "More" or "fewer than usual": as sure as it is far from chance (with 20 hands at least).
+      var byCount = x.lambda < TIERS[0] ? 0 : x.lambda < TIERS[1] ? 1 : x.lambda < TIERS[2] ? 2 : 3;
+      var lvl = x.verdict === 'about normal' ? byCount
+        : x.out_of < 20 ? 0 : x.p_value < 0.001 ? 3 : x.p_value < 0.01 ? 2 : x.p_value < 0.05 ? 1 : 0;
+      var next = lvl < 3 ? Math.max(1, Math.ceil(TIERS[Math.min(byCount, 2)] / x.p) - x.out_of) : 0;
+      out.push({ kind: 'side bet', pattern: x.hand, about: x.side_bet, finding: x.got + ' in ' + x.out_of + ' hands; six decks give about ' + x.six_decks_give + ': ' + x.verdict,
+        level: LEVELS[lvl], next_level: lvl < 3 ? LEVELS[lvl + 1] : null, more_hands: next });
+    });
+    // His decisions: by how often he has met the spot.
+    var SPOT = [3, 5, 10];
+    (cr.costliest_spots || []).forEach(function (y) {
+      var t = y.times, lvl = t < SPOT[0] ? 0 : t < SPOT[1] ? 1 : t < SPOT[2] ? 2 : 3;
+      out.push({ kind: 'decision', pattern: y.spot, about: 'your play', finding: 'off the card ' + y.off + ' of ' + t + ' time' + (t === 1 ? '' : 's'),
+        level: LEVELS[lvl], next_level: lvl < 3 ? LEVELS[lvl + 1] : null, more_times: lvl < 3 ? SPOT[lvl] - t : 0 });
+    });
+    return {
+      hands: cr.starting_hands || 0, rounds: cr.rounds, rounds_left_out: cr.rounds_left_out || 0,
+      with_suits: cr.with_suits || 0, milestone: MILESTONE, patterns: out,
+      note: 'Confidence in what his past hands show, not in predicting the next round. No accuracy percentage; more hands never make the next card predictable.',
+    };
+  }
+
   function cardsReport(visits) {
     joint();
-    var rs = [];
-    (visits || []).forEach(function (v) { rounds(v).filter(good).forEach(function (r) { rs.push(r); }); });
+    var rs = [], leftOut = 0;
+    (visits || []).forEach(function (v) { rounds(v).forEach(function (r) { if (good(r)) rs.push(r); else leftOut += 1; }); });
     // (1) Decisions by kind of hand, and the costliest spots.
     var kinds = {}, spots = {}, decisions = 0;
     rs.forEach(function (r) {
@@ -383,7 +432,8 @@
     });
     var row = function (key, label, n, bet) {
       var rg = rangeOf(n, PROB[key]);
-      return { hand: label, side_bet: bet, got: got[key], out_of: n, six_decks_give: rg.expected, normal_range: [rg.low, Math.max(rg.high, 1)], verdict: n ? verdictOf(got[key], rg) : 'no hands yet' };
+      return { hand: label, side_bet: bet, got: got[key], out_of: n, six_decks_give: rg.expected, normal_range: [rg.low, Math.max(rg.high, 1)], verdict: n ? verdictOf(got[key], rg) : 'no hands yet',
+        p: PROB[key], lambda: rg.lambda, p_value: n ? pValue(got[key], rg.lambda) : 1 };
     };
     var sideHands = [
       row('pair', 'A pair (first two cards)', n2, 'Pairs'), row('perfect', 'A perfect pair (same suit)', n2s, 'Pairs'),
@@ -401,7 +451,7 @@
     var topSuit = SUITS4.slice().sort(function (a, b) { return (su[b] || 0) - (su[a] || 0); })[0];
     return {
       note: 'What happened with his cards; never a prediction. A shoe has no memory: none of this makes any card or hand likelier next.',
-      rounds: rs.length, decisions: decisions,
+      rounds: rs.length, rounds_left_out: leftOut, starting_hands: n2, with_suits: n2s, decisions: decisions,
       decisions_by_hand: byKind, costliest_spots: costly,
       side_bet_hands: sideHands,
       ranks: { cards: nr, counts: rk, looks_like_a_shoe: ranksOk },
@@ -586,6 +636,7 @@
   root.BJFCardFigures = {
     STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION,
     sideCategories: sideCategories, atLeastOnce: atLeastOnce,
+    confidence: confidence, pValue: pValue, MILESTONE: MILESTONE,
     advise: advise, simulate: simulate, sideEdges: sideEdges, cardsReport: cardsReport, chances: function () { joint(); return PROB; }, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
     DECKS: DECKS, UPS: UPS, PAYS: PAYS, SIDES: SIDES,
     check: check, roundCards: roundCards, problemText: problemText, rounds: rounds, dealerOf: dealerOf,

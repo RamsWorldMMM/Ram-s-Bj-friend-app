@@ -813,3 +813,15 @@ body.table .sev-small { background: #1E2622; } body.table .sev-costly { color: #
 .pm-feedback { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
 body.table .pm-btn { color: #86DDB0; }
 @media (min-width: 600px) { .pm-tab { font-size: 15px; } .pm-body h4 { font-size: 17px; } .pm-btn { font-size: 18px; padding: 14px; } .pm-feedback { font-size: 16px; } }
+
+/* Analysis confidence (v1.4.90). */
+.pm-conf-head { margin: 2px 0 4px; font-size: 13px; }
+.pm-bar { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 0 0 6px; }
+.pm-bar span { display: block; height: 100%; background: var(--gold); }
+.conf { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.conf.c0 { background: #EEF1EF; color: var(--muted); }
+.conf.c1 { background: var(--gold-soft); color: #8A6400; }
+.conf.c2 { background: #E3F5EA; color: #0E6B44; }
+.conf.c3 { background: var(--green); color: #fff; }
+body.table .conf.c0 { background: #1E2622; } body.table .conf.c1 { color: #E9C866; } body.table .conf.c2 { background: #0F3A24; color: #86DDB0; }
+@media (min-width: 600px) { .pm-conf-head { font-size: 16px; } .conf { font-size: 14px; } }

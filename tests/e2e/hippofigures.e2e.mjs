@@ -263,6 +263,10 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…his limits: "Stop at −£8,000 (now +£300) · a break after round 150 (1 played)"', /Stop at −£8,000 \(now \+£300\) · a break after round 150 \(1 played\)/.test(await tp('#rvLimits')), await tp('#rvLimits'));
   ok('"More analysis" (v1.4.89): folded at first', !(await pp.$eval('#popMore', (d) => d.open)) && /More analysis/.test(await tp('#popMore summary')));
   await pp.click('#popMore summary');
+  ok('…Analysis confidence first (v1.4.90): the verified hands, a 1,000-hand milestone, each pattern\'s confidence', /1 verified hand analysed, of a 1,000-hand milestone/.test(await tp('#pmConf'))
+    && /A pair \(first two cards\)/.test(await tp('#pmConfTab')) && /Insufficient/.test(await tp('#pmConfTab')), await tp('#pmConf'));
+  ok('…"about your past hands, not the next round", and no percentage in it', /This is about your past hands, not the next round\./.test(await tp('#pmConf'))
+    && !/\d%/.test(await tp('#pmConf')), await tp('#pmConf'));
   const odds = await pp.$$eval('#pmOdds tr', (t) => t.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
   ok('…the chances of each Pairs hand (the bet he plays): Perfect pair 30 to 1, 1.61%, about 1 in 62 hands, 56% over the next 50 rounds',
     odds.length === 4 && /^Pairs · Perfect pair 30 to 1 1\.61% 62 hands 56%$/.test(odds[1]) && /^Pairs · Mixed pair 5 to 1 3\.86% 26 hands 86%$/.test(odds[3]), JSON.stringify(odds));
