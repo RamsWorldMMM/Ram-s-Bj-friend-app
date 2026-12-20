@@ -863,7 +863,6 @@
     d.id = 'roundPop';
     d.className = 'sheet pop';
     d.innerHTML = '<div class="sheet-box pop-box" role="dialog" aria-label="Round finished">'
-      + '<button type="button" class="pop-x" id="popClose" aria-label="Close and look at the table">×</button>'
       + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
       + popBoxesHTML()
@@ -2019,7 +2018,7 @@
       // To Bets from the pop-up (v1.4.93) is on to the next round too: the table is
       // cleared, so back on Lookup it is ready for the new round at the new bets.
       if (e.target.id === 'popBets') { closePop(); act(newRound); showTab('side'); return; }
-      if (e.target.id === 'popClose' || e.target === rp) { closePop(); return; }
+      if (e.target === rp) { closePop(); return; }        // a tap outside it: look at the table (no × since v1.4.94)
       var toTab = e.target.closest('#roundPop [data-tab]');
       if (toTab) { closePop(); if (toTab.dataset.tab === 'side') act(newRound); }
       else if (e.target.closest('#roundPop')) return;
