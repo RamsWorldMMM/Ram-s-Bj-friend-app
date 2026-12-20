@@ -434,9 +434,10 @@ ok('…only Pairs is shown, at once: 5♥ 5♥, "Pairs £200 · Perfect pair · 
 await page.click('[data-tab="side"]');
 await page.click('[data-bset="super3"][data-v="100"]');
 ok('Super3 £100 without TriLux: "Super3 needs a TriLux bet"', /Super3 needs a TriLux bet/.test(await page.textContent('#betWarn')));
-await page.click('[data-bstep="trilux"][data-d="50"]');
-await page.click('[data-bstep="trilux"][data-d="50"]');
-ok('…TriLux + £50 twice: £100, and the warning goes', (await page.inputValue('#bet-trilux')) === '100' && !(await page.$('#betWarn')));
+await page.click('[data-bstep="trilux"][data-d="5"]');
+await page.click('[data-bstep="trilux"][data-d="5"]');
+ok('…TriLux + £5 twice: £10, and the warning goes', (await page.inputValue('#bet-trilux')) === '10' && !(await page.$('#betWarn')));
+await page.click('[data-bset="trilux"][data-v="100"]');
 await page.fill('#bet-main', '450');
 await page.press('#bet-main', 'Enter');
 await page.click('[data-bset="main"][data-v="400"]');

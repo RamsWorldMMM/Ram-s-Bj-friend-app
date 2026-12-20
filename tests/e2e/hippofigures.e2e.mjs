@@ -107,6 +107,18 @@ ok('tapped again: the normal screen, and the screen may sleep again', !(await pa
 await page.click('#tableMode');      // on for the rest: everything below also works in table mode
 await page.click('#clearBtn');
 
+console.log('\nSIDE BETS: TYPED, IN £5s (v1.4.71)');
+await page.click('[data-tab="side"]');
+const bv = () => page.inputValue('#bet-pairs');
+await page.fill('#bet-pairs', '35'); await page.press('#bet-pairs', 'Enter'); await page.click('.brow .bl');
+ok('Pairs typed: £35 kept', (await bv()) === '35', await bv());
+await page.click('[data-bstep="pairs"][data-d="5"]');
+ok('…+ makes it £40 (steps of £5)', (await bv()) === '40', await bv());
+await page.click('[data-bstep="pairs"][data-d="-5"]'); await page.click('[data-bstep="pairs"][data-d="-5"]');
+ok('…− twice: £30', (await bv()) === '30', await bv());
+await page.fill('#bet-pairs', '37'); await page.press('#bet-pairs', 'Enter'); await page.click('.brow .bl');
+ok('…£37 typed becomes £35 (side bets go in £5s)', (await bv()) === '35', await bv());
+await page.click('[data-tab="lookup"]');
 console.log('\nTHE CARD CHECK: NO MORE OF A CARD THAN SIX DECKS HOLD');
 await page.click('[data-tab="side"]');
 for (const [k, v] of [['main', '400'], ['pairs', '0'], ['trilux', '0'], ['super3', '0']]) await page.click(`[data-bset="${k}"][data-v="${v}"]`);
