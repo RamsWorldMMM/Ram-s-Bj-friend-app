@@ -118,6 +118,15 @@ await page.click('[data-bstep="pairs"][data-d="-5"]'); await page.click('[data-b
 ok('…− twice: £30', (await bv()) === '30', await bv());
 await page.fill('#bet-pairs', '37'); await page.press('#bet-pairs', 'Enter'); await page.click('.brow .bl');
 ok('…£37 typed becomes £35 (side bets go in £5s)', (await bv()) === '35', await bv());
+await page.fill('#bet-pairs', '2'); await page.press('#bet-pairs', 'Enter'); await page.click('.brow .bl');
+ok('…£2 typed becomes £5 (side bets start at £5)', (await bv()) === '5', await bv());
+ok('side chips £0 to £400: £0, £5, £10, £25, £50, £100, £200, £400', (await page.$$eval('#betCard [data-bset="trilux"]', (b) => b.map((x) => x.textContent).join())) === '£0,£5,£10,£25,£50,£100,£200,£400');
+ok('main chips from £50: £50, £100, £200, £400, £700, £1,500', (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£50,£100,£200,£400,£700,£1,500');
+await page.fill('#bet-main', '30'); await page.press('#bet-main', 'Enter'); await page.click('.brow .bl');
+ok('…main £30 typed becomes £50 (the least)', (await page.inputValue('#bet-main')) === '50', await page.inputValue('#bet-main'));
+await page.click('[data-bstep="main"][data-d="50"]');
+ok('…+ on the main: £100 (steps of £50)', (await page.inputValue('#bet-main')) === '100', await page.inputValue('#bet-main'));
+await page.click('[data-bset="main"][data-v="400"]');
 await page.click('[data-tab="lookup"]');
 console.log('\nTHE CARD CHECK: NO MORE OF A CARD THAN SIX DECKS HOLD');
 await page.click('[data-tab="side"]');

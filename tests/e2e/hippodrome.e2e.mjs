@@ -76,8 +76,8 @@ ok('…each bet explained with cards (Perfect pair 7♦ 7♦), and the 33 vs 30 
   && /30 to 1 \*/.test(side) && /33 to 1: check the felt/.test(side));
 ok('…with the bet panel: Box 1, main wager and three side bets, all £0 at first', !!(await page.$('#betCard'))
   && (await page.$$eval('#betCard .bval', (i) => i.map((x) => x.dataset.bfield + '=' + x.value).join())) === 'main=0,pairs=0,trilux=0,super3=0'
-  && (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£400,£700,£1,500'
-  && (await page.$$eval('#betCard [data-bset="pairs"]', (b) => b.map((x) => x.textContent).join())) === '£0,£100,£200,£400');
+  && (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£50,£100,£200,£400,£700,£1,500'
+  && (await page.$$eval('#betCard [data-bset="pairs"]', (b) => b.map((x) => x.textContent).join())) === '£0,£5,£10,£25,£50,£100,£200,£400');
 ok('four tabs, Lookup, History, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,History,Chart,Bets'
   && !(await page.$('#tab-rules')));
 

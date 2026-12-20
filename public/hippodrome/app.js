@@ -300,8 +300,8 @@
      Super3 £0 to £400 in £50s) and kept on the phone. A side bet above £0 is one
      he plays; Super3 only counts with a TriLux bet, as at the table. With the
      main wager set, won and lost read in pounds. A new box starts with Box 1's. */
-  var BETKEY = 'bjfHippo.bets', MAIN_STEP = 100, SIDE_STEP = 5, SIDE_CAP = 400, MAIN_CAP = 100000;
-  var MAIN_PRESETS = [400, 700, 1500], SIDE_PRESETS = [0, 100, 200, 400];
+  var BETKEY = 'bjfHippo.bets', MAIN_STEP = 50, SIDE_STEP = 5, MAIN_MIN = 50, SIDE_CAP = 400, MAIN_CAP = 100000;
+  var MAIN_PRESETS = [50, 100, 200, 400, 700, 1500], SIDE_PRESETS = [0, 5, 10, 25, 50, 100, 200, 400];   // chips (v1.4.72)
   var stakes = [], betBox = 0;
   try { var sv = JSON.parse(localStorage.getItem(BETKEY) || 'null'); if (Array.isArray(sv)) stakes = sv; } catch (e) { /* none yet */ }
   function stakeOf(i) {
@@ -314,7 +314,8 @@
   }
   function setStake(i, k, v) {
     v = Math.max(0, Math.min(k === 'main' ? MAIN_CAP : SIDE_CAP, Math.round(Number(String(v).replace(/[^0-9.]/g, '')) || 0)));
-    if (k !== 'main') v = Math.round(v / SIDE_STEP) * SIDE_STEP;      // side bets in £5s, typed or with − + (v1.4.71)
+    if (k !== 'main') v = v > 0 ? Math.max(SIDE_STEP, Math.round(v / SIDE_STEP) * SIDE_STEP) : 0;      // side bets in £5s from £5, typed or with − + (v1.4.71)
+    else if (v > 0) v = Math.max(MAIN_MIN, Math.round(v / 5) * 5);   // main: £50 at least, in £5s (v1.4.72); £0 = no bet
     stakeOf(i)[k] = v;
     try { localStorage.setItem(BETKEY, JSON.stringify(stakes)); } catch (e) { /* storage off */ }
   }
@@ -1029,7 +1030,7 @@
     var bi = Math.min(betBox, look.boxes.length - 1), x = stakeOf(bi);
     var line = function (k, label, step, presets) {
       var main = k === 'main';
-      return '<div class="brow"><span class="bl">' + label + '</span><small>' + (main ? 'changes by £' + step : 'type any amount, £0–£' + SIDE_CAP + ' in £5s') + '</small></div>'
+      return '<div class="brow"><span class="bl">' + label + '</span><small>' + (main ? 'from £' + MAIN_MIN + ' · − + by £' + step : '£5–£' + SIDE_CAP + ' in £5s · type any amount') + '</small></div>'
         + '<div class="bline' + (main ? ' bmain' : '') + '">'
         + '<button type="button" class="bst" data-bstep="' + k + '" data-d="' + (-step) + '" aria-label="' + label + ' down">−</button>'
         + '<input class="bval" id="bet-' + k + '" data-bfield="' + k + '" inputmode="numeric" value="' + x[k] + '" aria-label="' + label + ' in pounds">'
