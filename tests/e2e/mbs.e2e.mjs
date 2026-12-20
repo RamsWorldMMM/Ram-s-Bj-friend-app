@@ -58,7 +58,7 @@ await page.click(`#drillAct${wrongA}`);
 await page.waitForSelector('#tab-drill .feedback.bad');
 const fb = await page.textContent('#tab-drill .feedback');
 const names = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split', R: 'Surrender' };
-ok('a wrong answer names the card\'s play and says why', fb.includes(names[a]) && (await page.textContent('#tab-drill .fb-why')).length > 20, fb);
+ok('a wrong answer names the card\'s play and says why', fb.includes(names[a]) && (await page.textContent('#tab-drill .fb-why')).trim().length > 10, fb);   // some reasons are short ("9 cannot bust: hit.")
 ok('…the right button is marked, and it waits for "Next hand"', !!(await page.$(`#drillAct${a}.is-best`)) && !!(await page.$('#drillNext')));
 ok('the miss is on the Missed list', (await page.textContent('[data-drill="missed"] .badge')) === '1');
 await page.click('[data-chart-hl]');
