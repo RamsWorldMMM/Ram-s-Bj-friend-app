@@ -166,8 +166,12 @@ L = (await visits())[0].lookups;
 ok('then a 9: 21, "round over"; the hand saved with the dealer\'s cards 2, 10, 9', (await dealerCards()) === '2,10,9' && /Dealer · 21 · round over/.test(await label())
   && byBox(L, 2).dealer.join() === '2,10,9' && byBox(L, 2).up === '2' && L.length === n0 + 2, JSON.stringify(byBox(L, 2)));
 await K('dealer', '5');
+ok('another dealer card after his 21: nothing starts over by itself; it says to tap Next round', (await dealerCards()) === '2,10,9'
+  && /The dealer has finished \(21\)\. Tap Next round to start the next one\./.test(await page.textContent('#roundNote')), await page.textContent('#roundNote').catch(() => ''));
+await page.click('#nextRound2');
+await K('dealer', '5');
 L = (await visits())[0].lookups;
-ok('his next card after that starts the next round: dealer 5, the boxes empty', (await dealerCards()) === '5' && /Box 1 \? no cards/.test(await chip(0)) && /Box 2 \? no cards/.test(await chip(1)));
+ok('…Next round, then the 5: dealer 5, the boxes empty', (await dealerCards()) === '5' && /Box 1 \? no cards/.test(await chip(0)) && /Box 2 \? no cards/.test(await chip(1)) && !(await page.$('#roundNote')));
 ok('…and what the last round saved stays as it was', L.length === n0 + 2 && byBox(L, 2).dealer.join() === '2,10,9');
 await page.click('[data-box="0"]');
 for (const r of ['10', '7']) await K('you', r);
@@ -263,8 +267,12 @@ await K('you', '9');
 ok('split Aces get one card each: Hand 1 (A, 9) is over at once', /^Tap Hand 2's next card/.test(await ans()), await ans());
 await K('you', '5');
 ok('…and Hand 2 (A, 5): "Split ace · soft 16"', /Hand 1: Split ace · soft 20 · Hand 2: Split ace · soft 16/.test(await ans()), await ans());
-await K('you', '10');
-ok('a card after that starts his next hand (one hand again)', !/split/.test(await page.innerText('#tab-lookup .felt')) && /^Tap your cards/.test(await ans()), await ans());
+await page.click('.seg-you');
+await page.click('#keys [data-you="10"]');
+ok('a card for him after both hands are finished: nothing cleared; it says why ("Your hand is finished …")', /split/.test(await page.innerText('#tab-lookup .felt'))
+  && /Your hand is finished/.test(await page.textContent('#roundNote')), await page.textContent('#roundNote').catch(() => ''));
+await page.click('#nextRound');
+ok('…Next round: one hand again', !/split/.test(await page.innerText('#tab-lookup .felt')) && /^Tap your cards/.test(await ans()), await ans());
 
 console.log('\nTHE CARD FIRST, THEN WHAT HE DID (v1.4.55)');
 await taps(['10', '7'], '9');
@@ -293,14 +301,31 @@ ok('a reload (the phone dropping the page) brings the round back: 10, 6 v 9', (a
   && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9', await page.innerText('.felt'));
 await page.click('[data-did="S"]');
 await K('dealer', '10');                                  // 19: the dealer is done, the round is over
-await K('you', '8');                                      // the next card starts a new round…
-ok('…a card after the round is over starts a new one, and says so', /New round started · the last one is saved in History · Undo brings it back/.test(await page.textContent('#roundNote')),
+await page.click('.seg-you');
+await page.click('#keys [data-you="8"]');                // a card after the round is over…
+ok('…a card after the round is over changes nothing; it says to tap Next round (v1.4.66)', /This round is finished\. Tap Next round to start the next one\./.test(await page.textContent('#roundNote'))
+  && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6' && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9,10',
   await page.textContent('#roundNote').catch(() => ''));
+await page.click('.seg-dealer');
+ok('…a tap elsewhere clears the message', !(await page.$('#roundNote')));
+await page.click('#nextRound');
+ok('Next round (asked for) starts the next one', (await page.$$('.felt .seat-you .card')).length === 0 && !(await page.$('#roundNote')));
+await taps(['10', '6'], '10');
+await page.click('[data-did="S"]');
+ok('after Stand, the keypad is on the Dealer (his cards go there next)', !!(await page.$('.seg-dealer.on')));
+await page.click('.seg-you');
+await page.click('#keys [data-you="5"]');
+ok('a card on his finished hand (stood) does not clear it: it says "Your hand is finished (Stood on 16)"', /Your hand is finished \(Stood on 16\)/.test(await page.textContent('#roundNote'))
+  && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6', await page.textContent('#roundNote').catch(() => ''));
 await page.click('#undoNote');
-ok('…"Undo" brings the finished round back', !(await page.$('#roundNote')) && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6'
-  && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9,10');
+ok('…its Undo reopens the hand (the Stand taken back)', /^Hit/.test(await ans()) && !!(await page.$('#didRow')), await ans());
+await taps(['10', '6'], '10');
+await K('you', '9');
+ok('a bust: the keypad goes to the Dealer for his cards (not back to his)', !!(await page.$('.seg-dealer.on')));
+await K('dealer', '7');
+ok('…so the dealer\'s card goes to the dealer, nothing starts over', (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '10,7'
+  && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6,9');
 await page.click('#clearBtn');
-ok('Clear (asked for) starts one without the note', !(await page.$('#roundNote')));
 await taps(['10', '9'], '7');
 ok('mid-round: no "Next round" yet', !(await page.$('#nextRound')));
 await page.click('[data-did="S"]');
@@ -356,8 +381,8 @@ ok('Stand not tapped, the dealer draws to 17: he stood on 16 (the card said Hit)
   && e.steps.slice(-1)[0].implied === true && e.steps.slice(-1)[0].did === 'S' && e.result === 'lost', (await ans()) + ' ' + J(e));
 const before4 = J(await lastE());
 await K('you', '4');
-ok('the round is over, so his next card starts the next round: the dealer\'s cards cleared, the last hand kept', (await dealerCards()) === ''
-  && /^Tap your cards/.test(await ans()) && J((await visits())[0].lookups.slice(-1)[0]) === before4, await ans());
+ok('the round is over: his next card changes nothing and says to tap Next round; the last hand kept', (await dealerCards()) === '10,7'
+  && /This round is finished/.test(await page.textContent('#roundNote')) && J((await visits())[0].lookups.slice(-1)[0]) === before4, await page.textContent('#roundNote').catch(() => ''));
 await page.click('#clearBtn');
 await page.click('#addBox');
 await page.click('[data-box="0"]');

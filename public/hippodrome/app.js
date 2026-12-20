@@ -446,6 +446,7 @@
   function act(fn) {
     pend = null;
     pick = null;
+    hint = '';
     autoNew = false;
     history.push(JSON.stringify({ boxes: look.boxes, active: look.active, dealer: look.dealer, dealerSuits: look.dealerSuits, target: look.target, stakes: stakes, roundId: look.roundId }));
     if (history.length > 40) history.shift();
@@ -773,7 +774,10 @@
     keepRound();
     $('tab-lookup').innerHTML = boxBar()
       // A round started by itself says so (v1.4.56): the last one is safe, and Undo brings it back.
-      + (autoNew ? '<div class="round-note" id="roundNote">New round started · the last one is saved in History · <button type="button" class="link" id="undoNote">Undo</button> brings it back</div>' : '')
+      + (hint ? '<div class="round-note" id="roundNote" role="alert">' + esc(hint) + '<span class="rn-btns">'
+        + (look.boxes.some(function (x) { return x.hands[0].cards.length; }) && look.boxes.filter(function (x) { return x.hands[0].cards.length; }).every(allFinished)
+          ? '<button type="button" class="primary small-btn" id="nextRound2">Next round</button>' : '')
+        + (history.length ? '<button type="button" class="link" id="undoNote">Undo</button>' : '') + '</span></div>' : '')
       + '<div class="felt">'
       + seat.replace('<div class="seat">', '<div class="seat seat-you' + on('you') + '" data-target="you">')
       + '<div class="seat seat-dealer' + on('dealer') + '" data-target="dealer"><div class="seat-label" id="dealerLabel">' + dealerLabel(many) + '</div><div class="cards" id="dealerCards">'
@@ -796,14 +800,33 @@
     if (tn) tn.outerHTML = tonightHTML();
     coachAfterRound();
   }
-  function addCard(r) {
-    act(function () {
-      if (roundOver()) { newRound(); autoNew = true; }   // the round is over: this card starts the next one (and it says so)
-      var b = box();
-      if (allClosed(b)) {                      // that hand is over: this card starts his next one
-        resetBox(b);
-        if (look.boxes.length === 1) look.roundId = uid().slice(0, 12);   // and with one box, the next round
+  /* Nothing starts over by itself (v1.4.66). A new round only on Next round
+     (or Clear); a card that does not fit this round says why and changes
+     nothing. Before, a card after the round was over started a new round, a
+     dealer card after his 17 did too, and a card on a finished hand silently
+     cleared it: the table seemed to empty on its own. */
+  var hint = '';
+  function youBlocked() {
+    var b = box(), h = hand(b);
+    if (roundOver()) return 'This round is finished. Tap Next round to start the next one.';
+    if (allClosed(b) && h.cards.length) {
+      for (var i = 0; i < look.boxes.length; i++) {
+        var x = look.boxes[i];
+        if (i !== look.active && !allClosed(x)) return 'Box ' + (look.active + 1) + ' is finished. Tap Box ' + (i + 1) + ' for its cards.';
       }
+      return (look.boxes.length > 1 ? 'Box ' + (look.active + 1) + ' is' : 'Your hand is') + ' finished (' + statusText(h) + '). '
+        + 'The dealer\'s cards go under Dealer; Undo changes the hand; Next round starts the next one.';
+    }
+    return '';
+  }
+  function dealerBlocked() {
+    return dealerDone() ? 'The dealer has finished (' + value(look.dealer).total + '). Tap Next round to start the next one.' : '';
+  }
+  function addCard(r) {
+    var why = youBlocked();
+    if (why) { hint = why; renderLookup(); return; }
+    act(function () {
+      var b = box();
       var h = hand(b);
       if (open(h)) { step(h, 'H'); h.steps[h.steps.length - 1].unsaid = true; }   // took a card without saying: a hit (unless he says otherwise next)
       h.cards.push(r);
@@ -832,7 +855,7 @@
       var x = look.boxes[i];
       if (x.hands[0].cards.length && !allClosed(x)) { look.active = i; look.target = 'you'; return; }
     }
-    look.target = roundOver() ? 'you' : 'dealer';
+    look.target = dealerDone() ? 'you' : 'dealer';    // his hands done (a bust too): the dealer's cards next
   }
   /** Nothing left to happen in this round: the dealer has finished, or every
    *  hand of his is settled already (all bust, say). */
@@ -898,9 +921,10 @@
   }
   function newRound() { look.boxes.forEach(resetBox); look.dealer = []; look.dealerSuits = []; look.active = 0; look.target = 'you'; look.roundId = uid().slice(0, 12); }
   function addDealer(r) {
-    if (!dealerDone() && look.dealer.length >= MAX_DEALER) return;
+    var why = dealerBlocked();
+    if (why) { hint = why; renderLookup(); return; }
+    if (look.dealer.length >= MAX_DEALER) return;
     act(function () {
-      if (dealerDone()) { newRound(); autoNew = true; }  // his hand is over: this is the next round's face-up card
       look.dealer.push(r);
       look.dealerSuits.push(armed);
       var at = armed || noSuit ? null : { who: 'dealer', i: look.dealer.length - 1 };
@@ -911,7 +935,7 @@
         for (var i = 0; i < look.boxes.length; i++) {
           if (look.boxes[i].hands[0].cards.length && !allClosed(look.boxes[i])) { look.active = i; break; }
         }
-      } else if (dealerDone()) look.target = 'you';   // round over: his next card starts the next round
+      } else if (dealerDone()) look.target = 'you';   // the dealer is done: Next round, when he wants it
       pend = at;
     });
   }
@@ -1459,6 +1483,7 @@
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvent = e; var b = $('installBtn'); if (b) b.hidden = false; });
 
   document.addEventListener('click', function (e) {
+    if (hint && e.target.closest('button, [data-edit], [data-target]')) { hint = ''; var rn = $('roundNote'); if (rn) rn.remove(); }
     var ce = e.target.closest('[data-edit]');
     if (ce) {
       // A card on the felt: pick it to set (or change) its suit; tap it again to let go.
@@ -1479,6 +1504,8 @@
     if (t.dataset.bset) { setStake(Math.min(betBox, look.boxes.length - 1), t.dataset.bset, t.dataset.v); renderSide(); return; }
     if (t.dataset.you || t.dataset.dealer) {
       var pw = t.dataset.you ? 'you' : 'dealer', pr = t.dataset.you || t.dataset.dealer;
+      var nb = pw === 'you' ? youBlocked() : dealerBlocked();
+      if (nb) { hint = nb; renderLookup(); return; }
       if (armed) { if (pw === 'you') addCard(pr); else addDealer(pr); return; }
       pick = { r: pr, who: pw }; renderLookup(); return;            // the card first: ask its suit before it goes on the table
     }
@@ -1526,7 +1553,7 @@
     if (t.id === 'addBox') { addBox(); return; }
     if (t.id === 'removeBox') { removeBox(); return; }
     if (t.id === 'clearBox') { act(function () { resetBox(box()); look.target = 'you'; }); return; }
-    if (t.id === 'clearBtn' || t.id === 'nextRound') { act(newRound); return; }
+    if (t.id === 'clearBtn' || t.id === 'nextRound' || t.id === 'nextRound2') { act(newRound); return; }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
   document.addEventListener('submit', function (e) {

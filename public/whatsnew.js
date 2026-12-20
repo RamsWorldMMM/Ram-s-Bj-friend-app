@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.66',
+      date: '20 December 2026',
+      items: [
+        { kind: 'fix', text: 'Hippodrome card: the table never starts over by itself any more. A new round starts only when you tap Next round (or Clear). A card that does not fit the round now says why ("This round is finished", "Your hand is finished") and changes nothing; after your hand, the keypad moves to the Dealer so his cards land there.' },
+      ],
+    },
+    {
       version: '1.4.65',
       date: '19 December 2026',
       items: [
