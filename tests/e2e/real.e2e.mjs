@@ -112,12 +112,15 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
 {
   // A second phone signed in as him, so its storage starts empty.
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctx2.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));
   await ctx2.request.post('/api/login', { data: { username: 'realtest', password: PW } });
   const pc = await ctx2.newPage();
   await pc.goto('/hippodrome/');
   await pc.waitForSelector('#tab-lookup .pad');
   const skipC = async () => { if (await pc.$('#pickSkip')) await pc.click('#pickSkip'); };
-  const tapC = async (you, dealer) => { await pc.click('#clearBtn'); for (const r of you) { await pc.click(`[data-you="${r}"]`); await skipC(); } await pc.click(`[data-dealer="${dealer}"]`); await skipC(); };
+  // The keypad moves between his cards and the dealer's by itself (v1.4.76): switch it when the key is not there.
+  const key = async (who, r) => { if (!(await pc.$(`[data-${who}="${r}"]`))) await pc.click(`.seg-${who}`); await pc.click(`[data-${who}="${r}"]`); await skipC(); };
+  const tapC = async (you, dealer) => { await pc.click('#clearBtn'); for (const r of you) await key('you', r); await key('dealer', dealer); };
   await tapC(['A', '7'], '9');
   await tapC(['10', '6'], '10');
   await pc.click('[data-did="S"]');                       // he stood on 16 v 10: the card said Hit
@@ -183,8 +186,9 @@ ok('no page errors', errors.length === 0, errors.join(' | '));
 
 const p2 = await context.newPage();
 await p2.goto('/');
-await p2.waitForSelector('#realLink', { timeout: 15000 });
-ok('the practice game links to it, marked BETA', (await p2.getAttribute('#realLink', 'href')) === '/real/' && (await p2.textContent('#realLink .live-beta')) === 'BETA');
+await p2.waitForSelector('#realLink', { state: 'attached', timeout: 15000 });
+ok('the practice game links to it, marked BETA, hidden for now (v1.4.84)', (await p2.getAttribute('#realLink', 'href')) === '/real/' && (await p2.textContent('#realLink .live-beta')) === 'BETA'
+  && !(await p2.isVisible('#realLink')));
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 await browser.close();
 process.exit(fail ? 1 : 0);

@@ -233,10 +233,11 @@ p2.on('pageerror', (e) => perr.push(String(e)));
 await p2.goto('/');
 await p2.waitForSelector('#cloudOfflineBtn', { state: 'visible', timeout: 15000 });
 await p2.click('#cloudOfflineBtn');                 // signed out, as Ram often is
-await p2.waitForSelector('#liveTableLink', { timeout: 15000 });
-ok('the practice header has "Use app live", marked BETA', /Use app live/.test(await p2.textContent('#liveTableLink'))
-  && /BETA/.test(await p2.textContent('#liveTableLink')));
-await p2.click('#liveTableLink');
+await p2.waitForSelector('#liveTableLink', { state: 'attached', timeout: 15000 });
+// The button is hidden for now (v1.4.84); the page still works at /table.
+ok('the practice header keeps "Use app live" (BETA) but hidden for now; /table still opens', /Use app live/.test(await p2.textContent('#liveTableLink'))
+  && /BETA/.test(await p2.textContent('#liveTableLink')) && !(await p2.isVisible('#liveTableLink')));
+await p2.goto('/table');
 await p2.waitForURL(/\/table$/);
 ok('…and it opens the live table', /\/table$/.test(p2.url()));
 ok('no page errors on practice', perr.length === 0, perr.join(' | '));

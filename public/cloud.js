@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.83";
+  var APP_VERSION = "Ram's BJ Friend v1.4.84";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -168,6 +168,7 @@
       + '@media (max-width:560px){.mbs-cta{font-size:.72rem;padding:4px 5px 4px 9px;gap:5px}}'
       // The BETA buttons' own row, under the pinned header: it scrolls away (v1.4.68).
       + '.beta-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:1180px;margin:0 auto;padding:10px 16px 0}'
+      + '.beta-row [hidden]{display:none!important}'
       + '@media (max-width:560px){.beta-row{padding:8px 12px 0;gap:5px}}'
       + '.cloud-pill{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.76rem;'
       + 'display:inline-flex;align-items:center;gap:7px;background:#fff;white-space:nowrap}'
@@ -289,6 +290,12 @@
       real.innerHTML = '<span class="mbs-label">Real sessions</span>'
         + '<span class="live-beta" title="Still being built">BETA</span>';
       row.appendChild(real);
+
+      /* Hidden for now (v1.4.84): the user asked to show only the Hippodrome
+         card here. The pages still work at their addresses (/table, /mbs/,
+         /real/); set one to false to bring its button back. */
+      var HIDE = { live: true, mbs: true, real: true };
+      live.hidden = HIDE.live; mbs.hidden = HIDE.mbs; real.hidden = HIDE.real;
     }
 
     // Login overlay.
