@@ -59,7 +59,7 @@ await page.click('[data-tab="side"]');
 await page.click('#betCard [data-bset="main"][data-v="400"]');
 await page.click('#betCard [data-bset="pairs"][data-v="100"]');
 await page.click('[data-tab="lookup"]');
-ok('before any round: the strip shows the Bet advisor for his bets (v1.4.78): main £400 Maintain, Pairs £100 Remove', /AI coach Keep playing Main £400 Maintain Pairs £100 Remove/i.test(await strip()), await strip());
+ok('before any round: the strip shows the Bet advisor for his bets (v1.4.78): main £400 Maintain, Pairs £100 Remove', /Analysis Keep playing Main £400 Maintain Pairs £100 Remove/i.test(await strip()), await strip());
 await KS('you', '10', 'H');
 await KS('you', '10', 'D');
 await K('dealer', '6');
@@ -84,7 +84,7 @@ const panel = async () => (await page.innerText('#coachPanel')).replace(/\s+/g, 
 ok('"more": History, the coach\'s answers in full, "Where the money goes" among them', /This session/.test(await panel()) && /Where the money goes/.test(await panel()) && /Side bets/.test(await panel())
   && /Where the mistakes are/.test(await panel()) && /Next/.test(await panel()), (await panel()).slice(0, 300));
 ok('…and the round below it, with the dealer bust and "Won £400"', /Won £400/.test(await page.innerText('#tab-history .hround')) && /Bust 26/.test(await page.innerText('#tab-history .hround')));
-ok('his instructions to the AI: folded away to one line ("· none yet ▸")', /Your instructions to the AI · none yet ▸/.test(await panel()) && !(await page.$('#askAdd')), await panel());
+ok('his instructions to the AI: folded away to one line ("· none yet ▸")', /Your instructions for the analysis · none yet ▸/.test(await panel()) && !(await page.$('#askAdd')), await panel());
 await page.click('#askToggle');
 ok('…opened: chips, "+ Add", one-tap suggestions (saved, followed in every analysis)', /Saved · followed in every analysis/.test(await panel())
   && !!(await page.$('#askAdd')) && (await page.$$('#askBox .sugg-chip')).length === 4, await panel());
@@ -115,7 +115,7 @@ if (!(await page.$('#askBox [data-ask-rm="1"]'))) await page.click('#askToggle')
 await page.click('#askBox [data-ask-rm="1"]');
 ok('× removes a chip', (await page.$$eval('#askBox .ac-name', (b) => b.map((x) => x.textContent).join())) === 'Stop side bets?');
 await page.click('#askToggle');
-ok('…and tapping the line folds it away again: "Your instructions to the AI · 1 ▸"', /Your instructions to the AI · 1 ▸/.test(await panel()) && !(await page.$('#askAdd')), await panel());
+ok('…and tapping the line folds it away again: "Your instructions to the AI · 1 ▸"', /Your instructions for the analysis · 1 ▸/.test(await panel()) && !(await page.$('#askAdd')), await panel());
 if (!mock) console.log('        your_request: ' + A.your_request);
 ok('the practice game\'s lifetime review does not pick these up', (await (await context.request.get('/api/analyses/lifetime/latest')).json()).analysis === null);
 
@@ -129,6 +129,13 @@ ok('the next round (a bust): the coach looks again by itself', await waitCoach(3
 await page.reload();
 await page.waitForSelector('#tab-lookup .pad');
 await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
+// No "AI" on the card at the casino (v1.4.82): its words are analysis, analysis engine, feedback.
+for (const tab of ['lookup', 'history', 'side', 'chart']) {
+  await page.click(`[data-tab="${tab}"]`);
+  const words = await page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('details:not([open])')].map((d) => d.textContent).join(' '));
+  ok(`no "AI" (or "ChatGPT") anywhere on ${tab === 'side' ? 'Bets' : tab === 'history' ? 'Analysis' : tab[0].toUpperCase() + tab.slice(1)}, signed in, with the analysis in`, !/\bAI\b|ChatGPT/.test(words), (words.match(/.{0,40}(\bAI\b|ChatGPT).{0,40}/) || [''])[0]);
+}
+await page.click('[data-tab="lookup"]');
 ok('after a reload the strip shows the advice and the AI\'s latest line', /Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
 await ctx2.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures

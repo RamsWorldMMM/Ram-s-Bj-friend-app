@@ -431,7 +431,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.7';
+export const CARD_PROMPT_VERSION = 'card-1.8';
 
 /* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
    side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
@@ -448,7 +448,8 @@ engine's figures. They are AUTHORITATIVE: use them as given, never recompute or
 contradict them, never invent a number.
 
 Call it "this session" (he may play by day or by night): never "tonight" or
-"the night".
+"the night". He reads this at a casino table: never mention AI, a model or a
+chatbot; you are "the analysis".
 
 HOW TO THINK
 - Judge by what each part of his game COSTS OVER TIME at his stakes, never by

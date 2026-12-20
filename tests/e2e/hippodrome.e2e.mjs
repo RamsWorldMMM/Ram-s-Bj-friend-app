@@ -79,7 +79,7 @@ ok('…with the bet panel: Box 1, main wager and three side bets, all £0 at fir
   && (await page.$$eval('#betCard .bval', (i) => i.map((x) => x.dataset.bfield + '=' + x.value).join())) === 'main=0,pairs=0,trilux=0,super3=0'
   && (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£50,£100,£200,£400,£700,£1,500'
   && (await page.$$eval('#betCard [data-bset="pairs"]', (b) => b.map((x) => x.textContent).join())) === '£0,£5,£10,£25,£50,£100,£200,£400');
-ok('four tabs, Lookup, AI analysis, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,AI analysis,Chart,Bets'
+ok('four tabs, Lookup, Analysis, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,Analysis,Chart,Bets'
   && !(await page.$('#tab-rules')));
 
 await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
@@ -339,7 +339,7 @@ await taps(['10', '9'], '7');
 ok('mid-round: no "Next round" yet', !(await page.$('#nextRound')));
 await page.click('[data-did="S"]');
 ok('his hand finished: a big "Next round" under the result', /^Next round$/.test(await page.textContent('#nextRound').catch(() => '')));
-ok('…and beside it "Analyse with AI"', /Analyse with AI/.test(await page.textContent('#analyseNow').catch(() => ''))
+ok('…and beside it "Run analysis"', /Run analysis/.test(await page.textContent('#analyseNow').catch(() => ''))
   && await page.evaluate(() => { const a = document.getElementById('nextRound').getBoundingClientRect(), b = document.getElementById('analyseNow').getBoundingClientRect(); return Math.abs(a.top - b.top) < 4 && b.left > a.left; }));
 await K('dealer', '10');
 await page.click('#nextRound');
@@ -618,8 +618,8 @@ await page.click('#copyPicked');
 await page.waitForFunction(() => /Copied 1 round/.test(document.getElementById('copyMsg').textContent), null, { timeout: 5000 }).catch(() => {});
 clip = await page.evaluate(() => navigator.clipboard.readText());
 ok('…copies that round only', (clip.match(/^Round \d+/gm) || []).length === 1 && /10♥ K♦ 2♣/.test(clip), clip.slice(0, 300));
-await page.waitForFunction(() => /The AI coach needs your account/.test((document.getElementById('coachPanel') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
-ok('the AI coach, signed out: it needs his account, with "Sign in" right there', /The AI coach needs your account\. Sign in/.test(await page.textContent('#coachPanel')), await page.textContent('#coachPanel'));
+await page.waitForFunction(() => /The analysis engine needs your account/.test((document.getElementById('coachPanel') || {}).textContent || ''), null, { timeout: 15000 }).catch(() => {});
+ok('the AI coach, signed out: it needs his account, with "Sign in" right there', /The analysis engine needs your account\. Sign in/.test(await page.textContent('#coachPanel')), await page.textContent('#coachPanel'));
 ok('…no sign-in screen popped up by itself after the round', !(await page.$('#signinSheet')));
 await page.click('#coachRun');
 ok('"Analyse with AI" signed out: the sign-in screen opens on the card (name, password)', !!(await page.$('#signinSheet #siUser')) && !!(await page.$('#signinSheet #siPass')));

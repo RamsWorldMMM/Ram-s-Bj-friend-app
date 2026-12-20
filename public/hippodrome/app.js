@@ -775,7 +775,7 @@
     var played = look.boxes.filter(function (x) { return x.hands[0].cards.length; });
     if (played.length && played.every(allFinished)) {
       res += '<div class="round-done"><button type="button" class="primary deal-next" id="nextRound">Next round</button>'
-        + '<button type="button" class="ai-now" id="analyseNow"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Analyse with AI') + '</button></div>';
+        + '<button type="button" class="ai-now" id="analyseNow"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Run analysis') + '</button></div>';
     }
     var seat;
     if (!split) {
@@ -1105,9 +1105,9 @@
     // round, shown only when it looked at the same rounds (else it is on its way).
     var ai = {}, cd = coach.data, aiNow = cd && cd.bet_plan && cd.rounds === A2.rounds;
     if (aiNow) cd.bet_plan.forEach(function (x) { ai[{ 'Main wager': 'main', Pairs: 'pairs', TriLux: 'trilux', Super3: 'super3' }[x.bet]] = x.why; });
-    var aiNote = aiNow && cd.session_call && cd.session_call.why ? '<p class="adv-ai"><b>AI</b> ' + esc(cd.session_call.why) + '</p>'
-      : coach.busy ? '<p class="adv-ai muted">The AI is looking at your last round…</p>'
-        : signedIn === false ? '<p class="adv-ai muted">Sign in for the AI\'s word on each bet.</p>' : '';
+    var aiNote = aiNow && cd.session_call && cd.session_call.why ? '<p class="adv-ai"><b>Feedback</b> ' + esc(cd.session_call.why) + '</p>'
+      : coach.busy ? '<p class="adv-ai muted">Analysing your last round…</p>'
+        : signedIn === false ? '<p class="adv-ai muted">Sign in for feedback on each bet.</p>' : '';
     var vc = A2.verdict === 'Stop for today' ? 'v-stop' : A2.verdict === 'Take a break' ? 'v-break' : 'v-keep';
     var when = A2.updated ? new Date(A2.updated) : null;
     var hhmm = when ? ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2) : '';
@@ -1129,7 +1129,7 @@
           ? '<button type="button" class="adv-do" data-bset="' + b.key + '" data-v="' + (b.to || 0) + '">' + (b.advice === 'Remove' ? 'Remove it' : 'Set ' + money(b.to)) + '</button>' : '';
         return '<div class="adv-row" data-adv="' + b.key + '"><div class="adv-top"><span class="adv-name">' + esc(b.label) + (b.stake ? ' ' + money(b.stake) : '') + '</span>'
           + '<span class="adv-chip c-' + (ADV_CLS[b.advice] || 'off') + '">' + esc(chip) + '</span>' + act + '</div>'
-          + (ai[b.key] ? '<p class="adv-ai"><b>AI</b> ' + esc(ai[b.key]) + '</p>' : '')
+          + (ai[b.key] ? '<p class="adv-ai"><b>Feedback</b> ' + esc(ai[b.key]) + '</p>' : '')
           + '<p>' + b.reasons.map(esc).join(' ') + '</p></div>';
       }).join('')
       + simHTML(A2.simulation)
@@ -1236,7 +1236,7 @@
         ['Three of a kind', c('7', 'C') + ' ' + c('7', 'H') + ' ' + c('7', 'S'), '30 to 1 *'],
         ['Straight', 'in a row: ' + c('7', 'C') + ' ' + c('8', 'D') + ' ' + c('9', 'S'), '10 to 1'],
         ['Flush', 'one suit: ' + c('2', 'H') + ' ' + c('9', 'H') + ' ' + c('K', 'H'), '5 to 1']])
-      + '<p class="note">* Your ChatGPT card says 33 to 1: check the felt. An Ace counts high or low (Q-K-A and A-2-3 are both in a row).</p>'
+      + '<p class="note">* Your reckoner card says 33 to 1: check the felt. An Ace counts high or low (Q-K-A and A-2-3 are both in a row).</p>'
       + cost('TriLux', e && e.trilux)
       + '<h3>Super3</h3><p>Only <b>with TriLux</b>, on the same three cards.</p>'
       + table([['Suited three of a kind', c('7', 'D') + ' ' + c('7', 'D') + ' ' + c('7', 'D'), '270 to 1'],
@@ -1395,7 +1395,7 @@
   function copyNow(onlyPicked) {
     var c = copyText(onlyPicked), msg = $('copyMsg');
     if (!c.rounds) { if (msg) msg.textContent = onlyPicked ? 'Tick the rounds to copy first.' : 'No rounds yet.'; return; }
-    var done = function () { if (msg) msg.textContent = 'Copied ' + c.rounds + ' round' + (c.rounds === 1 ? '' : 's') + ': paste it into ChatGPT.'; };
+    var done = function () { if (msg) msg.textContent = 'Copied ' + c.rounds + ' round' + (c.rounds === 1 ? '' : 's') + ': paste it where you need it.'; };
     var fallback = function () {
       var box = $('copyBox');
       if (box) { box.hidden = false; box.value = c.text; box.focus(); box.select(); }
@@ -1485,7 +1485,7 @@
     var nights = nightsAll(), html = coachPanel();
     html += '<div class="hist-tools"><button type="button" class="tool" id="copyAll">Copy all</button>'
       + '<button type="button" class="tool" id="copyPicked">Copy ticked (' + Object.keys(picked).filter(function (k) { return picked[k]; }).length + ')</button>'
-      + '<span class="muted small" id="copyMsg">For ChatGPT: copy, then paste it into the chat.</span></div>'
+      + '<span class="muted small" id="copyMsg">Copy your rounds as text, then paste them where you need them.</span></div>'
       + '<textarea id="copyBox" class="copybox" hidden readonly></textarea>'
       + '<div class="hlegend"><span class="legend-red">♥ ♦ red</span><span class="legend-black">♠ ♣ black</span><span class="hverdict ok">✓ as the card said</span><span class="hverdict bad">✗ not</span></div>';
     html += figsHTML(nights);
@@ -1556,7 +1556,7 @@
   }
   /** asked: he tapped for it (the sign-in sheet may open); otherwise the coach after a round (never pops anything up). */
   function runCoach(asked) {
-    if (signedIn === false) { if (asked) openSignIn(); else { coach.error = 'Sign in to use the AI coach.'; refreshCoach(); } return; }
+    if (signedIn === false) { if (asked) openSignIn(); else { coach.error = 'Sign in to use the analysis.'; refreshCoach(); } return; }
     if (coach.busy) { coach.again = true; return; }
     var D0 = loadReal(), v = findVisit(D0);
     if (!v || !(v.lookups || []).length) { coach.error = 'Enter a round first.'; refreshCoach(); return; }
@@ -1564,11 +1564,11 @@
     coach.busy = true; coach.error = '';
     refreshCoach();
     pushNow(v.id).then(function () {
-      if (signedIn === false) { if (asked) openSignIn(); throw new Error('Sign in to use the AI coach.'); }
+      if (signedIn === false) { if (asked) openSignIn(); throw new Error('Sign in to use the analysis.'); }
       return fetch('/api/card/analyse', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ visit_id: v.id, request: askText(), requests: asks(), stakes: stakeOf(Math.min(look.active, look.boxes.length - 1)) }) });
     }).then(function (r) {
-      if (r.status === 401) { signedIn = false; if (asked) openSignIn(); throw new Error('Sign in to use the AI coach.'); }
+      if (r.status === 401) { signedIn = false; if (asked) openSignIn(); throw new Error('Sign in to use the analysis.'); }
       return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'The coach could not answer.'); return j; });
     }).then(function (j) {
       coach.data = j.analysis.analysis_json; coach.at = new Date();
@@ -1606,13 +1606,13 @@
         + esc(b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '')) + '</button>';
     }).join('') : '<span class="muted">Set your bets on the Bets tab and the coach says what to do with each.</span>';
     var worst = on.filter(function (b) { return b.advice === 'Remove'; })[0] || on.filter(function (b) { return b.advice === 'Reduce'; })[0];
-    var line = coach.busy ? '<span class="cs-busy">AI coach is looking at the last round…</span>'
-      : fresh ? '<span class="cs-next"><b class="cs-ai">AI</b> ' + esc(a.session_call.why) + '</span>'
+    var line = coach.busy ? '<span class="cs-busy">Analysing the last round…</span>'
+      : fresh ? '<span class="cs-next"><b class="cs-ai">Feedback</b> ' + esc(a.session_call.why) + '</span>'
         : '<span class="cs-next">' + esc(A2.verdict !== 'Keep playing' ? A2.why[0] : worst ? worst.label + ': ' + worst.reasons[0] : A2.why[0] || '') + '</span>';
-    return '<div class="coach-strip" id="' + id + '"><span class="cs-title">AI coach' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</span>'
+    return '<div class="coach-strip" id="' + id + '"><span class="cs-title">Analysis' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</span>'
       + '<span class="cs-verdict ' + vc + '">' + esc(A2.verdict) + '</span>' + chips + line
       + (links ? '<span class="cs-links"><button type="button" class="link" data-tab="side">bets</button>'
-        + (signedIn === false ? '<button type="button" class="link" id="stripSignIn">sign in for the AI</button>' : '')
+        + (signedIn === false ? '<button type="button" class="link" id="stripSignIn">sign in for feedback</button>' : '')
         + '<button type="button" class="link" data-tab="history">more</button></span>' : '') + '</div>';
   }
 
@@ -1620,7 +1620,7 @@
   function askHTML() {
     var list = asks(), open = askOpen || !!askEdit;
     var html = '<div class="coach-ask' + (open ? ' open' : '') + '" id="askBox"><button type="button" class="ask-toggle" id="askToggle" aria-expanded="' + open + '">'
-      + '<b>Your instructions to the AI</b><span class="ask-count">' + (list.length ? ' · ' + list.length : ' · none yet') + '</span><span class="ask-caret">' + (open ? '▾' : '▸') + '</span></button>';
+      + '<b>Your instructions for the analysis</b><span class="ask-count">' + (list.length ? ' · ' + list.length : ' · none yet') + '</span><span class="ask-caret">' + (open ? '▾' : '▸') + '</span></button>';
     if (!open) return html + '</div>';
     html += '<p class="ask-note">Saved · followed in every analysis</p><div class="ask-chips">'
       + list.map(function (x, i) {
@@ -1631,7 +1631,7 @@
     if (askEdit) {
       var cur = askEdit.i >= 0 ? list[askEdit.i] : { name: '', text: '' };
       html += '<div class="ask-form"><label for="askName">Short name</label><input id="askName" maxlength="24" placeholder="e.g. Side bets verdict" value="' + esc(cur.name) + '">'
-        + '<label for="askText">What should the AI do?</label><textarea id="askText" rows="3" maxlength="300" placeholder="e.g. Tell me straight whether to stop my side bets">' + esc(cur.text) + '</textarea>'
+        + '<label for="askText">What should the analysis do?</label><textarea id="askText" rows="3" maxlength="300" placeholder="e.g. Tell me straight whether to stop my side bets">' + esc(cur.text) + '</textarea>'
         + '<div class="tn-row"><button type="button" class="primary" id="askSave">Save</button><button type="button" class="link" id="askCancel">Cancel</button></div></div>';
     } else {
       var have = list.map(function (x) { return x.name; });
@@ -1646,10 +1646,10 @@
   }
   function coachPanel() {
     var a = coach.data;
-    var html = '<section class="coach" id="coachPanel"><div class="coach-head"><h2>AI coach</h2>'
-      + '<button type="button" class="primary" id="coachRun"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Analyse with AI') + '</button></div>'
+    var html = '<section class="coach" id="coachPanel"><div class="coach-head"><h2>Analysis engine</h2>'
+      + '<button type="button" class="primary" id="coachRun"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Run analysis') + '</button></div>'
       + askHTML();
-    if (signedIn === false) html += '<p class="muted">The AI coach needs your account. <button type="button" class="link" id="signInOpen">Sign in</button></p>';
+    if (signedIn === false) html += '<p class="muted">The analysis engine needs your account. <button type="button" class="link" id="signInOpen">Sign in</button></p>';
     if (coach.error) html += '<p class="warn">' + esc(coach.error) + '</p>';
     // Which analysis this is (v1.4.67): while a new one is coming, the old answers are greyed and said to be the previous ones.
     var hhmm = function (d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
@@ -1685,7 +1685,7 @@
     d.id = 'signinSheet';
     d.className = 'sheet';
     d.innerHTML = '<form class="sheet-box" id="signinForm" autocomplete="on"><h2>Sign in</h2>'
-      + '<p class="muted small">Your practice game account: the AI coach needs it, and the hands on this phone are kept in it.</p>'
+      + '<p class="muted small">Your practice game account: the analysis engine needs it, and the hands on this phone are kept in it.</p>'
       + '<label>Name<input id="siUser" name="username" autocomplete="username" autocapitalize="none" required></label>'
       + '<label>Password<input id="siPass" name="password" type="password" autocomplete="current-password" required></label>'
       + '<p class="warn" id="siMsg" hidden></p>'
@@ -1718,7 +1718,7 @@
   }
   function refreshCoach() {
     var an = $('analyseNow');
-    if (an) { an.disabled = coach.busy; an.textContent = coach.busy ? 'Analysing…' : 'Analyse with AI'; }
+    if (an) { an.disabled = coach.busy; an.textContent = coach.busy ? 'Analysing…' : 'Run analysis'; }
     var st = $('coachStrip'), pn = $('coachPanel');
     if (st) st.outerHTML = coachStrip();
     var pa = $('popAdvice');

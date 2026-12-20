@@ -215,7 +215,13 @@ ok('…main £400: Maintain; Pairs £100: Remove (68% of what the table costs a 
 ok('…TriLux, Super3 off; and it says the table costs about £8.57 a round (mistakes included)', /Off/.test(await text('[data-adv="trilux"]')) && /about £8\.57 a round/.test(await adv()), await adv());
 ok('the next 50 rounds played out: at these bets and at the advised ones (v1.4.77)', /Your next 50 rounds/.test(await text('#advSim')) && /At these bets: on average −£\d/.test(await text('#advSim'))
   && /At the advised bets: on average/.test(await text('#advSim')) && /Past wins or losses do not change these/.test(await text('#advSim')), await text('#advSim'));
-ok('…signed out: "Sign in for the AI\'s word on each bet"', /Sign in for the AI's word on each bet/.test(await adv()));
+ok('…signed out: "Sign in for feedback on each bet"', /Sign in for feedback on each bet/.test(await adv()));
+for (const tab of ['lookup', 'history', 'side', 'chart']) {
+  await page.click(`[data-tab="${tab}"]`);
+  const words = await page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('details:not([open])')].map((d) => d.textContent).join(' '));
+  ok(`no "AI" (or "ChatGPT") anywhere on the ${tab} tab, signed out (v1.4.82)`, !/\bAI\b|ChatGPT/.test(words), (words.match(/.{0,40}(\bAI\b|ChatGPT).{0,40}/) || [''])[0]);
+}
+await page.click('[data-tab="side"]');
 await page.click('[data-adv="pairs"] .adv-do');
 ok('"Remove it": Pairs £0, and the advice redrawn ("Off")', (await page.inputValue('#bet-pairs')) === '0' && /Off/.test(await text('[data-adv="pairs"]')));
 await page.click('[data-tab="lookup"]');
