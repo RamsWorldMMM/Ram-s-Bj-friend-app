@@ -78,7 +78,7 @@ ok('…with the bet panel: Box 1, main wager and three side bets, all £0 at fir
   && (await page.$$eval('#betCard .bval', (i) => i.map((x) => x.dataset.bfield + '=' + x.value).join())) === 'main=0,pairs=0,trilux=0,super3=0'
   && (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£50,£100,£200,£400,£700,£1,500'
   && (await page.$$eval('#betCard [data-bset="pairs"]', (b) => b.map((x) => x.textContent).join())) === '£0,£5,£10,£25,£50,£100,£200,£400');
-ok('four tabs, Lookup, History, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,History,Chart,Bets'
+ok('four tabs, Lookup, AI analysis, Chart, Bets: no Rules tab (that was ours, not Ram\'s)', (await page.$$eval('.tabs [data-tab]', (b) => b.map((x) => x.textContent).join())) === 'Lookup,AI analysis,Chart,Bets'
   && !(await page.$('#tab-rules')));
 
 await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
