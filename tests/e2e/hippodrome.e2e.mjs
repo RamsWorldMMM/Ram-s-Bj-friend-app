@@ -167,8 +167,9 @@ ok('then a 9: 21, "round over"; the hand saved with the dealer\'s cards 2, 10, 9
   && byBox(L, 2).dealer.join() === '2,10,9' && byBox(L, 2).up === '2' && L.length === n0 + 2, JSON.stringify(byBox(L, 2)));
 await K('dealer', '5');
 ok('another dealer card after his 21: nothing starts over by itself; it says to tap Next round', (await dealerCards()) === '2,10,9'
-  && /The dealer has finished \(21\)\. Tap Next round to start the next one\./.test(await page.textContent('#roundNote')), await page.textContent('#roundNote').catch(() => ''));
-await page.click('#nextRound2');
+  && /The dealer has finished \(21\)\. Tap Next round below to start the next one\./.test(await page.textContent('#roundNote')), await page.textContent('#roundNote').catch(() => ''));
+ok('…one Next round only: below the cards, beside Analyse with AI, none in the note', !(await page.$('#roundNote #nextRound2')) && (await page.$$('#tab-lookup button')).filter(Boolean).length > 0 && (await page.$$eval('#tab-lookup button', (b) => b.filter((x) => x.textContent.trim() === 'Next round').length)) === 1);
+await page.click('#nextRound');
 await K('dealer', '5');
 L = (await visits())[0].lookups;
 ok('…Next round, then the 5: dealer 5, the boxes empty', (await dealerCards()) === '5' && /Box 1 \? no cards/.test(await chip(0)) && /Box 2 \? no cards/.test(await chip(1)) && !(await page.$('#roundNote')));
@@ -303,7 +304,7 @@ await page.click('[data-did="S"]');
 await K('dealer', '10');                                  // 19: the dealer is done, the round is over
 await page.click('.seg-you');
 await page.click('#keys [data-you="8"]');                // a card after the round is over…
-ok('…a card after the round is over changes nothing; it says to tap Next round (v1.4.66)', /This round is finished\. Tap Next round to start the next one\./.test(await page.textContent('#roundNote'))
+ok('…a card after the round is over changes nothing; it says to tap Next round (v1.4.66)', /This round is finished\. Tap Next round below to start the next one\./.test(await page.textContent('#roundNote'))
   && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6' && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9,10',
   await page.textContent('#roundNote').catch(() => ''));
 await page.click('.seg-dealer');

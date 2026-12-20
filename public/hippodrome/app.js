@@ -796,8 +796,6 @@
     $('tab-lookup').innerHTML = boxBar()
       // A round started by itself says so (v1.4.56): the last one is safe, and Undo brings it back.
       + (hint ? '<div class="round-note" id="roundNote" role="alert">' + esc(hint) + '<span class="rn-btns">'
-        + (look.boxes.some(function (x) { return x.hands[0].cards.length; }) && look.boxes.filter(function (x) { return x.hands[0].cards.length; }).every(allFinished)
-          ? '<button type="button" class="primary small-btn" id="nextRound2">Next round</button>' : '')
         + (history.length ? '<button type="button" class="link" id="undoNote">Undo</button>' : '') + '</span></div>' : '')
       + (bad.length ? '<div class="card-check" id="cardCheck" role="alert"><b>⚠ ' + esc(F.problemText(bad)) + ' in this round?</b> Six decks have only '
         + (bad[0].max === F.DECKS ? F.DECKS + ' of each card' : F.DECKS * 4 + ' of each rank') + '. Tap the wrong card to fix its suit, or Undo. Until then this round is left out of the figures.</div>' : '')
@@ -832,7 +830,7 @@
   var hint = '';
   function youBlocked() {
     var b = box(), h = hand(b);
-    if (roundOver()) return 'This round is finished. Tap Next round to start the next one.';
+    if (roundOver()) return 'This round is finished. Tap Next round below to start the next one.';
     if (allClosed(b) && h.cards.length) {
       for (var i = 0; i < look.boxes.length; i++) {
         var x = look.boxes[i];
@@ -844,7 +842,7 @@
     return '';
   }
   function dealerBlocked() {
-    return dealerDone() ? 'The dealer has finished (' + value(look.dealer).total + '). Tap Next round to start the next one.' : '';
+    return dealerDone() ? 'The dealer has finished (' + value(look.dealer).total + '). Tap Next round below to start the next one.' : '';
   }
   function addCard(r) {
     var why = youBlocked();
