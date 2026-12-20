@@ -1,0 +1,323 @@
+{
+ "schema_version": 1,
+ "what_this_is": "Casino visits Ram logged afterwards from memory: cash in and out, hours, bets, and the hands he remembered, each checked against that casino's chart. Kept apart from practice. Remembered hands are not a fair sample: compare with practice, never treat them as an accuracy figure.",
+ "generated_at": "2026-12-20T04:33:17.459Z",
+ "real_play": {
+  "visits": 2,
+  "by_casino": {
+   "hippodrome": {
+    "name": "Hippodrome, London",
+    "currency": "£",
+    "visits": 2,
+    "hours": null,
+    "net": 150,
+    "visits_with_cash": 1,
+    "net_per_hour": null
+   }
+  },
+  "visits_list": [
+   {
+    "played_on": "2026-12-19",
+    "casino": "hippodrome",
+    "hours": null,
+    "cash_in": null,
+    "cash_out": null,
+    "net": null,
+    "currency": "£",
+    "boxes": null,
+    "main_bet": null,
+    "side_bets": {},
+    "hands_remembered": 0,
+    "hands_looked_up": 1
+   },
+   {
+    "played_on": "2026-12-20",
+    "casino": "hippodrome",
+    "hours": null,
+    "cash_in": null,
+    "cash_out": null,
+    "net": 150,
+    "currency": "£",
+    "boxes": null,
+    "main_bet": null,
+    "side_bets": {},
+    "hands_remembered": 0,
+    "hands_looked_up": 2
+   }
+  ],
+  "remembered_hands": 0,
+  "remembered_hands_that_followed_the_chart": 0,
+  "remembered_mistakes": [],
+  "same_mistakes_as_in_practice": [],
+  "looked_up_on_the_card": {
+   "hands": 3,
+   "most_looked_up": [
+    {
+     "situation": "Hard 20, 5 cards v 10",
+     "times": 2,
+     "card_said": "S",
+     "also_a_practice_leak": false
+    },
+    {
+     "situation": "Hard 18, 3 cards v A",
+     "times": 1,
+     "card_said": "S",
+     "also_a_practice_leak": false
+    }
+   ],
+   "decisions_entered": 8,
+   "doubled_hands": 0,
+   "played_differently_from_the_card": [
+    {
+     "situation": "Soft 20 v A",
+     "times": 1,
+     "card_said": "S",
+     "he_did": {
+      "H": 1
+     },
+     "also_a_practice_leak": false
+    }
+   ],
+   "note": "Hands he checked on the Hippodrome card at the table: the spots he was unsure of, not mistakes. Where they are also practice leaks, that is the habit to fix. played_differently_from_the_card (when present): spots where he told the card what he did and it was not what the card said, so real mistakes at the table; name them. They are hands he chose to enter, so give no accuracy figure."
+  },
+  "note": "Remembered hands are not a fair sample: big and painful hands are remembered, ordinary ones are not. Do not turn them into an accuracy figure; use them to see which mistakes carry over from practice."
+ },
+ "sessions": [
+  {
+   "id": "9e67310dfb9d70be37b1641adefeb6dc",
+   "casino": "hippodrome",
+   "played_on": "2026-12-19",
+   "currency": "£",
+   "casino_name": "Hippodrome, London",
+   "hours": null,
+   "cash_in": null,
+   "cash_out": null,
+   "net": null,
+   "boxes": null,
+   "main_bet": null,
+   "side_bets": {},
+   "side_hits": "",
+   "notes": "",
+   "hands": [],
+   "lookups": [
+    {
+     "id": "bafdea2add",
+     "cards": [
+      "A",
+      "9",
+      "8"
+     ],
+     "up": "A",
+     "answer": "S",
+     "situation": "Hard 18, 3 cards v A",
+     "at": "2026-12-19T18:00:30.465Z",
+     "box": 1,
+     "steps": [
+      {
+       "cards": [
+        "A",
+        "9"
+       ],
+       "answer": "S",
+       "did": "H",
+       "situation": "Soft 20 v A",
+       "ev_cost": 0.3974
+      }
+     ],
+     "suits": [
+      "C",
+      "C",
+      "C"
+     ],
+     "up_suit": "C",
+     "round": "c7e52fccc9e9",
+     "dealer_suits": [
+      "C"
+     ]
+    }
+   ],
+   "updated_at": "2026-12-19T18:00:34.927Z"
+  },
+  {
+   "id": "f9a6ea494283579f42139ad712ec893e",
+   "casino": "hippodrome",
+   "played_on": "2026-12-20",
+   "currency": "£",
+   "casino_name": "Hippodrome, London",
+   "hours": null,
+   "cash_in": null,
+   "cash_out": null,
+   "net": 150,
+   "net_source": "card",
+   "boxes": null,
+   "main_bet": null,
+   "side_bets": {},
+   "side_hits": "",
+   "notes": "",
+   "hands": [],
+   "lookups": [
+    {
+     "id": "2ec465c928",
+     "cards": [
+      "2",
+      "4",
+      "5",
+      "5",
+      "4"
+     ],
+     "up": "10",
+     "answer": "S",
+     "situation": "Hard 20, 5 cards v 10",
+     "at": "2026-12-20T04:19:05.607Z",
+     "box": 1,
+     "steps": [
+      {
+       "cards": [
+        "2",
+        "4"
+       ],
+       "answer": "H",
+       "did": "H",
+       "situation": "Hard 6 v 10",
+       "ev_cost": 0
+      },
+      {
+       "cards": [
+        "2",
+        "4",
+        "5"
+       ],
+       "answer": "H",
+       "did": "H",
+       "situation": "Hard 11, 3 cards v 10",
+       "ev_cost": 0
+      },
+      {
+       "cards": [
+        "2",
+        "4",
+        "5",
+        "5"
+       ],
+       "answer": "H",
+       "did": "H",
+       "situation": "Hard 16, 4 cards v 10",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "C",
+      "C",
+      "H",
+      "D",
+      "H"
+     ],
+     "up_suit": "C",
+     "round": "f5d084721d2c",
+     "dealer_suits": [
+      "C"
+     ]
+    },
+    {
+     "id": "24cdf155d6",
+     "cards": [
+      "2",
+      "4",
+      "5",
+      "5",
+      "4"
+     ],
+     "up": "10",
+     "answer": "S",
+     "situation": "Hard 20, 5 cards v 10",
+     "at": "2026-12-20T04:20:10.532Z",
+     "box": 1,
+     "dealer": [
+      "10",
+      "5",
+      "5"
+     ],
+     "steps": [
+      {
+       "cards": [
+        "2",
+        "4"
+       ],
+       "answer": "H",
+       "did": "H",
+       "situation": "Hard 6 v 10",
+       "ev_cost": 0
+      },
+      {
+       "cards": [
+        "2",
+        "4",
+        "5"
+       ],
+       "answer": "H",
+       "did": "H",
+       "situation": "Hard 11, 3 cards v 10",
+       "ev_cost": 0
+      },
+      {
+       "cards": [
+        "2",
+        "4",
+        "5",
+        "5"
+       ],
+       "answer": "H",
+       "did": "H",
+       "situation": "Hard 16, 4 cards v 10",
+       "ev_cost": 0
+      },
+      {
+       "cards": [
+        "2",
+        "4",
+        "5",
+        "5",
+        "4"
+       ],
+       "answer": "S",
+       "did": "S",
+       "situation": "Hard 20, 5 cards v 10",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "C",
+      "C",
+      "H",
+      "C",
+      "H"
+     ],
+     "up_suit": "C",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Flush",
+      "super3": "No qualifying hand"
+     },
+     "round": "98e449c007ed",
+     "dealer_suits": [
+      "C",
+      "D",
+      "S"
+     ],
+     "bet": {
+      "main": 200,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 200,
+     "money": 0,
+     "side_money": 150,
+     "result": "push",
+     "units": 0
+    }
+   ],
+   "updated_at": "2026-12-20T04:26:29.767Z"
+  }
+ ]
+}
