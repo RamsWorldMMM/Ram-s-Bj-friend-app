@@ -558,6 +558,7 @@
   }
 
   root.BJFCardFigures = {
+    STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION,
     advise: advise, simulate: simulate, sideEdges: sideEdges, cardsReport: cardsReport, chances: function () { joint(); return PROB; }, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
     DECKS: DECKS, UPS: UPS, PAYS: PAYS, SIDES: SIDES,
     check: check, roundCards: roundCards, problemText: problemText, rounds: rounds, dealerOf: dealerOf,

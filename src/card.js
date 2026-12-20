@@ -217,6 +217,27 @@ export function cardFacts(sessions, { visitId, stakes } = {}) {
       ranks_look_like_a_shoe: c.ranks.looks_like_a_shoe, suits_look_like_a_shoe: c.suits.looks_like_a_shoe, most_entered_suit: c.suits.most,
     };
   }
+  // The plan's two fixed parts (v1.4.83), worked out here, never by the model:
+  // the hands he plays off the card (this session first, then earlier ones),
+  // each with the card's play, and his stop point.
+  const PLAY = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split' };
+  const rules = [];
+  const seen = new Set();
+  const addRule = (hand, said, did, times, cost, scope) => {
+    if (!hand || seen.has(hand) || !PLAY[said]) return;
+    seen.add(hand);
+    rules.push({ hand, play: PLAY[said], he_did: Object.keys(did || {}).map((k) => PLAY[k] || k).join(' or '), times_off: times, cost: cost == null ? null : Math.round(cost), scope });
+  };
+  facts.session.played_differently.forEach((x) => addRule(x.situation, x.card_said, x.he_did, x.times, x.priced ? x.cost : null, 'this session'));
+  ((facts.from_your_cards || {}).costliest_spots || []).forEach((y) => addRule(y.spot, y.card_says, y.he_did, y.off, y.cost || null, 'earlier sessions'));
+  facts.hand_rules = rules.slice(0, 3);
+  const mainNow = +st.main || 0;
+  const netNow = (facts.session.money || {}).total || 0;
+  facts.limits = mainNow ? {
+    stop_if_down: F.STOP_LOSS_BETS * mainNow, session_now: Math.round(netNow),
+    left_before_stop: Math.round(F.STOP_LOSS_BETS * mainNow + Math.min(0, netNow)),
+    rounds_played: facts.session.rounds, break_at_round: F.LONG_SESSION,
+  } : null;
   // Which visit this is, for the server only (not sent to the AI).
   Object.defineProperty(facts, 'visitId', { value: night.id, enumerable: false });
   return facts;

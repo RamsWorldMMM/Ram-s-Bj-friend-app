@@ -1663,6 +1663,7 @@
     }
     if (a) {
       var row = function (t, v) { return v ? '<div class="coach-row"><h3>' + t + '</h3><p>' + esc(v) + '</p></div>' : ''; };
+      if (a.plan && Array.isArray(a.plan.steps)) return html + planHTML(a, row) + '</section>';
       html += '<div class="coach-answers' + (coach.busy ? ' stale' : '') + '" id="coachAnswers">' + (a.your_request ? row('Your instructions', a.your_request) : '')
         + row('This session', a.summary)
         + row('Where the money goes', a.where_the_money_goes)
@@ -1675,6 +1676,27 @@
         + '</div>';
     }
     return html + '</section>';
+  }
+  /* The analysis as a plan (v1.4.83): what to do in the next rounds, the hands
+     to remember (the card's own plays, worked out by the app), the stop point,
+     then why. Ram found the report of numbers gave him nothing to act on. */
+  function planHTML(a, row) {
+    var html = '<div class="coach-answers' + (coach.busy ? ' stale' : '') + '" id="coachAnswers">'
+      + '<div class="plan" id="coachPlan"><h3>Plan for the next rounds</h3><p class="plan-head">' + esc(a.plan.headline || '') + '</p>'
+      + '<ol class="plan-steps">' + a.plan.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
+    if ((a.hand_rules || []).length) {
+      html += '<div class="coach-row" id="coachRules"><h3>Hands to remember</h3><ul class="hand-rules">' + a.hand_rules.map(function (r) {
+        return '<li><b>' + esc(r.hand) + '</b> <span class="rule-play">' + esc(r.play) + '</span><small>you ' + esc(String(r.he_did || '').split(' or ').map(function (w) { return { Hit: 'hit', Stand: 'stood', Double: 'doubled', Split: 'split' }[w] || w.toLowerCase(); }).join(' or ')) + (r.times_off > 1 ? ' ' + r.times_off + ' times' : '')
+          + (r.cost ? ' · ' + money(r.cost) + ' given away' : '') + (r.scope === 'earlier sessions' ? ' · earlier sessions' : '') + '</small></li>';
+      }).join('') + '</ul></div>';
+    }
+    var L = a.limits;
+    if (L) {
+      html += '<div class="coach-row" id="coachStop"><h3>Your stop point</h3><p>Stop if this session gets to <b>−' + money(L.stop_if_down) + '</b>'
+        + ' (now ' + signedMoney(L.session_now) + (L.session_now < 0 ? ', £' + Math.max(0, L.left_before_stop).toLocaleString('en-GB') + ' to go' : '') + ').'
+        + ' Take a break after round ' + L.break_at_round + ' (' + L.rounds_played + ' played).</p></div>';
+    }
+    return html + row('Why', a.why) + (a.your_request ? row('Your instructions', a.your_request) : '') + '</div>';
   }
   /* Sign in here (v1.4.61): the same account as the practice game, without
      leaving the card. Then the hands kept on this phone go to his account and

@@ -70,8 +70,10 @@ ok('the round over: the coach is asked by itself', await waitCoach(1), JSON.stri
 let rows = cardRows();
 ok('…once, as the card\'s coach (card-*), complete', rows.length === 1 && /^card-/.test(rows[0].prompt_version) && rows[0].status === 'complete', JSON.stringify(rows).slice(0, 300));
 let A = JSON.parse(rows[0].analysis_json);
-ok('…about tonight: 1 round, 1 hand, with Pairs advice', A.rounds === 1 && A.hands === 1 && (A.side_bets_advice || []).some((x) => x.product === 'Pairs'), JSON.stringify(A).slice(0, 400));
-ok('…never "raise" for a side bet', (A.side_bets_advice || []).every((x) => !/raise/i.test(x.advice) || /Do not raise/.test(x.advice)));
+ok('…about this session: 1 round, 1 hand: a plan of three lines, and advice on Pairs (v1.4.83)', A.rounds === 1 && A.hands === 1 && A.plan && A.plan.headline && A.plan.steps.length === 3
+  && (A.bet_plan || []).some((x) => x.bet === 'Pairs'), JSON.stringify(A).slice(0, 400));
+ok('…never "raise" a bet', (A.bet_plan || []).every((x) => !/^Raise|Increase/.test(x.advice || '')));
+ok('…with the stop point worked out by the app (£400 main: stop at −£8,000)', A.limits && A.limits.stop_if_down === 8000 && A.limits.break_at_round === 150, JSON.stringify(A.limits));
 await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
 ok('the strip on Lookup: the same advice as the Bets tab, with the AI\'s one line once it has seen the round', /Main £400 Maintain Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
 ok('…a chip opens Bets, where the advisor says the same', await (async () => { await page.click('#coachStrip .cs-chip.c-remove'); const t = await page.textContent('[data-adv="pairs"]'); await page.click('[data-tab="lookup"]'); return /Remove/.test(t); })());
@@ -81,8 +83,8 @@ console.log('\nHISTORY AND "ANALYSE WITH AI"');
 await page.click('#coachStrip [data-tab="history"]');
 await page.waitForSelector('#coachPanel');
 const panel = async () => (await page.innerText('#coachPanel')).replace(/\s+/g, ' ');
-ok('"more": History, the coach\'s answers in full, "Where the money goes" among them', /This session/.test(await panel()) && /Where the money goes/.test(await panel()) && /Side bets/.test(await panel())
-  && /Where the mistakes are/.test(await panel()) && /Next/.test(await panel()), (await panel()).slice(0, 300));
+ok('"more": Analysis, as a plan: "Plan for the next rounds", three steps, "Your stop point", "Why"', /Plan for the next rounds/i.test(await panel()) && (await page.$$('#coachPlan .plan-steps li')).length === 3
+  && /Your stop point Stop if this session gets to −£8,000/.test(await panel()) && /Why/.test(await panel()), (await panel()).slice(0, 300));
 ok('…and the round below it, with the dealer bust and "Won £400"', /Won £400/.test(await page.innerText('#tab-history .hround')) && /Bust 26/.test(await page.innerText('#tab-history .hround')));
 ok('his instructions to the AI: folded away to one line ("· none yet ▸")', /Your instructions for the analysis · none yet ▸/.test(await panel()) && !(await page.$('#askAdd')), await panel());
 await page.click('#askToggle');
@@ -146,7 +148,7 @@ await p2.waitForSelector('#tab-lookup .pad');
 await p2.click('[data-tab="history"]');
 await p2.waitForFunction(() => document.querySelectorAll('#tab-history .hround').length >= 2, null, { timeout: 10000 }).catch(() => {});
 ok('another phone, signed in: History brings in the same night, both rounds', (await p2.$$('#tab-history .hround')).length === 2, String((await p2.$$('#tab-history .hround')).length));
-ok('…and the coach\'s latest answers', /Side bets/.test(await p2.innerText('#coachPanel')));
+ok('…and the latest analysis, the plan', /Plan for the next rounds/i.test(await p2.innerText('#coachPanel')));
 await ctx2.close();
 console.log('\nA VISIT DELETED ON HIS ACCOUNT STAYS DELETED (v1.4.60)');
 const oldId = d1(`SELECT id FROM real_sessions WHERE user_id = 'u-e2e-coach' AND deleted = 0`)[0].id;
@@ -180,7 +182,7 @@ ok('…so once that visit is deleted, its analyses are not his latest any more',
   const j = await res.json().catch(() => ({}));
   const aj = (j.analysis || {}).analysis_json || {};
   ok('a visit with an impossible round: analysed from the round that can be (1 round, 1 hand)', put.ok() && res.ok() && aj.rounds === 1 && aj.hands === 1 && aj.left_out === 1, JSON.stringify(aj).slice(0, 300));
-  if (mock) ok('…and the coach is told which round was left out ("5♦ ×7")', /Left out: 5♦ ×7/.test(aj.summary), aj.summary);
+  if (mock) ok('…and the coach is told which round was left out ("5♦ ×7")', /Left out: 5♦ ×7/.test(aj.why), aj.why);
   else console.log('        summary: ' + aj.summary);
   ok('the bet plan (v1.4.77): the maths decides each bet, the AI says why', Array.isArray(aj.bet_plan) && aj.bet_plan.length === 4
     && aj.bet_plan.find((x) => x.bet === 'Main wager').advice === 'Maintain' && aj.bet_plan.every((x) => x.why && x.why.length > 5)

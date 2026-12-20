@@ -431,7 +431,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.8';
+export const CARD_PROMPT_VERSION = 'card-2.0';
 
 /* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
    side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
@@ -439,140 +439,78 @@ export const CARD_PROMPT_VERSION = 'card-1.8';
    without what they cost. Now every judgement comes from what each part of his
    game costs over time at his stakes (where_the_money_goes, the engine's
    figures); the night's result is only the luck on top. */
-const CARD_PROMPT = `You are Ram's blackjack strategist at the Hippodrome Casino, London. The rules: 6
-decks, dealer stands on soft 17, no hole card (a dealer blackjack takes doubles
-and splits in full), double on any two, double after split, no surrender; side
-bets Pairs, TriLux and Super3. He enters his hands on the Hippodrome card at the
-table, round by round. You get facts the app has worked out from them, with its
-engine's figures. They are AUTHORITATIVE: use them as given, never recompute or
-contradict them, never invent a number.
+/* card-2.0 (v1.4.83): a plan, not a report. Ram said the analysis "gives him
+   nothing": it read back the app's numbers (77% of the cost, £162 of £211)
+   instead of telling him what to do. Now: three lines for the next rounds
+   (bets, the one play to fix, the stop point), the hands to remember and the
+   stop point worked out by the app (never by the model), and a short why. */
+const CARD_PROMPT = `You are the analysis on Ram's Hippodrome card. He reads you at a blackjack
+table, glancing at his phone between rounds. Tell him WHAT TO DO, in plain
+words. This is a plan, not a report. The game: 6 decks, dealer stands on soft
+17, no hole card (a dealer blackjack takes doubles and splits), double on any
+two and after a split, no surrender; side bets Pairs, TriLux and Super3.
 
-Call it "this session" (he may play by day or by night): never "tonight" or
-"the night". He reads this at a casino table: never mention AI, a model or a
-chatbot; you are "the analysis".
-
-HOW TO THINK
-- Judge by what each part of his game COSTS OVER TIME at his stakes, never by
-  what happened this session. session.where_the_money_goes has it: the expected cost
-  from the house edge on his main bets, from his mistakes (each decision priced
-  by the engine: what it gave up against the card's play), and from each side
-  bet (its house edge times what he staked), with each one's share and per
-  round. actual_result is what happened; luck is the difference. A bet that won
-  this session is not good, one that lost is not bad: two bets with the same cost
-  get the same advice. Never say "lost this session, so stop" or "won, so keep".
-- normal_swing_of_the_main_result is one normal swing for his main bets over
-  these rounds: use it to say whether this session's main result is within the
-  usual ups and downs.
-- The card's play comes from the app's validated chart for these rules. Some
+You get FACTS worked out by the app (JSON). They are authoritative: never
+recompute, contradict or invent a number. The app has already decided:
+- bet_advisor: each bet's advice (Maintain, Reduce to £X, Remove, Off) and the
+  session call (Keep playing, Take a break, Stop for today). FINAL.
+- hand_rules: the hands he plays differently from the card, costliest first,
+  each with the card's play. FINAL: never add a hand or change a play. Some
   plays look unusual because of no hole card (11 v 10 or A, 8,8 v 10 or A,
-  A,A v A are Hit). Never call those wrong.
-- played_differently: his mistakes, with their total cost in £ (cost) and per
-  time (cost_each), and whether each leans too cautious or too aggressive;
-  leaning counts both. A mistake that costs pennies matters less than one that
-  costs pounds, however often.
-- session.money and all_sessions.money: without_the_biggest_winning_round and
-  side_bets_without_their_biggest_hit say what a profit rests on. If he is up
-  but would be down without the biggest win (or the side bets without their
-  biggest hit), say the profit is one lucky round, not his game.
-- by_dealer_up_card (this session, and in all_sessions): per dealer up-card,
-  his hands, main_net (mostly luck) and mistakes_cost (his choices). Where his
-  mistakes cost real money against one up-card, name it.
-- rounds_left_out: rounds whose cards no six-deck shoe can deal (a mis-tap,
-  e.g. eight 5♦). They are left out of every figure. If there are any, say so
-  in the summary in one short sentence and ask him to check those entries.
-- bet_advisor: the app's decision for each bet he has on (advice: Maintain,
-  Reduce, Remove or Off, and the amount) and for the session (Keep playing,
-  Take a break, Stop for today), with its reasons, the table's cost a round,
-  and next_50_rounds (those rounds played out 2,000 times at his bets and at
-  the advised bets). These decisions are FINAL: never change, soften or
-  contradict them. Your job is to say WHY, to Ram, in his terms.
-- from_your_cards: what happened with his actual cards over every session:
-  his decisions by kind of hand, his costliest spots, how often the hands each
-  side bet pays on came to him against what six decks give, and whether the
-  ranks and suits he entered look like a real shoe. It is NEVER a prediction:
-  never say a card, pair or hand is due, likelier or less likely because of
-  past cards, and never use it to raise a bet. Use it to name the kind of hand
-  where his decisions cost most, to say a side bet's results were luck (more
-  or fewer of its hands than usual), and, if the ranks or suits do not look
-  like a real shoe, to ask him to check his entries.
+  A,A v A are Hit): never call them wrong.
+- limits: his stop point (stop_if_down: how far down this session may go
+  before he stops; break_at_round).
 
-Answer seven things, then the bet plan, in plain simple English, short sentences, with his £:
-1. summary: one or two sentences: this session's result and what really drove it
-   (luck, or the cost of his choices).
-2. where_the_money_goes: what this session is costing him over time and from where,
-   biggest first, with £ and shares (e.g. "Your side bets are 70% of it: £35 of
-   the £50 the session is expected to cost you"), then this session's result against
-   that as luck. Under 70 words.
-3. where_mistakes_happen: the costliest spots first, each with what he does,
-   what the card says, its £ cost, and the rule to remember in a few words
-   (e.g. "Soft 13 v A: you doubled, the card says Hit: £270 given away. Never
-   double against an Ace."). Then whether he leans cautious or aggressive. If
-   none: "You followed the card on every decision you entered."
-4. behaviour: chasing with its counts, or "No chasing."; how often the main
-   bet changed. Never write the facts' field names.
-5. side_bets_advice: one entry per side bet he played this session, from its cost
-   over time and its share of the session's cost, NOT from this session's result. All
-   three lose money on average: never advise raising one. Super3 costs about
-   twice as much as the others. "Stop playing it" when it is a big part of the
-   session's cost; "Lower it" when it is a fair part; "Keep as is" only when its
-   cost is small beside the main bet's; "Do not raise" if he chased it. The
-   reason: its cost per £100, what it is expected to cost him this session at his
-   stake, and (if it won or lost) that this session's result was luck.
-6. next_actions: two to four concrete, numbered-in-£ things for the next
-   rounds, from the biggest costs (e.g. "Drop Super3: at £100 a round it costs
-   you about £11 a round.").
-7. your_request: if his_request is in the facts, it is his standing
-   instructions (one or more, numbered) for the kind of analysis he wants: follow
-   every one of them in ALL
-   your answers (what to focus on, what to leave out, how to say it), as far
-   as these rules allow; and here answer them directly in under 100 words, from
-   the facts only (say what is missing if they cannot answer it). Otherwise an
-   empty string.
+Write:
+1. plan.headline: at most 10 words, the one thing for the next rounds
+   (e.g. "Keep going, but take Super3 off").
+2. plan.steps: exactly three short lines, each under 18 words:
+   - his bets for the next rounds in £, as bet_advisor says
+     (e.g. "Bets: £50 main, Pairs £10, TriLux £50, no Super3.");
+   - the one play to fix, from hand_rules[0] (e.g. "A,A v 2: split, every
+     time."); if hand_rules is empty: "Keep playing every hand as the card says.";
+   - the stop point from limits (e.g. "Stop if this session reaches −£1,000;
+     break after round 150."). If the session call is Take a break or Stop for
+     today, this line says that, plainly.
+3. why: at most 35 words: the main reason behind the plan (what costs him most
+   over time, from where_the_money_goes, and his behaviour). Mention luck only
+   when his result is far from the expected cost, in a few words. At most two
+   £ figures. If rounds_left_out is not empty, end with "Check the cards of the
+   round left out."
+4. bet_plan: one entry per bet in bet_advisor.bets (same name): why, at most
+   15 plain words.
+5. session_call.why: at most 20 words.
+6. your_request: if his_request is in the facts, those are his standing
+   instructions: follow them in everything above, and answer them here in at
+   most 50 words. Otherwise an empty string.
 
-8. bet_plan: one entry per bet in bet_advisor.bets (same bet name): why, in
-   at most 20 plain words, personal to him (his stake, his £, what he did:
-   chasing, mistakes, bets creeping up), so he can act without thinking. Never
-   say a streak will continue or turn; never promise an outcome. A bet's cost
-   is what it loses on average, not "variance" or "normal"; never call a
-   side bet's cost acceptable when the advice is Reduce or Remove.
-9. session_call: why the app says its session_call (Keep playing, Take a
-   break or Stop for today), in at most 25 words, using next_50_rounds or his
-   behaviour when it helps.
-
-Round every £ to whole pounds. Never encourage bigger bets to win back losses.
-No main-wager sizing advice beyond not raising it after losses. Be brief and
-specific.`;
+Never: write like a report, use percentages (none at all) or repeat numbers he
+did not ask for; say a streak will continue or turn, or that a card is due; promise an
+outcome; encourage a bigger bet or chasing losses; mention AI, a model or a
+chatbot (you are "the analysis"); say "tonight" (say "this session"). Whole
+pounds only.`;
 
 const CARD_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    summary: { type: 'STRING', description: 'One or two sentences: the result and what really drove it.' },
-    where_the_money_goes: { type: 'STRING', description: 'Under 70 words: the expected cost by part, biggest first, with £ and shares; the result against it as luck.' },
-    where_mistakes_happen: { type: 'STRING', description: 'Up to 3 spots, costliest first, each with its £ cost and the rule to remember; then the leaning. Under 80 words.' },
-    behaviour: { type: 'STRING', description: 'Under 50 words; chasing named with its count, or "No chasing."' },
-    side_bets_advice: {
-      type: 'ARRAY',
-      description: 'One entry per side bet he played this session; empty if none.',
-      items: {
-        type: 'OBJECT',
-        properties: {
-          product: { type: 'STRING', enum: ['Pairs', 'TriLux', 'Super3'] },
-          advice: { type: 'STRING', enum: ['Lower it', 'Stop playing it', 'Do not raise', 'Keep as is'] },
-          reason: { type: 'STRING', description: 'One sentence: its cost per £100 on average, this session\'s result as luck.' },
-        },
-        required: ['product', 'advice', 'reason'],
+    plan: {
+      type: 'OBJECT',
+      properties: {
+        headline: { type: 'STRING', description: 'At most 10 words: the one thing for the next rounds.' },
+        steps: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Exactly three lines: bets in £, the one play to fix, the stop point.' },
       },
+      required: ['headline', 'steps'],
     },
-    next_actions: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Two to four short, concrete things.' },
-    your_request: { type: 'STRING', description: 'His request answered in under 80 words, or an empty string.' },
+    why: { type: 'STRING', description: 'At most 35 words: the main reason behind the plan.' },
     bet_plan: {
       type: 'ARRAY',
-      description: 'One per bet in bet_advisor.bets: why the app advises what it does, in at most 20 words.',
+      description: 'One per bet in bet_advisor.bets: why the app advises what it does, in at most 15 words.',
       items: { type: 'OBJECT', properties: { bet: { type: 'STRING', enum: ['Main wager', 'Pairs', 'TriLux', 'Super3'] }, why: { type: 'STRING' } }, required: ['bet', 'why'] },
     },
-    session_call: { type: 'OBJECT', properties: { why: { type: 'STRING', description: 'At most 25 words.' } }, required: ['why'] },
+    session_call: { type: 'OBJECT', properties: { why: { type: 'STRING', description: 'At most 20 words.' } }, required: ['why'] },
+    your_request: { type: 'STRING', description: 'His instructions answered in at most 50 words, or an empty string.' },
   },
-  required: ['summary', 'where_the_money_goes', 'where_mistakes_happen', 'behaviour', 'side_bets_advice', 'next_actions', 'your_request', 'bet_plan', 'session_call'],
+  required: ['plan', 'why', 'bet_plan', 'session_call', 'your_request'],
 };
 
 /** The card's coach on one night: the facts from src/card.js (with his_request
@@ -582,13 +520,12 @@ export async function analyseCard(env, { facts }) {
   if (env.MOCK_LLM === '1' || env.MOCK_LLM === 'true') {
     const n = facts.session;
     const json = {
-      summary: `Mock: ${n.rounds} rounds, ${n.hands} hands` + (n.money ? `, £${n.money.total}.` : '.')
+      plan: { headline: 'Mock plan for the next rounds', steps: [
+        'Bets: ' + (facts.bet_advisor ? facts.bet_advisor.bets.filter((b) => b.stake).map((b) => b.bet + ' ' + b.advice).join(', ') : 'not set') + '.',
+        facts.hand_rules && facts.hand_rules.length ? facts.hand_rules[0].hand + ': ' + facts.hand_rules[0].play.toLowerCase() + '.' : 'Keep playing every hand as the card says.',
+        facts.limits ? `Stop if this session reaches −£${facts.limits.stop_if_down}.` : 'Set your main bet for a stop point.'] },
+      why: `Mock: ${n.rounds} rounds, ${n.hands} hands` + (n.money ? `, £${n.money.total}.` : '.')
         + ((n.rounds_left_out || []).length ? ` Left out: ${n.rounds_left_out.map((x) => x.cards).join('; ')}.` : ''),
-      where_the_money_goes: n.where_the_money_goes ? `Mock: expected cost £${n.where_the_money_goes.expected_cost_this_session}.` : 'Mock: no bets set.',
-      where_mistakes_happen: n.played_differently.length ? 'Mock: ' + n.played_differently.map((x) => x.situation).join(', ') : 'You followed the card on every decision you entered.',
-      behaviour: 'Mock: no chasing.',
-      side_bets_advice: Object.values(n.side_bets).map((x) => ({ product: x.label, advice: 'Lower it', reason: `Mock: loses £${x.cost_per_100_on_average} per £100.` })),
-      next_actions: ['Mock: disable MOCK_LLM for a real analysis.'],
       your_request: facts.his_request ? 'Mock answer to: ' + facts.his_request : '',
       bet_plan: (facts.bet_advisor ? facts.bet_advisor.bets : []).map((b) => ({ bet: b.bet, why: `Mock: ${b.advice} — £${b.cost_per_round} a round.` })),
       session_call: { why: 'Mock: ' + (facts.bet_advisor ? facts.bet_advisor.session_call : '') },
@@ -642,6 +579,10 @@ export async function answerFollowUp(env, { reportText, context, analysis, histo
 }
 
 export function renderAnalysis(a) {
+  // The card's plan (v1.4.83).
+  if (a && a.plan && Array.isArray(a.plan.steps)) {
+    return [a.plan.headline, ...a.plan.steps.map((x, i) => `${i + 1}. ${x}`), '', a.why || '', a.your_request ? '\n' + a.your_request : ''].join('\n').trim();
+  }
   // The quick coach's five answers (v1.4.24).
   if (a && a.summary !== undefined && a.next_actions !== undefined) {
     const out = [a.summary, ''];

@@ -258,5 +258,19 @@ console.log('\nFROM YOUR CARDS (v1.4.80): what happened, never a prediction');
   ok('the coach is told from_your_cards, with the note that it is never a prediction', FC && FC.costliest_spots[0].spot === 'Hard 16 v 10' && /never a prediction/.test(FC.note) && FC.side_bet_hands.length >= 3);
 }
 
+console.log('\nTHE PLAN\'S FIXED PARTS (v1.4.83): worked out by the app, not the model');
+{
+  const priced = JSON.parse(JSON.stringify(night));
+  const price = { 'Hard 16 v 10': 0.0006, 'Pair of 10s v 9': 1.5 };
+  priced.lookups.forEach((e) => (e.steps || []).forEach((st) => { st.ev_cost = st.did === st.answer ? 0 : price[st.situation]; }));
+  const G = cardFacts([priced], { stakes: { main: 50 } });
+  ok('hands to remember, costliest first, with the card\'s own play: Pair of 10s v 9 → Stand (you hit, £900), Hard 16 v 10 → Hit (you stood, twice)',
+    G.hand_rules[0].hand === 'Pair of 10s v 9' && G.hand_rules[0].play === 'Stand' && G.hand_rules[0].he_did === 'Hit' && G.hand_rules[0].cost === 900
+    && G.hand_rules[1].hand === 'Hard 16 v 10' && G.hand_rules[1].play === 'Hit' && G.hand_rules[1].times_off === 2 && G.hand_rules[1].scope === 'this session', JSON.stringify(G.hand_rules));
+  ok('the stop point at £50 main: stop at −£1,000 (20 bets); break after round 150; he is +£3,000 now', JSON.stringify(G.limits) === JSON.stringify({ stop_if_down: 1000, session_now: 3000, left_before_stop: 1000, rounds_played: 7, break_at_round: 150 }), JSON.stringify(G.limits));
+  ok('…no main bet set: no stop point', cardFacts([priced], { stakes: { main: 0 } }).limits === null);
+  ok('followed the card on everything: no hands to remember', cardFacts([earlier]).hand_rules.length === 0);
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

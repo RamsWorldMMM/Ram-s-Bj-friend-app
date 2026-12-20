@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.82',
+      appVersion: '1.4.83',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.82' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.83' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.82',
+      appVersion: '1.4.83',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -445,7 +445,9 @@ async function route(request, env, ctx, url) {
       result.json.bet_plan = math.bets.map((b) => ({ bet: b.bet, advice: b.advice, to: b.to, why: aiWhy[b.bet] || b.reasons[0] || '' }));
       result.json.session_call = { verdict: math.session_call, why: String((result.json.session_call || {}).why || math.session_reasons.join(' ')).slice(0, 300) };
       const out = { ...result.json, asked: ask || undefined, asked_list: asks.length ? asks : undefined, session: facts.session.date, rounds: facts.session.rounds, hands: facts.session.hands,
-        visit_id: facts.visitId, left_out: facts.session.rounds_left_out.length || undefined };
+        visit_id: facts.visitId, left_out: facts.session.rounds_left_out.length || undefined,
+        hand_rules: facts.hand_rules, limits: facts.limits };
+      if (out.plan && Array.isArray(out.plan.steps)) out.plan.steps = out.plan.steps.slice(0, 3).map((x) => String(x).slice(0, 200));
       await repo.saveLifetimeAnalysis(env.DB, {
         id, userId: user.id, status: 'complete', model: result.model, promptVersion: result.promptVersion,
         sessions: 1 + facts.earlier_sessions.length, rounds: facts.session.rounds, analysisText: result.text, analysisJson: out,
