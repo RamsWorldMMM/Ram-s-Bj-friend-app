@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.67";
+  var APP_VERSION = "Ram's BJ Friend v1.4.68";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -166,6 +166,9 @@
       + 'white-space:nowrap;border:1px solid #c9a227}'
       + '.mbs-cta:visited{color:#4a3a00}.mbs-cta:hover{filter:brightness(1.04)}'
       + '@media (max-width:560px){.mbs-cta{font-size:.72rem;padding:4px 5px 4px 9px;gap:5px}}'
+      // The BETA buttons' own row, under the pinned header: it scrolls away (v1.4.68).
+      + '.beta-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:1180px;margin:0 auto;padding:10px 16px 0}'
+      + '@media (max-width:560px){.beta-row{padding:8px 12px 0;gap:5px}}'
       + '.cloud-pill{border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:.76rem;'
       + 'display:inline-flex;align-items:center;gap:7px;background:#fff;white-space:nowrap}'
       + '.cloud-dot{width:8px;height:8px;border-radius:50%;background:#b9c4be;flex:0 0 8px}'
@@ -242,7 +245,15 @@
         + '<span class="live-label">Use app live</span>'
         + '<span class="live-beta" title="Still being built">BETA</span>';
       try { if (!localStorage.getItem('bjfLiveVisited')) live.classList.add('is-new'); } catch (e) { /* no storage */ }
-      header.appendChild(live);
+      /* The BETA buttons have a row of their own under the header (v1.4.68):
+         the header stays pinned (his bankroll is there during play), this row
+         scrolls away with the page, so the pinned bar is slim again. */
+      var row = document.createElement('nav');
+      row.className = 'beta-row';
+      row.id = 'betaRow';
+      row.setAttribute('aria-label', 'Other pages');
+      header.parentNode.insertBefore(row, header.nextSibling);
+      row.appendChild(live);
 
       // MBS practice (v1.4.26): Marina Bay Sands rules, its own page and its own
       // storage. This game, its chart and its history are not touched by it.
@@ -255,7 +266,7 @@
       // Still being built: the same striped BETA tag as "Use app live".
       mbs.innerHTML = '<span class="mbs-label">MBS practice</span>'
         + '<span class="live-beta" title="Still being built">BETA</span>';
-      header.appendChild(mbs);
+      row.appendChild(mbs);
 
       // Hippodrome card (v1.4.29): the pocket reference for his London trip,
       // drawn from this game's own chart. Same look as MBS practice.
@@ -266,7 +277,7 @@
       hip.title = 'New — still being built. Pocket card for the Hippodrome, London: lookup, chart, side bets. Works offline.';
       hip.innerHTML = '<span class="mbs-label">Hippodrome card</span>'
         + '<span class="live-beta" title="Still being built">BETA</span>';
-      header.appendChild(hip);
+      row.appendChild(hip);
 
       // Real sessions (v1.4.30): casino visits logged afterwards, analysed
       // beside his practice.
@@ -277,7 +288,7 @@
       real.title = 'New — still being built. Log a casino visit and the hands you remember; analysed beside your practice.';
       real.innerHTML = '<span class="mbs-label">Real sessions</span>'
         + '<span class="live-beta" title="Still being built">BETA</span>';
-      header.appendChild(real);
+      row.appendChild(real);
     }
 
     // Login overlay.
