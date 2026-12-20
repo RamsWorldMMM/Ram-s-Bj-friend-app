@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.78',
+      date: '20 December 2026',
+      items: [
+        { kind: 'change', text: 'Hippodrome card, Lookup: the AI coach box under the keypad now shows the Bet advisor for the box you are on: keep playing, take a break or stop, and each bet you have on (Maintain, Reduce to £X, Remove), with the AI\'s one-line reason after each round. Tap a bet for the Bets tab.' },
+      ],
+    },
+    {
       version: '1.4.77',
       date: '20 December 2026',
       items: [

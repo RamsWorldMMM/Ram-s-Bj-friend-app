@@ -1482,16 +1482,32 @@
     if (signedIn === false || navigator.onLine === false) return;
     runCoach();
   }
+  /* The coach on Lookup (v1.4.78): the Bet advisor for the box he is on, the
+     same as on Bets (the maths decides; it works signed out too), each bet he
+     has on as a chip, and one line: the AI's word once it has seen the last
+     round, else the main reason. Tap a chip for the Bets tab. */
+  var STRIP_LABEL = { main: 'Main', pairs: 'Pairs', trilux: 'TriLux', super3: 'Super3' };
   function coachStrip() {
-    if (signedIn === false && !coach.data) return '';
-    var a = coach.data;
-    var inner = coach.busy ? '<span class="cs-busy">AI coach is looking at the last round…</span>'
-      : a ? (a.side_bets_advice || []).map(function (x) { return '<span class="cs-chip ' + (/Lower|Stop/.test(x.advice) ? 'warn' : '') + '"><b>' + esc(x.product) + '</b> ' + esc(x.advice) + '</span>'; }).join('')
-        + '<span class="cs-next">' + esc((a.next_actions || [])[0] || a.summary || '') + '</span>'
-      : coach.error ? '<span class="muted">' + esc(coach.error) + '</span>' : '<span class="muted">The AI coach looks at the session after every round you finish.</span>';
-    return '<div class="coach-strip" id="coachStrip"><span class="cs-title">AI coach</span>' + inner
-      + '<button type="button" class="link" data-tab="history">more</button></div>';
+    var bi = Math.min(look.active, look.boxes.length - 1), x = stakeOf(bi);
+    var A2 = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true });
+    var on = A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
+    var a = coach.data, fresh = a && a.session_call && a.session_call.why && a.rounds === A2.rounds;
+    var vc = A2.verdict === 'Stop for today' ? 'v-stop' : A2.verdict === 'Take a break' ? 'v-break' : 'v-keep';
+    var chips = on.length ? on.map(function (b) {
+      return '<button type="button" class="cs-chip c-' + (ADV_CLS[b.advice] || 'off') + '" data-tab="side"><b>' + STRIP_LABEL[b.key] + ' ' + money(b.stake) + '</b> '
+        + esc(b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '')) + '</button>';
+    }).join('') : '<span class="muted">Set your bets on the Bets tab and the coach says what to do with each.</span>';
+    var worst = on.filter(function (b) { return b.advice === 'Remove'; })[0] || on.filter(function (b) { return b.advice === 'Reduce'; })[0];
+    var line = coach.busy ? '<span class="cs-busy">AI coach is looking at the last round…</span>'
+      : fresh ? '<span class="cs-next"><b class="cs-ai">AI</b> ' + esc(a.session_call.why) + '</span>'
+        : '<span class="cs-next">' + esc(A2.verdict !== 'Keep playing' ? A2.why[0] : worst ? worst.label + ': ' + worst.reasons[0] : A2.why[0] || '') + '</span>';
+    return '<div class="coach-strip" id="coachStrip"><span class="cs-title">AI coach' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</span>'
+      + '<span class="cs-verdict ' + vc + '">' + esc(A2.verdict) + '</span>' + chips + line
+      + '<span class="cs-links"><button type="button" class="link" data-tab="side">bets</button>'
+      + (signedIn === false ? '<button type="button" class="link" id="stripSignIn">sign in for the AI</button>' : '')
+      + '<button type="button" class="link" data-tab="history">more</button></span></div>';
   }
+
   /** His instructions as chips, + Add, one-tap suggestions; the form when adding or editing. */
   function askHTML() {
     var list = asks(), open = askOpen || !!askEdit;
@@ -1664,7 +1680,7 @@
     if (t.id === 'copyPicked') { copyNow(true); return; }
     if (t.id === 'coachRun') { runCoach(true); return; }
     if (t.id === 'analyseNow') { if (signedIn === false) { openSignIn(); return; } showTab('history'); runCoach(true); return; }
-    if (t.id === 'signInOpen') { openSignIn(); return; }
+    if (t.id === 'signInOpen' || t.id === 'stripSignIn') { openSignIn(); return; }
     if (t.id === 'siCancel') { closeSignIn(); return; }
     if (t.id === 'askToggle') { askOpen = !(askOpen || askEdit); askEdit = null; refreshCoach(); return; }
     if (t.id === 'askAdd') { askEdit = { i: -1 }; refreshCoach(); var an = $('askName'); if (an) an.focus(); return; }

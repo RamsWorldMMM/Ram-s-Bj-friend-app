@@ -637,3 +637,19 @@ body.table .adv-chip.c-off { background: #1E2622; }
 .adv-ai b { display: inline-block; font-size: 10px; letter-spacing: .06em; background: var(--green); color: #fff; border-radius: 6px; padding: 1px 5px; margin-right: 4px; vertical-align: 1px; }
 .adv-sim { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; margin: 8px 0 2px; font-size: 13px; }
 .adv-sim p { margin: 3px 0 0; }
+
+/* The coach on Lookup shows the Bet advisor (v1.4.78). */
+.coach-strip .cs-chip { font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.cs-chip.c-maintain { border-color: #8FD3AA; background: #E9F7EF; color: #0E6B44; }
+.cs-chip.c-reduce { border-color: var(--gold); background: var(--gold-soft); color: #7A5A00; }
+.cs-chip.c-remove { border-color: #F0B9B9; background: var(--danger-soft); color: var(--danger); }
+.cs-verdict { border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 800; }
+.cs-verdict.v-keep { background: #E3F5EA; color: var(--win); }
+.cs-verdict.v-break { background: var(--gold-soft); color: #8A6400; border: 1px solid var(--gold); }
+.cs-verdict.v-stop { background: var(--danger-soft); color: var(--danger); border: 1px solid #F0B9B9; }
+.cs-ai { display: inline-block; font-size: 10px; letter-spacing: .06em; background: var(--green); color: #fff; border-radius: 6px; padding: 1px 5px; margin-right: 3px; vertical-align: 1px; }
+.cs-links { display: flex; gap: 12px; flex: 1 1 100%; }
+.cs-links .link { padding: 2px 0; }
+body.table .cs-chip.c-maintain, body.table .cs-verdict.v-keep { background: #0F3A24; color: #86DDB0; border-color: #2E7D52; }
+body.table .cs-chip.c-reduce, body.table .cs-verdict.v-break { background: #2A220A; color: #E9C866; }
+body.table .cs-chip.c-remove, body.table .cs-verdict.v-stop { background: #3A1515; color: #FF9A9A; border-color: #7A2E2E; }

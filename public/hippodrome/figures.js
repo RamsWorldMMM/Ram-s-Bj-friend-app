@@ -270,8 +270,9 @@
 
   /** session: today's visit (or null); all: every visit (session among them);
    *  stakes: { main, pairs, trilux, super3 } on the box he is setting. */
-  function advise(session, all, stakes) {
+  function advise(session, all, stakes, opts) {
     stakes = stakes || {};
+    opts = opts || {};
     var rs = session ? rounds(session).filter(good) : [];
     // Round by round: the first box's bet and what the round made.
     var seq = rs.map(function (r) {
@@ -401,7 +402,7 @@
     var advised = {};
     bets.forEach(function (bt) { advised[bt.key] = bt.advice === 'Remove' ? 0 : bt.advice === 'Reduce' && bt.to != null ? bt.to : bt.stake; });
     var changed = bets.some(function (bt) { return advised[bt.key] !== bt.stake; });
-    var sim = (main || stakes.pairs || stakes.trilux) ? { now: simulate(stakes), advised: changed ? simulate(advised) : null } : null;
+    var sim = !opts.noSim && (main || stakes.pairs || stakes.trilux) ? { now: simulate(stakes), advised: changed ? simulate(advised) : null } : null;
     return {
       simulation: sim, recent_mistakes: recentOff, bets_vs_start: r2(creep),
       verdict: verdict, why: why, bets: bets, rounds: n, net: r2(net),

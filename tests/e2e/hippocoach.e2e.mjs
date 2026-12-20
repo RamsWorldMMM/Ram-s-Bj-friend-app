@@ -58,7 +58,7 @@ await page.click('[data-tab="side"]');
 await page.click('[data-bset="main"][data-v="400"]');
 await page.click('[data-bset="pairs"][data-v="100"]');
 await page.click('[data-tab="lookup"]');
-ok('before any round: the strip says the coach looks after every round', /AI coach The AI coach looks at the session after every round you finish/i.test(await strip()), await strip());
+ok('before any round: the strip shows the Bet advisor for his bets (v1.4.78): main £400 Maintain, Pairs £100 Remove', /AI coach Keep playing Main £400 Maintain Pairs £100 Remove/i.test(await strip()), await strip());
 await KS('you', '10', 'H');
 await KS('you', '10', 'D');
 await K('dealer', '6');
@@ -71,7 +71,9 @@ ok('…once, as the card\'s coach (card-*), complete', rows.length === 1 && /^ca
 let A = JSON.parse(rows[0].analysis_json);
 ok('…about tonight: 1 round, 1 hand, with Pairs advice', A.rounds === 1 && A.hands === 1 && (A.side_bets_advice || []).some((x) => x.product === 'Pairs'), JSON.stringify(A).slice(0, 400));
 ok('…never "raise" for a side bet', (A.side_bets_advice || []).every((x) => !/raise/i.test(x.advice) || /Do not raise/.test(x.advice)));
-ok('the strip on Lookup: the side-bet advice and what to do next', /AI coach Pairs (Lower it|Stop playing it|Do not raise|Keep as is)/i.test(await strip()) && (await strip()).length > 40, await strip());
+await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
+ok('the strip on Lookup: the same advice as the Bets tab, with the AI\'s one line once it has seen the round', /Main £400 Maintain Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
+ok('…a chip opens Bets, where the advisor says the same', await (async () => { await page.click('#coachStrip .cs-chip.c-remove'); const t = await page.innerText('[data-adv="pairs"]'); await page.click('[data-tab="lookup"]'); return /Remove/.test(t); })());
 if (!mock) console.log('        coach: ' + JSON.stringify(A));
 
 console.log('\nHISTORY AND "ANALYSE WITH AI"');
@@ -125,8 +127,8 @@ await K('you', '9');                                         // bust: over at on
 ok('the next round (a bust): the coach looks again by itself', await waitCoach(3) && cardRows().length === 3);
 await page.reload();
 await page.waitForSelector('#tab-lookup .pad');
-await page.waitForFunction(() => /Pairs/.test((document.getElementById('coachStrip') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
-ok('after a reload the strip shows the latest advice', /AI coach Pairs/i.test(await strip()), await strip());
+await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
+ok('after a reload the strip shows the advice and the AI\'s latest line', /Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
 await ctx2.request.post('/api/login', { data: { username: 'coachtest', password: PW } });
 const p2 = await ctx2.newPage();
