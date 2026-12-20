@@ -706,3 +706,50 @@ body.table .adv-more { color: #86DDB0; }
 .hand-rules small { flex: 1 1 100%; color: var(--muted); font-size: 12px; }
 .rule-play { background: var(--green); color: #fff; border-radius: 8px; padding: 1px 9px; font-weight: 800; font-size: 14px; }
 body.table .plan { border-color: #2E7D52; }
+
+/* Table mode reaches the bottom of the screen (v1.4.85): the page's own
+   background was the light one below a short page. */
+html.table { --bg: #060A08; background: #060A08; }
+body { min-height: 100vh; }
+
+/* Tablets (v1.4.85): a tall screen filled, not just its top half. On Lookup
+   the cards, keys, buttons and words grow with the screen; phones and
+   laptops are not touched. */
+@media (min-width: 600px) and (min-height: 900px) {
+  body { font-size: 18px; }
+  main { padding: 14px 16px; }
+  .top h1 { font-size: 24px; }
+  .tabs button { font-size: 19px; padding: 14px 0; }
+  .boxchip { padding: 8px 6px; border-radius: 14px; }
+  .bc-n, .bc-c { font-size: 14px; } .bc-a { font-size: 19px; }
+  .boxbar .boxchip.add, #addBox { font-size: 18px; }
+  .felt { padding: 16px 20px; margin: 0 0 14px; min-height: 0; gap: 12px; }
+  .felt .seat-label { font-size: 18px; margin-bottom: 10px; }
+  .cards { gap: 10px; }
+  .felt .card, .felt .slot { width: 92px; height: 134px; border-radius: 12px; }
+  .felt .slot { font-size: 34px; }
+  .felt .card .corner { font-size: 24px; }
+  .felt .card .corner.tl { top: 8px; left: 9px; } .felt .card .corner.br { right: 9px; bottom: 8px; }
+  .felt .card .center { font-size: 52px; } .felt .card .center.rank { font-size: 46px; }
+  .subhand .card, .subhand .slot { width: 64px; height: 92px; }
+  .subhand .card .corner { font-size: 17px; } .subhand .card .center { font-size: 34px; } .subhand .card .center.rank { font-size: 30px; }
+  .answer { padding: 16px 18px; margin: 0 0 12px; border-radius: 16px; }
+  .answer-big { font-size: 52px; } .answer.done .answer-big { font-size: 36px; }
+  .answer.empty { font-size: 22px; } .answer-sit { font-size: 19px; } .answer-note { font-size: 17px; }
+  .answer-box { font-size: 24px; }
+  .didbtn { padding: 18px 0; font-size: 21px; border-radius: 12px; } .did-label { font-size: 15px; max-width: 80px; }
+  .side-line .sb { font-size: 15px; padding: 8px 10px; } .side-line .sb b { font-size: 14px; }
+  .round-line, .round-note, .card-check { font-size: 17px; }
+  .padbox { padding: 12px; margin: 6px 0 12px; border-radius: 18px; }
+  .pad-top .seg button { padding: 20px 4px; font-size: 24px; }
+  .pad { gap: 10px; }
+  .cardkey { height: 96px; border-radius: 10px; } .cardkey .k-r { font-size: 36px; } .cardkey .k-s { font-size: 28px; }
+  .pickcard { height: 150px; } .pickcard .pc-r { font-size: 40px; } .pickcard .pc-s { font-size: 46px; }
+  .pad-tools .tool { padding: 12px 22px; font-size: 18px; }
+  .saved-line, .sideplay { font-size: 16px; }
+  .tonight-live { padding: 14px 18px; } .tl-label { font-size: 19px; } .tl-note { font-size: 15px; } .tl-sum { font-size: 42px; }
+  .coach-strip { font-size: 16px; padding: 12px 14px; gap: 8px; }
+  .coach-strip .cs-chip, .cs-verdict { font-size: 15px; padding: 3px 11px; } .cs-title { font-size: 14px; }
+  .round-done .primary, .round-done .ai-now { font-size: 22px; padding: 18px 8px; }
+  body.table .answer-big { font-size: 64px; } body.table .answer.done .answer-big { font-size: 40px; }
+}

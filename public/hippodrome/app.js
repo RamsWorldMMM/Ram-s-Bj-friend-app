@@ -1894,6 +1894,7 @@
   function unlockScreen() { var w = wake; wake = null; if (w) w.release().catch(function () { /* already let go */ }); }
   function setTable(on) {
     document.body.classList.toggle('table', on);
+    document.documentElement.classList.toggle('table', on);   // the dark reaches the bottom of the screen (v1.4.85)
     try { localStorage.setItem(TKEY, on ? '1' : ''); } catch (e) { /* storage off */ }
     var tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.setAttribute('content', on ? '#03120B' : '#073A26');
