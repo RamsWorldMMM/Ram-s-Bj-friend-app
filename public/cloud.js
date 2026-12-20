@@ -16,7 +16,7 @@
   'use strict';
 
   var META_KEY = 'bjfCloudMeta';
-  var APP_VERSION = "Ram's BJ Friend v1.4.91";
+  var APP_VERSION = "Ram's BJ Friend v1.4.92";
   var STRATEGY_VERSION = "HIP-ENHC-S17-v1";
   var RULES_PROFILE = "6D / S17 / ENHC-full-loss / DOA / DAS";
   var API = {
@@ -127,6 +127,10 @@
 
   function injectStyles() {
     var css = ''
+      // Wide screens (v1.4.92): the game gives its boxes three equal columns
+      // however many he plays, so two boxes filled two thirds and sat on the
+      // left. As many columns as boxes, filling the width (bets and table).
+      + '@media (min-width:851px){.wager-grid,.box-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}'
       // Report scopes (§18) and the AI coach's follow-ups / lifetime review.
       + '.bjf-scope-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px;font-size:.8rem}'
       + '.bjf-scope-bar span{color:var(--muted);margin-right:2px}'
