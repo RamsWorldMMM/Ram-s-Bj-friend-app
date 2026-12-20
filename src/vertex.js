@@ -431,7 +431,7 @@ export async function analyseLifetime(env, { summaryText, context }) {
 /* (v1.4.50) After every round he enters on the Hippodrome card, and when he
    asks: the same five short answers as the quick coach, about that night, from
    facts src/card.js works out, and a sixth when he has said what he wants. */
-export const CARD_PROMPT_VERSION = 'card-1.6';
+export const CARD_PROMPT_VERSION = 'card-1.7';
 
 /* card-1.1 (v1.4.51): a strategist, not a scorekeeper. card-1.0 judged each
    side bet by how it did that night ("Pairs lost £500: stop it; TriLux won
@@ -485,6 +485,15 @@ HOW TO THINK
   and next_50_rounds (those rounds played out 2,000 times at his bets and at
   the advised bets). These decisions are FINAL: never change, soften or
   contradict them. Your job is to say WHY, to Ram, in his terms.
+- from_your_cards: what happened with his actual cards over every session:
+  his decisions by kind of hand, his costliest spots, how often the hands each
+  side bet pays on came to him against what six decks give, and whether the
+  ranks and suits he entered look like a real shoe. It is NEVER a prediction:
+  never say a card, pair or hand is due, likelier or less likely because of
+  past cards, and never use it to raise a bet. Use it to name the kind of hand
+  where his decisions cost most, to say a side bet's results were luck (more
+  or fewer of its hands than usual), and, if the ranks or suits do not look
+  like a real shoe, to ask him to check his entries.
 
 Answer seven things, then the bet plan, in plain simple English, short sentences, with his £:
 1. summary: one or two sentences: this session's result and what really drove it

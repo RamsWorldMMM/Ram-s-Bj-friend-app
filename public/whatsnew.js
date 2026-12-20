@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.80',
+      date: '20 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card, Bets: "From your cards", kept apart from the money: your decisions by kind of hand and where they cost most; how often you got the hands each side bet pays on, against what six decks give; and whether the cards you entered look like a real shoe. It shows what happened, never a prediction: past cards do not make any hand likelier.' },
+        { kind: 'change', text: 'Each bet\'s advice now also says what its cards did (for Pairs: how many pairs you got against what six decks give), and the AI coach is told the same. The advice itself still comes from what each bet costs and how you play.' },
+      ],
+    },
+    {
       version: '1.4.79',
       date: '20 December 2026',
       items: [

@@ -192,7 +192,7 @@
      them together (they share cards, so they are drawn together). The main
      bet is drawn from its average (−0.68% played to the card) and its usual
      spread (1.15 bets a round). Then many sessions are played out. */
-  var JOINT = null;
+  var JOINT = null, PROB = { pair: 0, perfect: 0, straight: 0, flush: 0, trips: 0, straightFlush: 0, suitedTrips: 0, triluxPays: 0, super3Pays: 0 };
   function joint() {
     if (JOINT) return JOINT;
     var red = function (st) { return st === 1 || st === 2; };          // suits 0..3: S, H, D, C
@@ -212,6 +212,16 @@
       var sm = flush && trips ? 270 : flush && straight ? 180 : trips ? 90 : 0;
       var k = pm + '|' + tm + '|' + sm;
       acc[k] = (acc[k] || 0) + w;
+      // The plain chance of each kind of hand (v1.4.80), for "from your cards".
+      if (r1 === r2) PROB.pair += w;
+      if (pm === 30) PROB.perfect += w;
+      if (straight) PROB.straight += w;
+      if (flush) PROB.flush += w;
+      if (trips) PROB.trips += w;
+      if (flush && straight) PROB.straightFlush += w;
+      if (flush && trips) PROB.suitedTrips += w;
+      if (tm) PROB.triluxPays += w;
+      if (sm) PROB.super3Pays += w;
     }
     var list = Object.keys(acc).map(function (k) { var m = k.split('|').map(Number); return { p: m[0], t: m[1], s: m[2], w: acc[k] }; });
     var cum = 0;
@@ -251,6 +261,126 @@
     var at = function (f) { return Math.round(out[Math.min(out.length - 1, Math.floor(f * out.length))]); };
     var sum = out.reduce(function (a, b) { return a + b; }, 0);
     return { rounds: rounds, expected: Math.round(sum / out.length), low: at(0.1), high: at(0.9), down_pct: Math.round(out.filter(function (t) { return t < 0; }).length / out.length * 100) };
+  }
+
+  /* ------------------------------------------------ from your cards (v1.4.80)
+     What his actual cards show, over the sessions given. WHAT HAPPENED, NEVER
+     A PREDICTION: a shoe has no memory, so none of this makes any card or hand
+     likelier next. It shows (1) where his own decisions cost him, by kind of
+     hand; (2) how often the hands the side bets pay on came to him, against how
+     often six decks give them, so their results can be seen as luck; (3) that
+     the ranks and suits he entered look like a real shoe (else: mis-taps). */
+  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  var SUITS4 = ['S', 'H', 'D', 'C'];
+  function kindOf(sit) {
+    sit = String(sit || '');
+    if (/^Pair of/.test(sit)) return 'Pairs (split or not)';
+    if (/^Soft/.test(sit)) return 'Soft hands (with an Ace)';
+    var m = sit.match(/^Hard (\d+)/);
+    if (!m) return 'Other';
+    var t = +m[1];
+    return t <= 11 ? 'Hard 11 or less' : t <= 16 ? 'Hard 12 to 16' : 'Hard 17 or more';
+  }
+  function rangeOf(n, p) {
+    var e = n * p, sd = Math.sqrt(n * p * (1 - p));
+    return { lambda: e, expected: e >= 1 ? Math.round(e * 10) / 10 : e >= 0.1 ? Math.round(e * 100) / 100 : e > 0 ? '<0.1' : 0,
+      low: Math.max(0, Math.floor(e - 2 * sd)), high: Math.ceil(e + 2 * sd) };
+  }
+  /* How unusual k of them is, when about lambda were to be expected (Poisson):
+     outside the 2.5% at either end is "more" or "fewer than usual". */
+  function verdictOf(k, rg) {
+    var l = rg.lambda, term = Math.exp(-l), below = 0;          // P(X < k)
+    for (var i = 0; i < k; i++) { below += term; term *= l / (i + 1); }
+    var atMost = below + term;                                    // P(X <= k)
+    return 1 - below < 0.025 ? 'more than usual' : atMost < 0.025 ? 'fewer than usual' : 'about normal';
+  }
+  function cardsReport(visits) {
+    joint();
+    var rs = [];
+    (visits || []).forEach(function (v) { rounds(v).filter(good).forEach(function (r) { rs.push(r); }); });
+    // (1) Decisions by kind of hand, and the costliest spots.
+    var kinds = {}, spots = {}, decisions = 0;
+    rs.forEach(function (r) {
+      r.hands.forEach(function (e) {
+        var st = stakeOf(e, r);
+        (e.steps || []).forEach(function (s) {
+          decisions += 1;
+          var k = kindOf(s.situation), x = kinds[k] || (kinds[k] = { kind: k, decisions: 0, off: 0, cost: 0 });
+          x.decisions += 1;
+          if (s.did === s.answer) return;
+          x.off += 1;
+          var c = typeof s.ev_cost === 'number' && st ? s.ev_cost * st : 0;
+          x.cost += c;
+          var y = spots[s.situation] || (spots[s.situation] = { spot: s.situation, times: 0, off: 0, card_says: s.answer, he_did: {}, cost: 0 });
+          y.off += 1; y.cost += c; y.he_did[s.did] = (y.he_did[s.did] || 0) + 1;
+        });
+      });
+    });
+    // how often each costly spot came up at all
+    rs.forEach(function (r) { r.hands.forEach(function (e) { (e.steps || []).forEach(function (s) { if (spots[s.situation]) spots[s.situation].times += 1; }); }); });
+    var byKind = Object.keys(kinds).map(function (k) { var x = kinds[k]; x.cost = r2(x.cost); return x; })
+      .sort(function (a, b) { return b.cost - a.cost || b.off - a.off; });
+    var costly = Object.keys(spots).map(function (k) { var y = spots[k]; y.cost = r2(y.cost); return y; })
+      .sort(function (a, b) { return b.cost - a.cost || b.off - a.off; }).slice(0, 3);
+
+    // (2) The hands the side bets pay on: his first two cards per box, with the dealer's face-up card.
+    var n2 = 0, n2s = 0, n3 = 0, n3s = 0, got = { pair: 0, perfect: 0, straight: 0, flush: 0, trips: 0, straightFlush: 0, suitedTrips: 0 };
+    var val = function (r) { return r === 'A' ? 14 : r === 'K' ? 13 : r === 'Q' ? 12 : r === 'J' ? 11 : +r; };
+    rs.forEach(function (r) {
+      var byBox = {};
+      r.hands.forEach(function (e) { (byBox[e.box || 1] = byBox[e.box || 1] || []).push(e); });
+      Object.keys(byBox).forEach(function (bx) {
+        var hs = byBox[bx].sort(function (a, b) { return (a.hand || 1) - (b.hand || 1); });
+        var two;
+        if (hs.length > 1 && hs[1].cards && hs[1].cards.length) two = [{ r: hs[0].cards[0], s: (hs[0].suits || [])[0] }, { r: hs[1].cards[0], s: (hs[1].suits || [])[0] }];
+        else two = [{ r: hs[0].cards[0], s: (hs[0].suits || [])[0] }, { r: hs[0].cards[1], s: (hs[0].suits || [])[1] }];
+        if (!two[0].r || !two[1].r) return;
+        n2 += 1;
+        if (two[0].r === two[1].r) got.pair += 1;
+        if (two[0].s && two[1].s) { n2s += 1; if (two[0].r === two[1].r && two[0].s === two[1].s) got.perfect += 1; }
+        var up = { r: hs[0].up, s: hs[0].up_suit };
+        if (!up.r) return;
+        var three = two.concat([up]);
+        n3 += 1;
+        var v = three.map(function (c) { return val(c.r); }).sort(function (a, b) { return a - b; });
+        var straight = (v[1] === v[0] + 1 && v[2] === v[1] + 1) || (v[0] === 2 && v[1] === 3 && v[2] === 14), trips = v[0] === v[2];
+        if (straight) got.straight += 1;
+        if (trips) got.trips += 1;
+        if (three.every(function (c) { return c.s; })) {
+          n3s += 1;
+          var flush = three[0].s === three[1].s && three[1].s === three[2].s;
+          if (flush) got.flush += 1;
+          if (flush && straight) got.straightFlush += 1;
+          if (flush && trips) got.suitedTrips += 1;
+        }
+      });
+    });
+    var row = function (key, label, n, bet) {
+      var rg = rangeOf(n, PROB[key]);
+      return { hand: label, side_bet: bet, got: got[key], out_of: n, six_decks_give: rg.expected, normal_range: [rg.low, Math.max(rg.high, 1)], verdict: n ? verdictOf(got[key], rg) : 'no hands yet' };
+    };
+    var sideHands = [
+      row('pair', 'A pair (first two cards)', n2, 'Pairs'), row('perfect', 'A perfect pair (same suit)', n2s, 'Pairs'),
+      row('flush', 'A flush (three cards, one suit)', n3s, 'TriLux'), row('straight', 'A straight (three in a row)', n3, 'TriLux'),
+      row('trips', 'Three of a kind', n3, 'TriLux and Super3'), row('straightFlush', 'A straight flush', n3s, 'TriLux and Super3'),
+      row('suitedTrips', 'Suited three of a kind', n3s, 'Super3'),
+    ];
+
+    // (3) Ranks and suits: every card once (the dealer's once a round).
+    var rk = {}, su = {}, nr = 0, ns = 0;
+    rs.forEach(function (r) { roundCards(r.hands).forEach(function (c) { if (RANKS.indexOf(c.r) === -1) return; rk[c.r] = (rk[c.r] || 0) + 1; nr += 1; if (c.s) { su[c.s] = (su[c.s] || 0) + 1; ns += 1; } }); });
+    var chi = function (counts, keys, n) { var e = n / keys.length; return keys.reduce(function (t, k) { var o = counts[k] || 0; return t + (o - e) * (o - e) / e; }, 0); };
+    var ranksOk = nr < 52 ? null : chi(rk, RANKS, nr) <= 21.03;          // 12 degrees of freedom, 5%
+    var suitsOk = ns < 40 ? null : chi(su, SUITS4, ns) <= 7.81;          // 3 degrees of freedom, 5%
+    var topSuit = SUITS4.slice().sort(function (a, b) { return (su[b] || 0) - (su[a] || 0); })[0];
+    return {
+      note: 'What happened with his cards; never a prediction. A shoe has no memory: none of this makes any card or hand likelier next.',
+      rounds: rs.length, decisions: decisions,
+      decisions_by_hand: byKind, costliest_spots: costly,
+      side_bet_hands: sideHands,
+      ranks: { cards: nr, counts: rk, looks_like_a_shoe: ranksOk },
+      suits: { cards: ns, counts: su, looks_like_a_shoe: suitsOk, most: ns ? { suit: topSuit, label: ICON[topSuit], share_pct: Math.round((su[topSuit] || 0) / ns * 100) } : null },
+    };
   }
 
   /* ------------------------------------------------ the bet advisor (v1.4.74)
@@ -382,6 +512,22 @@
       bets.push(b);
     });
 
+    // From his cards (v1.4.80): what happened, added to each bet's reasons. It never changes the advice:
+    // past cards do not make any hand likelier, so they cannot be a reason to bet more or less.
+    var cr = opts.cards === false ? null : cardsReport(all || []);
+    if (cr) {
+      var hand = function (k) { return cr.side_bet_hands.filter(function (x) { return x.hand.indexOf(k) === 0; })[0]; };
+      var said = function (x) { return x.got + ' in ' + x.out_of + ' hands; six decks give about ' + x.six_decks_give + ' (' + x.verdict + ')'; };
+      bets.forEach(function (b) {
+        if (b.key === 'main' && cr.costliest_spots.length && cr.costliest_spots[0].cost > 0) {
+          var sp = cr.costliest_spots[0];
+          b.reasons.push('From your cards: your costliest spot is ' + sp.spot + ' (off the card ' + sp.off + ' of ' + sp.times + ', ' + money(sp.cost) + ').');
+        }
+        var x = b.key === 'pairs' ? hand('A pair') : b.key === 'trilux' ? hand('A straight') : b.key === 'super3' ? hand('Three of a kind') : null;
+        if (x && x.out_of >= 10 && b.stake) b.reasons.push('From your cards: ' + x.hand.toLowerCase() + ' came ' + said(x) + '. Luck either way: it does not change the odds next round.');
+      });
+    }
+
     // Keep playing, take a break, or stop for today.
     var why = [], verdict = 'Keep playing';
     if (avgMain && net <= -STOP_LOSS_BETS * avgMain) { verdict = 'Stop for today'; why.push('You are ' + money(-net) + ' down: ' + STOP_LOSS_BETS + ' main bets. Stop here; chasing it back is how sessions get worse.'); }
@@ -404,7 +550,7 @@
     var changed = bets.some(function (bt) { return advised[bt.key] !== bt.stake; });
     var sim = !opts.noSim && (main || stakes.pairs || stakes.trilux) ? { now: simulate(stakes), advised: changed ? simulate(advised) : null } : null;
     return {
-      simulation: sim, recent_mistakes: recentOff, bets_vs_start: r2(creep),
+      simulation: sim, recent_mistakes: recentOff, bets_vs_start: r2(creep), cards: cr,
       verdict: verdict, why: why, bets: bets, rounds: n, net: r2(net),
       cost_per_round: r2(total), expected_per_100_rounds: r2(total * 100), normal_swing: Math.round(swing),
       updated: rs.length ? rs[rs.length - 1].at : null,
@@ -412,7 +558,7 @@
   }
 
   root.BJFCardFigures = {
-    advise: advise, simulate: simulate, sideEdges: sideEdges, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
+    advise: advise, simulate: simulate, sideEdges: sideEdges, cardsReport: cardsReport, chances: function () { joint(); return PROB; }, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
     DECKS: DECKS, UPS: UPS, PAYS: PAYS, SIDES: SIDES,
     check: check, roundCards: roundCards, problemText: problemText, rounds: rounds, dealerOf: dealerOf,
     stakeOf: stakeOf, sideOf: sideOf, upOf: upOf, figures: figures,

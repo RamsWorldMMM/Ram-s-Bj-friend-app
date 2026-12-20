@@ -207,6 +207,16 @@ export function cardFacts(sessions, { visitId, stakes } = {}) {
     next_50_rounds: adv.simulation,
     bets_now_vs_session_start: adv.bets_vs_start, plays_off_the_card_last_10_rounds: adv.recent_mistakes,
   };
+  // From his cards (v1.4.80), every session: what happened, never a prediction.
+  if (adv.cards) {
+    const c = adv.cards;
+    facts.from_your_cards = {
+      note: c.note, rounds: c.rounds, decisions: c.decisions,
+      decisions_by_hand: c.decisions_by_hand, costliest_spots: c.costliest_spots,
+      side_bet_hands: c.side_bet_hands.filter((x) => x.out_of),
+      ranks_look_like_a_shoe: c.ranks.looks_like_a_shoe, suits_look_like_a_shoe: c.suits.looks_like_a_shoe, most_entered_suit: c.suits.most,
+    };
+  }
   // Which visit this is, for the server only (not sent to the AI).
   Object.defineProperty(facts, 'visitId', { value: night.id, enumerable: false });
   return facts;

@@ -213,5 +213,50 @@ console.log('\nTHE BET ADVISOR (v1.4.74)');
   ok('no session yet: Keep playing, "No rounds yet"', C.advise(null, [], { main: 400 }).verdict === 'Keep playing');
 }
 
+console.log('\nFROM YOUR CARDS (v1.4.80): what happened, never a prediction');
+{
+  const C = globalThis.BJFCardFigures, P = C.chances();
+  ok('six decks: a pair 7.40%, a perfect pair 1.61%, three of a kind 0.52%, suited trips 0.021%', Math.round(P.pair * 10000) === 740 && Math.round(P.perfect * 10000) === 161
+    && Math.round(P.trips * 10000) === 52 && Math.round(P.suitedTrips * 100000) === 21, JSON.stringify(P));
+  const at = (i) => new Date(Date.UTC(2026, 11, 24, 20, 0) + i * 60000).toISOString();
+  const S = ['S', 'H', 'D', 'C'];
+  // 40 rounds with real-looking cards; 4 pairs (one perfect); 16 v 10 stood 3 times (card: Hit).
+  const L = [];
+  const pick = (i, k) => ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'][(i * 7 + k * 5) % 13];
+  for (let i = 0; i < 40; i++) {
+    const pair = i % 10 === 0, c1 = pick(i, 1), c2 = pair ? c1 : pick(i, 2);
+    const e = { id: 'c' + i, round: 'q' + i, at: at(i), box: 1, cards: [c1, c2], suits: [S[i % 4], S[(i + (i === 0 ? 0 : 1)) % 4]], up: pick(i, 3), up_suit: S[(i + 2) % 4],
+      answer: 'S', situation: 'Hard 17 v 9', stake: 100, bet: { main: 100 }, result: 'lost', units: -1, money: -100 };
+    if (i < 3) e.steps = [{ cards: ['10', '6'], answer: 'H', did: 'S', situation: 'Hard 16 v 10', ev_cost: 0.02 }];
+    L.push(e);
+  }
+  const V = { id: 'cards-visit', casino: 'hippodrome', played_on: '2026-12-24', lookups: L };
+  const R = C.cardsReport([V]);
+  ok('decisions by kind of hand: Hard 12 to 16, 3 of 3 off the card, −£6', R.decisions_by_hand[0].kind === 'Hard 12 to 16' && R.decisions_by_hand[0].off === 3 && R.decisions_by_hand[0].cost === 6, JSON.stringify(R.decisions_by_hand));
+  ok('…the costliest spot: Hard 16 v 10, stood 3 of 3, the card says Hit', R.costliest_spots[0].spot === 'Hard 16 v 10' && R.costliest_spots[0].off === 3 && R.costliest_spots[0].times === 3 && R.costliest_spots[0].he_did.S === 3, JSON.stringify(R.costliest_spots));
+  const pr = R.side_bet_hands.find((x) => x.hand.startsWith('A pair'));
+  ok('the hands the side bets pay on: 4 pairs in 40 starting hands, six decks give about 3, "about normal"', pr.got === 4 && pr.out_of === 40 && pr.six_decks_give === 3 && pr.verdict === 'about normal', JSON.stringify(pr));
+  ok('…with the perfect pair among them (same suit: 1)', R.side_bet_hands.find((x) => x.hand.startsWith('A perfect')).got === 1);
+  ok('it says it is not a prediction', /never a prediction/.test(R.note));
+  // Test taps: the same pair over and over, all hearts.
+  const T = { id: 'taps', casino: 'hippodrome', played_on: '2026-12-24', lookups: Array.from({ length: 30 }, (_, i) => ({ id: 't' + i, round: 't' + i, at: at(i), box: 1,
+    cards: ['7', '7'], suits: ['H', 'H'], up: '7', up_suit: 'H', answer: 'P', situation: 'Pair of 7s v 7' })) };
+  const R2 = C.cardsReport([T]);
+  ok('test taps (30 × 7♥ 7♥ v 7♥): pairs "more than usual", ranks and suits do not look like a shoe, ♥ 100%', R2.side_bet_hands[0].verdict === 'more than usual'
+    && R2.ranks.looks_like_a_shoe === false && R2.suits.looks_like_a_shoe === false && R2.suits.most.label === '♥' && R2.suits.most.share_pct === 100, JSON.stringify([R2.ranks, R2.suits]));
+  const one = C.cardsReport([{ id: 'sf', casino: 'hippodrome', played_on: '2026-12-24', lookups: [{ id: 's1', round: 's1', at: at(1), box: 1, cards: ['7', '8'], suits: ['H', 'H'], up: '9', up_suit: 'H', answer: 'S', situation: 'Hard 15 v 9' },
+    ...Array.from({ length: 4 }, (_, i) => ({ id: 's' + (i + 2), round: 's' + (i + 2), at: at(i + 2), box: 1, cards: ['2', 'K'], suits: ['S', 'D'], up: '6', up_suit: 'C', answer: 'S', situation: 'Hard 12 v 6' }))] }]);
+  const sf = one.side_bet_hands.find((x) => x.hand === 'A straight flush');
+  ok('one straight flush in 5 hands (about 1 in 100): "more than usual", six decks give "<0.1"', sf.got === 1 && sf.verdict === 'more than usual' && sf.six_decks_give === '<0.1', JSON.stringify(sf));
+  ok('…no pair in 5 (about 0.37 expected): "about normal"', one.side_bet_hands[0].got === 0 && one.side_bet_hands[0].verdict === 'about normal', JSON.stringify(one.side_bet_hands[0]));
+  const A = C.advise(V, [V], { main: 100, pairs: 25 });
+  ok('the bet advice is the same with or without the cards (past cards never change it)', JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])) === JSON.stringify(C.advise(V, [V], { main: 100, pairs: 25 }, { cards: false }).bets.map((b) => [b.key, b.advice, b.to])));
+  ok('…but each bet says what its cards did: Pairs "4 in 40 hands; six decks give about 3 (about normal)"', /From your cards: a pair \(first two cards\) came 4 in 40 hands; six decks give about 3 \(about normal\)\. Luck either way/.test(A.bets.find((b) => b.key === 'pairs').reasons.join(' ')),
+    A.bets.find((b) => b.key === 'pairs').reasons.join(' '));
+  ok('…and the main bet names the costliest spot', /From your cards: your costliest spot is Hard 16 v 10 \(off the card 3 of 3, £6\)/.test(A.bets[0].reasons.join(' ')), A.bets[0].reasons.join(' '));
+  const FC = cardFacts([V]).from_your_cards;
+  ok('the coach is told from_your_cards, with the note that it is never a prediction', FC && FC.costliest_spots[0].spot === 'Hard 16 v 10' && /never a prediction/.test(FC.note) && FC.side_bet_hands.length >= 3);
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

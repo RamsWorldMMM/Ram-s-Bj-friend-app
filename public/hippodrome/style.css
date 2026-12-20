@@ -668,3 +668,20 @@ body.table .cs-chip.c-remove, body.table .cs-verdict.v-stop { background: #3A151
 .pop-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
 .pop-btns .primary { font-size: 18px; padding: 14px; }
 body.table .pop-result { background: #1E2622; } body.table .pop-result.res-win { background: #0F3A24; } body.table .pop-result.res-lose { background: #3A1515; }
+
+/* From your cards (v1.4.80), apart from the money. */
+.adv-sec { font-size: 15px; margin: 12px 0 2px; }
+.adv-sec small { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.adv-cards { border-top: 2px solid var(--border); margin-top: 10px; }
+.adv-cards > summary { list-style: none; cursor: pointer; }
+.adv-cards > summary::-webkit-details-marker { display: none; }
+.ac-h { font-weight: 800; font-size: 13px; margin: 10px 0 0; }
+.ac-h small { font-weight: 500; color: var(--muted); }
+.ac-tab { font-size: 13px; margin-top: 4px; }
+.ac-tab td { white-space: nowrap; }
+.ac-v.ok { color: var(--win); font-weight: 700; } .ac-v.odd { color: #8A6400; font-weight: 700; }
+.ac-spots { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.ac-spots li { margin: 2px 0; }
+.ac-shoe { font-size: 13px; margin: 4px 0 0; }
+body.table .ac-v.odd { color: #E9C866; }
+.nowrap { white-space: nowrap; }

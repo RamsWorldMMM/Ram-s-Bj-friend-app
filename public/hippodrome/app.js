@@ -1105,6 +1105,7 @@
     return '<section class="advisor" id="betAdvisor" aria-live="polite"><div class="adv-head"><h2>Bet advisor' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</h2>'
       + '<span class="adv-when">' + (A2.rounds ? 'after round ' + A2.rounds + (hhmm ? ' · ' + hhmm : '') : 'updates after every round') + '</span></div>'
       + '<div class="adv-verdict ' + vc + '" id="advVerdict"><b>' + esc(A2.verdict) + '</b><p>' + A2.why.map(esc).join(' ') + '</p>' + aiNote + '</div>'
+      + '<h3 class="adv-sec">Your bets <small>from the maths and your money</small></h3>'
       + A2.bets.map(function (b) {
         var chip = b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '');
         var act = (b.advice === 'Reduce' && b.to) || b.advice === 'Remove'
@@ -1117,7 +1118,48 @@
       + simHTML(A2.simulation)
       + (A2.cost_per_round ? '<p class="adv-foot">At these bets the table costs you about <b>' + money(A2.cost_per_round) + ' a round</b> on average (' + money(Math.round(A2.expected_per_100_rounds)) + ' per 100 rounds). '
         + 'Every bet here loses over time, so the advisor never says raise one.</p>' : '')
+      + fromCardsHTML(A2.cards)
       + '</section>';
+  }
+  /* From your cards (v1.4.80): what his actual cards show, kept apart from the
+     money: never a prediction. */
+  function fromCardsHTML(cr) {
+    var html = '<details class="adv-cards" id="advCards" open><summary><h3 class="adv-sec">From your cards <small>what happened, not a prediction</small></h3></summary>';
+    if (!cr || !cr.rounds) return html + '<p class="muted small">Nothing yet: it fills in as you enter rounds.</p></details>';
+    var did = { H: 'hit', S: 'stood', D: 'doubled', P: 'split' };
+    var kinds = cr.decisions_by_hand.filter(function (x) { return x.decisions; });
+    if (kinds.length) {
+      html += '<p class="ac-h">Your decisions, by kind of hand <small>(' + cr.decisions + ' decisions, ' + cr.rounds + ' rounds)</small></p><table class="figtab ac-tab" id="acKinds">'
+        + kinds.map(function (x) {
+          return '<tr><th>' + esc(x.kind) + '</th><td>' + (x.off ? '<span class="down">' + x.off + ' of ' + x.decisions + ' off the card</span>' : '<span class="up">all ' + x.decisions + ' as the card</span>') + '</td>'
+            + '<td>' + (x.cost ? '−' + money(x.cost) : '') + '</td></tr>';
+        }).join('') + '</table>';
+    }
+    if (cr.costliest_spots.length) {
+      html += '<p class="ac-h">Where it costs most</p><ul class="ac-spots" id="acSpots">' + cr.costliest_spots.map(function (y) {
+        var what = Object.keys(y.he_did).map(function (k) { return did[k] || k; }).join(' or ');
+        return '<li><b>' + esc(y.spot) + '</b>: you ' + esc(what) + ' ' + y.off + ' of ' + y.times + '; the card says ' + esc((H.NAMES[y.card_says] || y.card_says).toLowerCase())
+          + (y.cost ? ' · <span class="down nowrap">−' + money(y.cost) + '</span>' : '') + '</li>';
+      }).join('') + '</ul>';
+    }
+    var hands = cr.side_bet_hands.filter(function (x) { return x.out_of; });
+    if (hands.length) {
+      html += '<p class="ac-h">The hands the side bets pay on</p><table class="figtab ac-tab" id="acHands"><tr><th>Hand</th><th>You got</th><th>6 decks give</th><th></th></tr>'
+        + hands.map(function (x) {
+          return '<tr><th>' + esc(x.hand) + '<small>' + esc(x.side_bet) + '</small></th><td>' + x.got + ' <small>in ' + x.out_of + '</small></td><td>' + (x.six_decks_give === '<0.1' ? 'under 0.1' : 'about ' + x.six_decks_give) + '</td>'
+            + '<td class="ac-v ' + (x.verdict === 'about normal' ? 'ok' : 'odd') + '">' + esc(x.verdict) + '</td></tr>';
+        }).join('') + '</table>'
+        + '<p class="figs-note">More or fewer than usual is luck, already over: it does not make them likelier or less likely next round.</p>';
+    }
+    var rk = cr.ranks, su = cr.suits, rs = [];
+    if (rk.looks_like_a_shoe === null) rs.push(rk.cards + ' cards entered: too few yet to check the ranks and suits.');
+    else {
+      rs.push(rk.looks_like_a_shoe ? '✓ The ranks you entered look like a real shoe (' + rk.cards + ' cards).' : '⚠ The ranks you entered do not look like a real shoe (' + rk.cards + ' cards): check your entries.');
+      if (su.looks_like_a_shoe === false && su.most) rs.push('⚠ ' + su.most.label + ' is ' + su.most.share_pct + '% of the suits you entered (a shoe has 25%): check you tap the right suit.');
+      else if (su.looks_like_a_shoe) rs.push('✓ So do the suits (' + su.cards + ').');
+    }
+    return html + '<p class="ac-h">Your cards</p><p class="ac-shoe" id="acShoe">' + rs.map(esc).join(' ') + '</p>'
+      + '<p class="figs-note">A shoe has no memory: nothing here makes any card or hand likelier next round. It is here to show where your decisions cost you, and that side-bet wins and losses were luck.</p></details>';
   }
   /** The next 50 rounds played out 2,000 times (v1.4.77), at these bets and at the advised ones. */
   function simHTML(sm) {
@@ -1538,7 +1580,7 @@
   function coachStrip() { return adviceHTML('coachStrip', true); }
   function adviceHTML(id, links) {
     var bi = Math.min(look.active, look.boxes.length - 1), x = stakeOf(bi);
-    var A2 = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true });
+    var A2 = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true, cards: false });   // quick: on every tap
     var on = A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
     var a = coach.data, fresh = a && a.session_call && a.session_call.why && a.rounds === A2.rounds;
     var vc = A2.verdict === 'Stop for today' ? 'v-stop' : A2.verdict === 'Take a break' ? 'v-break' : 'v-keep';

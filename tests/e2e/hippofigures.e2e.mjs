@@ -213,6 +213,11 @@ await page.click('[data-tab="lookup"]');
 await page.click('#nextRound');
 await K('you', '10'); await K('you', '9'); await K('dealer', '7'); await K('dealer', '10');
 await page.click('[data-tab="side"]');
+ok('two parts, apart: "Your bets · from the maths and your money" and "From your cards · what happened, not a prediction" (v1.4.80)',
+  /Your bets from the maths and your money/.test(await adv()) && /From your cards what happened, not a prediction/.test(await text('#advCards')), (await adv()).slice(0, 200));
+ok('…your decisions by kind of hand: Hard 12 to 16, 1 of 1 off the card (the 16 v 10 stood)', /Hard 12 to 16\s*1 of 1 off the card/.test(await text('#acKinds')), await text('#acKinds'));
+ok('…the hands the side bets pay on, against what 6 decks give', /A pair \(first two cards\)/.test(await text('#acHands')) && /about \d/.test(await text('#acHands')), await text('#acHands'));
+ok('…and that it is no prediction', /A shoe has no memory: nothing here makes any card or hand likelier next round/.test(await text('#advCards')));
 ok('after another round it has moved on: "after round 5"', /after round 5/.test(await adv()), (await adv()).slice(0, 120));
 console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
 {
