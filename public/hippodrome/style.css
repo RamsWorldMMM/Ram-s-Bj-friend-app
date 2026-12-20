@@ -623,3 +623,11 @@ body.table .adv-verdict.v-keep { background: #0F3A24; } body.table .adv-verdict.
 body.table .adv-verdict.v-break b, body.table .adv-chip.c-reduce { color: #E9C866; }
 body.table .adv-chip.c-maintain { background: #0F3A24; color: #86DDB0; border-color: #2E7D52; }
 body.table .adv-chip.c-off { background: #1E2622; }
+
+/* Tablets and laptops (v1.4.75): the header and the tabs line up with the
+   page (760px, centred) instead of stretching edge to edge. */
+@media (min-width: 640px) {
+  .top { padding-left: max(14px, calc((100% - 760px) / 2 + 12px)); padding-right: max(14px, calc((100% - 760px) / 2 + 12px)); }
+  .tabs { padding: 0 max(0px, calc((100% - 760px) / 2)); }
+  .tabs button { font-size: 17px; padding: 12px 0; }
+}
