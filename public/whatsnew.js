@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.102',
+      date: '21 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: a clear "Change bets" button. On Lookup your bets sit under the keypad with "Change bets" beside them, and the round pop-up\'s button is now "Change bets" too.' },
+        { kind: 'change', text: 'Bet advice: one rule for every side bet. Each is cut to the most that costs, a round, no more than your main bet (for example Pairs £100 → £20 with a £200 main), never below £5. No more "Remove" beside "Reduce"; Remove only for Super3 with no TriLux.' },
+      ],
+    },
+    {
       version: '1.4.101',
       date: '21 December 2026',
       items: [
