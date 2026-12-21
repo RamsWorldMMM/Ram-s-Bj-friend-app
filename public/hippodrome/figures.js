@@ -619,12 +619,26 @@
         b.reasons.push('Super3 only plays with TriLux; with no TriLux on, it does nothing.');
       } else {
         var sh = share(cost[key]);
-        b.advice = sh >= 40 ? 'Remove' : sh >= 20 ? 'Reduce' : 'Maintain';
-        b.reasons.push('Costs about ' + money(r2(cost[key])) + ' a round on average (' + SIDE_COST_PER_100[key] + '% of what you put on it): ' + sh + '% of what your bets cost you per round.');
-        if (key === 'super3' && b.advice === 'Maintain') { b.advice = 'Reduce'; b.reasons.push('Super3 costs about twice as much as the other side bets for every £100.'); }
-        if (chaseSide[key]) { if (b.advice === 'Maintain') b.advice = 'Reduce'; b.reasons.push('You raised it straight after it paid (' + chaseSide[key] + '×): a win does not make the next one likelier.'); }
-        if (b.advice === 'Reduce') b.to = five(st / 2) < st ? five(st / 2) : null;
-        if (b.advice === 'Remove') b.to = 0;
+        if (main) {
+          /* One rule for every side bet (v1.4.102): no more on it than costs what
+             his main bet costs a round. The user found "Reduce" beside "Remove"
+             confusing; every costly side bet now gets a "Reduce to £X", £5 at least. */
+          var cap = Math.max(5, Math.floor(cost.main / (SIDE_COST_PER_100[key] / 100) / 5) * 5);
+          b.advice = st > cap ? 'Reduce' : 'Maintain';
+          b.to = st > cap ? cap : null;
+          b.reasons.push(st > cap
+            ? 'At ' + money(st) + ' it costs about ' + money(r2(cost[key])) + ' a round on average, more than your main bet (' + money(r2(cost.main)) + '). At ' + money(cap) + ' it costs no more than your main bet.'
+            : 'At ' + money(st) + ' it costs about ' + money(r2(cost[key])) + ' a round on average, no more than your main bet (' + money(r2(cost.main)) + ').');
+          if (chaseSide[key]) {
+            b.reasons.push('You raised it straight after it paid (' + chaseSide[key] + '×): a win does not make the next one likelier.');
+            if (b.advice === 'Maintain' && five(st / 2) < st) { b.advice = 'Reduce'; b.to = Math.max(5, five(st / 2)); }
+          }
+        } else {
+          // No main bet set yet: by its share of what his bets cost, as before.
+          b.advice = sh >= 20 ? 'Reduce' : 'Maintain';
+          b.to = b.advice === 'Reduce' ? Math.max(5, five(st / 2)) : null;
+          b.reasons.push('Costs about ' + money(r2(cost[key])) + ' a round on average (' + SIDE_COST_PER_100[key] + '% of what you put on it): ' + sh + '% of what your bets cost you per round.');
+        }
         if (L.bets) {
           var exp = L.staked * SIDE_COST_PER_100[key] / 100;
           b.reasons.push('All your sessions: ' + L.bets + ' bets, ' + money(r2(L.staked)) + ' staked; expected ' + (exp ? '−' : '') + money(r2(exp)) + ', actual ' + (L.net > 0 ? '+' : L.net < 0 ? '−' : '') + money(r2(L.net)) + '. The difference is luck, not a sign.');

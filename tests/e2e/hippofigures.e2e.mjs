@@ -211,7 +211,7 @@ for (const [k, v] of [['main', '400'], ['pairs', '100'], ['trilux', '0'], ['supe
 const adv = async () => (await text('#betAdvisor'));
 const sumLine = async () => (await page.innerText('#advSum')).replace(/\s+/g, ' ').trim();
 ok('folded to one line at first (v1.4.81): the call and each bet\'s advice, "why ▾"', !(await page.$eval('#betAdvisor', (d) => d.open))
-  && /Keep playing Main £400 Maintain Pairs £100 Remove why ▾$/.test(await sumLine()) && !(await page.isVisible('#advSim')), await sumLine());
+  && /Keep playing Main £400 Maintain Pairs £100 Reduce to £45 why ▾$/.test(await sumLine()) && !(await page.isVisible('#advSim')), await sumLine());
 await page.evaluate(() => window.scrollTo(0, 0));
 await page.click('#advSum .adv-more');
 await page.waitForFunction(() => /less/.test((document.querySelector('#advSum .adv-more') || {}).textContent || ''), null, { timeout: 3000 }).catch(() => {});   // the toggle event comes a moment later
@@ -219,8 +219,8 @@ ok('…tapped: open, with the reasons, the simulation and your cards ("less ▴"
 await page.click('[data-tab="lookup"]'); await page.click('[data-tab="side"]');
 ok('…and it stays open as he left it, after the tab is drawn again', await page.$eval('#betAdvisor', (d) => d.open));
 ok('always at the top of Bets: a verdict, after round 4 (the impossible round not counted)', /^Bet advisor/.test(await adv()) && /after round 4/.test(await adv()) && /Keep playing|Take a break|Stop for today/.test(await text('#advVerdict')), (await adv()).slice(0, 200));
-ok('…main £400: Maintain; Pairs £100: Remove (68% of what the table costs a round)', /Maintain/.test(await text('[data-adv="main"]')) && /Remove/.test(await text('[data-adv="pairs"]'))
-  && /68% of what your bets cost you per round/.test(await text('[data-adv="pairs"]')), await text('[data-adv="pairs"]'));
+ok('…main £400: Maintain; Pairs £100: Reduce to £45, where it costs no more than the main bet (v1.4.102)', /Maintain/.test(await text('[data-adv="main"]')) && /Reduce to £45/.test(await text('[data-adv="pairs"]'))
+  && /more than your main bet \(£2\.72\)\. At £45 it costs no more than your main bet/.test(await text('[data-adv="pairs"]')), await text('[data-adv="pairs"]'));
 ok('…TriLux, Super3 off; and it says the table costs about £8.57 a round (mistakes included)', /Off/.test(await text('[data-adv="trilux"]')) && /about £8\.57 a round/.test(await adv()), await adv());
 ok('the next 50 rounds played out: at these bets and at the advised ones (v1.4.77)', /Your next 50 rounds/.test(await text('#advSim')) && /At these bets: on average −£\d/.test(await text('#advSim'))
   && /At the advised bets: on average/.test(await text('#advSim')) && /Past wins or losses do not change these/.test(await text('#advSim')), await text('#advSim'));
@@ -232,7 +232,7 @@ for (const tab of ['lookup', 'history', 'side', 'chart']) {
 }
 await page.click('[data-tab="side"]');
 await page.click('[data-adv="pairs"] .adv-do');
-ok('"Remove it": Pairs £0, and the advice redrawn ("Off")', (await page.inputValue('#bet-pairs')) === '0' && /Off/.test(await text('[data-adv="pairs"]')));
+ok('"Set £45": Pairs £45, and the advice redrawn ("Maintain")', (await page.inputValue('#bet-pairs')) === '45' && /Maintain/.test(await text('[data-adv="pairs"]')));
 await page.click('[data-tab="lookup"]');
 await page.click('#clearBtn');
 await K('you', '10'); await K('you', '9'); await K('dealer', '7'); await K('dealer', '10');
@@ -280,7 +280,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('mid-round (19 v 7, dealer to draw): no pop-up', !(await pp.$('#roundPop')));
   await KSP('dealer', '10', 'C');
   ok('the round done (19 v 17): a pop-up, "You won £300" (£400 won, Pairs £100 lost)', /^Round finished · dealer 17 You won £300 won £400 · side bets −£100$/i.test(await tp('#roundPop .pop-result')), await tp('#roundPop .pop-result'));
-  ok('…each box\'s advice in its own panel (v1.4.91): Box 1 "Next round: Main £400 Maintain, Pairs £100 Remove"', /Next round Main £400 Maintain Pairs £100 Remove/.test(await tp('[data-popbox="1"] .pbr-advice')), await tp('[data-popbox="1"]'));
+  ok('…each box\'s advice in its own panel (v1.4.91): Box 1 "Next round: Main £400 Maintain, Pairs £100 Reduce to £45"', /Next round Main £400 Maintain Pairs £100 Reduce to £45/.test(await tp('[data-popbox="1"] .pbr-advice')), await tp('[data-popbox="1"]'));
   ok('…and below only the session\'s call ("This session · Keep playing"), no box, no repeated chips', /^This session Keep playing/i.test(await tp('#popAdvice')) && !(await pp.$('#popAdvice .cs-chip')) && !/Box/.test(await tp('#popAdvice')), await tp('#popAdvice'));
   ok('…box by box (v1.4.86): the dealer\'s cards and total, then Box 1: its bets, its cards with suits, 19, "Won £400", +£300',
     /^Dealer 7 ♥ 10 ♣ 17/.test(await tp('#popBoxes .pb-dealer-row')) && /^Box 1 £400 · Pairs £100 \+£300/.test(await tp('[data-popbox="1"] .pbr-head'))
@@ -314,7 +314,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
     odds.length === 4 && /^Pairs · Perfect pair 30 to 1 1\.61% 62 hands 56%$/.test(odds[1]) && /^Pairs · Mixed pair 5 to 1 3\.86% 26 hands 86%$/.test(odds[3]), JSON.stringify(odds));
   ok('…his hands against the chances', /A pair \(first two cards\) 0 in 1/.test(await tp('#pmGot')), await tp('#pmGot'));
   const expo = await pp.$$eval('#pmExposure tr', (t) => t.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
-  ok('…at his bets and the advised ones: out £500 → £400 a round; costs £8.51 → £2.72; the next 50 rounds, both', /^Out a round £500 £400$/.test(expo[1]) && /^Costs a round, on average £8\.51 £2\.72$/.test(expo[2])
+  ok('…at his bets and the advised ones: out £500 → £445 a round; costs £8.51 → £5.33; the next 50 rounds, both', /^Out a round £500 £445$/.test(expo[1]) && /^Costs a round, on average £8\.51 £5\.33$/.test(expo[2])
     && /^Next 50 rounds/.test(expo[3] || ''), JSON.stringify(expo));
   ok('…and "Next round" and "Change bets" (v1.4.102)', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Change bets');
   ok('the pop-up fits the screen (v1.4.96): its top and bottom on screen, Next round visible at its foot, with Beta analytics open', await pp.evaluate(() => {

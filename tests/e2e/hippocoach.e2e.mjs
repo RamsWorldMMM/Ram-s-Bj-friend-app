@@ -59,7 +59,7 @@ await page.click('[data-tab="side"]');
 await page.click('#betCard [data-bset="main"][data-v="400"]');
 await page.click('#betCard [data-bset="pairs"][data-v="100"]');
 await page.click('[data-tab="lookup"]');
-ok('before any round: the strip shows the Bet advisor for his bets (v1.4.78): main £400 Maintain, Pairs £100 Remove', /Analysis Keep playing Main £400 Maintain Pairs £100 Remove/i.test(await strip()), await strip());
+ok('before any round: the strip shows the Bet advisor for his bets (v1.4.78): main £400 Maintain, Pairs £100 Reduce to £45', /Analysis Keep playing Main £400 Maintain Pairs £100 Reduce to £45/i.test(await strip()), await strip());
 await KS('you', '10', 'H');
 await KS('you', '10', 'D');
 await K('dealer', '6');
@@ -75,8 +75,8 @@ ok('…about this session: 1 round, 1 hand: a plan of three lines, and advice on
 ok('…never "raise" a bet', (A.bet_plan || []).every((x) => !/^Raise|Increase/.test(x.advice || '')));
 ok('…with the stop point worked out by the app (£400 main: stop at −£8,000)', A.limits && A.limits.stop_if_down === 8000 && A.limits.break_at_round === 150, JSON.stringify(A.limits));
 await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
-ok('the strip on Lookup: the same advice as the Bets tab, with the AI\'s one line once it has seen the round', /Main £400 Maintain Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
-ok('…a chip opens Bets, where the advisor says the same', await (async () => { await page.click('#coachStrip .cs-chip.c-remove'); const t = await page.textContent('[data-adv="pairs"]'); await page.click('[data-tab="lookup"]'); return /Remove/.test(t); })());
+ok('the strip on Lookup: the same advice as the Bets tab, with the AI\'s one line once it has seen the round', /Main £400 Maintain Pairs £100 Reduce to £45/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
+ok('…a chip opens Bets, where the advisor says the same', await (async () => { await page.click('#coachStrip .cs-chip.c-reduce'); const t = await page.textContent('[data-adv="pairs"]'); await page.click('[data-tab="lookup"]'); return /Reduce to £45/.test(t); })());
 if (!mock) console.log('        coach: ' + JSON.stringify(A));
 
 console.log('\nHISTORY AND "ANALYSE WITH AI"');
@@ -138,7 +138,7 @@ for (const tab of ['lookup', 'history', 'side', 'chart']) {
   ok(`no "AI" (or "ChatGPT") anywhere on ${tab === 'side' ? 'Bets' : tab === 'history' ? 'Analysis' : tab[0].toUpperCase() + tab.slice(1)}, signed in, with the analysis in`, !/\bAI\b|ChatGPT/.test(words), (words.match(/.{0,40}(\bAI\b|ChatGPT).{0,40}/) || [''])[0]);
 }
 await page.click('[data-tab="lookup"]');
-ok('after a reload the strip shows the advice and the AI\'s latest line', /Pairs £100 Remove/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
+ok('after a reload the strip shows the advice and the AI\'s latest line', /Pairs £100 Reduce to £45/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
 await ctx2.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
 await ctx2.request.post('/api/login', { data: { username: 'coachtest', password: PW } });

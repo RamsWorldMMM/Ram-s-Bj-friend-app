@@ -163,12 +163,19 @@ console.log('\nTHE BET ADVISOR (v1.4.74)');
   const by = (k) => A.bets.find((b) => b.key === k);
   ok('calm session: Keep playing, within the normal swing', A.verdict === 'Keep playing' && /normal swing/.test(A.why.join(' ')), JSON.stringify(A.why));
   ok('main £400: Maintain, about £2.72 a round', by('main').advice === 'Maintain' && by('main').cost_per_round === 2.72);
-  ok('Pairs £100 = £5.79 a round, 68% of what his bets cost: Remove', by('pairs').advice === 'Remove' && by('pairs').share_pct === 68 && by('pairs').to === 0, JSON.stringify(by('pairs')));
+  ok('Pairs £100 at a £400 main: Reduce to £45, where it costs no more than the main bet (£2.72 a round) (v1.4.102)', by('pairs').advice === 'Reduce' && by('pairs').to === 45
+    && /more than your main bet \(£2\.72\)\. At £45 it costs no more than your main bet\./.test(by('pairs').reasons[0]), JSON.stringify(by('pairs')));
   ok('TriLux and Super3 off: "Off"', by('trilux').advice === 'Off' && by('super3').advice === 'Off');
   A = C.advise(calm, [calm], { main: 1500, pairs: 25, trilux: 25, super3: 0 });
   ok('main £1,500 with £25 side bets (each 6% of the cost): Maintain', by('pairs').advice === 'Maintain' && by('trilux').advice === 'Maintain', JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.share_pct])));
   A = C.advise(calm, [calm], { main: 1500, pairs: 0, trilux: 50, super3: 25 });
-  ok('Super3 never just "Maintain": Reduce at least', by('super3').advice === 'Reduce', by('super3').advice);
+  ok('£1,500 main: TriLux £50 and Super3 £25 both Maintain (each costs less a round than the main bet)', by('trilux').advice === 'Maintain' && by('super3').advice === 'Maintain',
+    JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])));
+  A = C.advise(calm, [calm], { main: 200, pairs: 100, trilux: 100, super3: 100 });
+  ok('one rule for every side bet, no "Remove" beside "Reduce": £200 main → Pairs £20, TriLux £20, Super3 £10', ['pairs', 'trilux', 'super3'].every((k) => by(k).advice === 'Reduce')
+    && by('pairs').to === 20 && by('trilux').to === 20 && by('super3').to === 10, JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])));
+  A = C.advise(calm, [calm], { main: 50, pairs: 10, trilux: 100, super3: 100 });
+  ok('…never below £5 (a £50 main: £5 each)', ['pairs', 'trilux', 'super3'].every((k) => by(k).to === 5), JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])));
   A = C.advise(calm, [calm], { main: 400, pairs: 0, trilux: 0, super3: 100 });
   ok('Super3 without TriLux: Remove (it does nothing)', by('super3').advice === 'Remove');
   ok('it never says raise anything', ![C.advise(calm, [calm], { main: 50, pairs: 5, trilux: 5, super3: 5 })].some((x) => x.bets.some((b) => /raise|increase/i.test(b.advice))));
@@ -207,7 +214,7 @@ console.log('\nTHE BET ADVISOR (v1.4.74)');
   A = C.advise(lately, [lately], { main: 100 });
   ok('4 plays off the card in the last 10 rounds: Take a break', A.verdict === 'Take a break' && /last 10 rounds/.test(A.why.join(' ')), JSON.stringify(A.why));
   const FB = cardFacts([calm], { stakes: { main: 400, pairs: 100 } }).bet_advisor;
-  ok('the coach is told the advisor\'s decisions, reasons and the next 50 rounds', FB && FB.bets.find((b) => b.bet === 'Pairs').advice === 'Remove' && FB.next_50_rounds.now.rounds === 50
+  ok('the coach is told the advisor\'s decisions, reasons and the next 50 rounds', FB && FB.bets.find((b) => b.bet === 'Pairs').advice === 'Reduce' && FB.bets.find((b) => b.bet === 'Pairs').to === 45 && FB.next_50_rounds.now.rounds === 50
     && FB.session_call === 'Keep playing', JSON.stringify(FB).slice(0, 300));
   ok('…without stakes sent, at his last round\'s bets (£400)', cardFacts([calm]).bet_advisor.bets[0].stake === 400);
   ok('no session yet: Keep playing, "No rounds yet"', C.advise(null, [], { main: 400 }).verdict === 'Keep playing');
