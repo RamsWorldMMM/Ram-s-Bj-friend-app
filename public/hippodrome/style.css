@@ -844,3 +844,8 @@ body.table td.hl { outline-color: #F5D76E; }
 .sheet.pop .pop-box { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; }
 .pop-btns { position: sticky; bottom: 0; z-index: 1; background: var(--panel); padding: 10px 0 14px; margin-top: 4px; box-shadow: 0 -10px 12px -10px rgba(0,0,0,.35); }
 @media (min-width: 600px) { .sheet.pop .pop-box { padding-bottom: 0; } .pop-btns { padding-bottom: 18px; } }
+
+/* Beta analytics in the round pop-up (v1.4.98). */
+.pm-intro { margin: 8px 0 4px; font-size: 13px; background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 10px; padding: 7px 10px; }
+.pm-outro { margin: 10px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+@media (min-width: 600px) { .pm-intro { font-size: 16px; } .pm-outro { font-size: 14px; } }

@@ -352,7 +352,7 @@
       var lvl = x.verdict === 'about normal' ? byCount
         : x.out_of < 20 ? 0 : x.p_value < 0.001 ? 3 : x.p_value < 0.01 ? 2 : x.p_value < 0.05 ? 1 : 0;
       var next = lvl < 3 ? Math.max(1, Math.ceil(TIERS[Math.min(byCount, 2)] / x.p) - x.out_of) : 0;
-      out.push({ kind: 'side bet', pattern: x.hand, about: x.side_bet, finding: x.got + ' in ' + x.out_of + ' hands; six decks give about ' + x.six_decks_give + ': ' + x.verdict,
+      out.push({ kind: 'side bet', pattern: x.hand, about: x.side_bet, finding: x.got + ' in ' + x.out_of + ' hands; six decks give ' + (x.six_decks_give === '<0.1' ? 'under 0.1' : 'about ' + x.six_decks_give) + ': ' + x.verdict,
         level: LEVELS[lvl], next_level: lvl < 3 ? LEVELS[lvl + 1] : null, more_hands: next });
     });
     // His decisions: by how often he has met the spot.

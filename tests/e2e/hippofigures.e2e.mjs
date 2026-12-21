@@ -246,8 +246,6 @@ ok('after another round it has moved on: "after round 5"', /after round 5/.test(
 console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
 {
   const ctxP = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
-  // "More analysis" is hidden for now (v1.4.97); turned on here to keep it tested.
-  await ctxP.addInitScript(() => { if (!sessionStorage.getItem('moreOff')) localStorage.setItem('bjfHippo.moreAnalysis', 'on'); });
   const pp = await ctxP.newPage();
   pp.on('pageerror', (e) => errors.push(String(e)));
   const KP = async (who, r) => { if (!(await pp.$(`#keys [data-${who}="${r}"]`))) await pp.click(`.seg-${who}`); await pp.click(`#keys [data-${who}="${r}"]`); if (await pp.$('#pickSkip')) await pp.click('#pickSkip'); };
@@ -273,8 +271,15 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
     && /Keep 1 box/.test(await tp('#rvBoxes')) && !(await pp.$('#rvChange')), await tp('#popReview'));
   ok('…his pattern: "All as the card this round."', /All as the card this round\./.test(await tp('#rvPattern')), await tp('#rvPattern'));
   ok('…his limits: "Stop at −£8,000 (now +£300) · a break after round 150 (1 played)"', /Stop at −£8,000 \(now \+£300\) · a break after round 150 \(1 played\)/.test(await tp('#rvLimits')), await tp('#rvLimits'));
-  ok('"More analysis" (v1.4.89): folded at first', !(await pp.$eval('#popMore', (d) => d.open)) && /More analysis/.test(await tp('#popMore summary')));
-  await pp.click('#popMore summary');
+  ok('"Beta analytics" (v1.4.98): folded at first, named once', !(await pp.$eval('#popBeta', (d) => d.open)) && (await tp('#popBeta summary')) === 'Beta analytics');
+  await pp.click('#popBeta summary');
+  ok('…opens with what it is: "Still being tested… Tell us which ones help you", and ends with "nothing here is a reason to bet more"',
+    /^Still being tested\. These figures come from our analysis engine and are here for you to try\. Tell us which ones help you: we'll keep those and remove the rest\.$/.test(await tp('#pmIntro'))
+    && /Past hands don't change the chances, and nothing here is a reason to bet more\./.test(await tp('#pmOutro')));
+  ok('…its five parts, numbered', (await pp.$$eval('#popBeta h4', (h) => h.map((x) => x.textContent.replace(/ \(.*\)$/, '')).join(' | ')))
+    === '1. How sure the analysis is | 2. Side-bet chances | 3. Your hands against the odds | 4. Your bets against the advised bets | 5. Feedback on each bet',
+    await pp.$$eval('#popBeta h4', (h) => h.map((x) => x.textContent).join(' | ')));
+  ok('…signed out, part 5 says to sign in', /Sign in for feedback on each bet\./.test(await tp('#pmFeedback')));
   ok('…Analysis confidence first (v1.4.90): the verified hands, a 1,000-hand milestone, each pattern\'s confidence', /1 verified hand analysed, of a 1,000-hand milestone/.test(await tp('#pmConf'))
     && /A pair \(first two cards\)/.test(await tp('#pmConfTab')) && /Insufficient/.test(await tp('#pmConfTab')), await tp('#pmConf'));
   ok('…"about your past hands, not the next round", and no percentage in it', /This is about your past hands, not the next round\./.test(await tp('#pmConf'))
@@ -287,7 +292,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…at his bets and the advised ones: out £500 → £400 a round; costs £8.51 → £2.72; the next 50 rounds, both', /^Out a round £500 £400$/.test(expo[1]) && /^Costs a round, on average £8\.51 £2\.72$/.test(expo[2])
     && /^Next 50 rounds/.test(expo[3] || ''), JSON.stringify(expo));
   ok('…and "Next round" and "Bets"', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Bets');
-  ok('the pop-up fits the screen (v1.4.96): its top and bottom on screen, Next round visible at its foot, with More analysis open', await pp.evaluate(() => {
+  ok('the pop-up fits the screen (v1.4.96): its top and bottom on screen, Next round visible at its foot, with Beta analytics open', await pp.evaluate(() => {
     const bx = document.querySelector('.pop-box').getBoundingClientRect(), nx = document.getElementById('popNext').getBoundingClientRect();
     return bx.top >= 0 && bx.bottom <= innerHeight && nx.bottom <= innerHeight && nx.top >= bx.top;
   }));
@@ -298,10 +303,9 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…tapping on does not bring it back either', !(await pp.$('#roundPop')));
   await pp.reload(); await pp.waitForSelector('#tab-lookup .pad');
   ok('…nor a reload', !(await pp.$('#roundPop')));
-  await pp.evaluate(() => { sessionStorage.setItem('moreOff', '1'); localStorage.removeItem('bjfHippo.moreAnalysis'); });   // as Ram has it
   await pp.click('#nextRound');
   await KP('you', '10'); await KP('dealer', '6'); await KP('you', '6'); await KP('you', '10');    // 26: bust, over at once
-  ok('as Ram has it: no "More analysis" in the pop-up (hidden for now, v1.4.97)', !!(await pp.$('#roundPop')) && !(await pp.$('#popMore')));
+  ok('Beta analytics in every round\'s pop-up, folded', !!(await pp.$('#popBeta')) && !(await pp.$eval('#popBeta', (d) => d.open)));
   ok('the next round\'s review: hit 16 v 6 is a "big" mistake with its £, and his pattern says what the card says', /0 of 1 as the card · big · £\d+ Hard 16 v 6/.test(await tp('#rvDec'))
     && /Hard 16 v 6: off the card 1 of 1 time so far\. The card says stand\./.test(await tp('#rvPattern')), await tp('#popReview'));
   ok('…and what changed since the last round (here: nothing)', /No change: the same advice as the last round\./.test(await tp('#rvChange')), await tp('#rvChange'));

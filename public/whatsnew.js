@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.98',
+      date: '21 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card, round pop-up: "Beta analytics", folded at the bottom. Figures still being tried out: how sure the analysis is about your patterns, the chances of each side-bet hand, your hands against the odds, your bets against the advised ones, and feedback on each bet. Tell us which help you: those stay, the rest go.' },
+      ],
+    },
+    {
       version: '1.4.97',
       date: '21 December 2026',
       items: [

@@ -985,7 +985,7 @@
   function confidenceHTML(cr, products) {
     var C = F.confidence(cr, products);
     if (!C) return '';
-    var html = '<h4>Analysis confidence</h4><div class="pm-conf" id="pmConf"><p class="pm-conf-head"><b>' + C.hands.toLocaleString('en-GB') + '</b> verified hand' + (C.hands === 1 ? '' : 's')
+    var html = '<h4>1. How sure the analysis is</h4><div class="pm-conf" id="pmConf"><p class="pm-conf-head"><b>' + C.hands.toLocaleString('en-GB') + '</b> verified hand' + (C.hands === 1 ? '' : 's')
       + ' analysed, of a ' + C.milestone.toLocaleString('en-GB') + '-hand milestone'
       + (C.hands ? ' · suits on ' + C.with_suits : '') + (C.rounds_left_out ? ' · ' + C.rounds_left_out + ' round' + (C.rounds_left_out === 1 ? '' : 's') + ' left out (impossible cards)' : '') + '</p>'
       + '<div class="pm-bar" aria-hidden="true"><span style="width:' + Math.min(100, C.hands / C.milestone * 100).toFixed(1) + '%"></span></div>';
@@ -1006,13 +1006,10 @@
       + 'No number of hands makes the next card predictable, and no accuracy is promised: ' + C.milestone.toLocaleString('en-GB') + ' hands is a milestone for clearer patterns, not a guarantee.</p></div>';
   }
   function pctOf(p) { return (p * 100).toFixed(p >= 0.01 ? 2 : p >= 0.001 ? 3 : 4).replace(/0+$/, '').replace(/\.$/, '') + '%'; }
-  /* "More analysis" is hidden for now (v1.4.97, the user: "hide it for now").
-     Set SHOW_MORE to true to bring it back; the tests turn it on with
-     localStorage bjfHippo.moreAnalysis = on, to keep it working meanwhile. */
-  var SHOW_MORE = false;
-  function moreOn() { if (SHOW_MORE) return true; try { return localStorage.getItem('bjfHippo.moreAnalysis') === 'on'; } catch (e) { return false; } }
+  /* Beta analytics (v1.4.98): what was "More analysis" (hidden in v1.4.97),
+     back in the pop-up, folded, as figures still being tried out: Ram says
+     which help, and those stay. */
   function moreHTML() {
-    if (!moreOn()) return '';
     var played = [];
     look.boxes.forEach(function (b, i) { if (b.hands[0].cards.length) played.push(i); });
     var n = played.length || 1, bi = Math.min(look.active, look.boxes.length - 1);
@@ -1022,10 +1019,11 @@
     var any = plays.pairs || plays.trilux || plays.super3;
     var cats = F.sideCategories().filter(function (c) { return !any || plays[c.product]; });
     var cols = n > 1 ? [1, n] : [1];
-    var html = '<details class="pop-more" id="popMore"><summary class="pm-btn">More analysis</summary><div class="pm-body">';
+    var html = '<details class="pop-more" id="popBeta"><summary class="pm-btn">Beta analytics</summary><div class="pm-body">'
+      + '<p class="pm-intro" id="pmIntro">Still being tested. These figures come from our analysis engine and are here for you to try. Tell us which ones help you: we\'ll keep those and remove the rest.</p>';
     html += confidenceHTML(A2.cards, any ? ['Pairs', 'TriLux', 'Super3'].filter(function (l) { return plays[l === 'Pairs' ? 'pairs' : l === 'TriLux' ? 'trilux' : 'super3']; }) : null);
     // The chances.
-    html += '<h4>Side-bet hands: the chances' + (any ? ' (the bets you play)' : '') + '</h4><table class="figtab pm-tab" id="pmOdds"><tr><th>Hand</th><th>Pays</th><th>Each hand</th><th>About 1 in</th>'
+    html += '<h4>2. Side-bet chances' + (any ? ' (the bets you play)' : '') + '</h4><table class="figtab pm-tab" id="pmOdds"><tr><th>Hand</th><th>Pays</th><th>Each hand</th><th>About 1 in</th>'
       + cols.map(function (k) { return '<th>Next 50 rounds' + (n > 1 ? ', ' + k + ' box' + (k > 1 ? 'es' : '') : '') + '</th>'; }).join('') + '</tr>'
       + cats.map(function (c) {
         return '<tr><th>' + c.label + ' · ' + esc(c.hand) + '</th><td>' + c.pays + ' to 1</td><td>' + pctOf(c.p) + '</td><td>' + Math.round(1 / c.p).toLocaleString('en-GB') + ' hands</td>'
@@ -1035,7 +1033,7 @@
     // His hands against the chances.
     var got = ((A2.cards || {}).side_bet_hands || []).filter(function (x) { return x.out_of; });
     if (got.length) {
-      html += '<h4>Your hands against the chances</h4><table class="figtab pm-tab" id="pmGot"><tr><th>Hand</th><th>You got</th><th>Six decks give</th><th></th></tr>'
+      html += '<h4>3. Your hands against the odds</h4><table class="figtab pm-tab" id="pmGot"><tr><th>Hand</th><th>You got</th><th>Six decks give</th><th></th></tr>'
         + got.map(function (x) {
           return '<tr><th>' + esc(x.hand) + '</th><td>' + x.got + ' in ' + x.out_of + '</td><td>' + (x.six_decks_give === '<0.1' ? 'under 0.1' : 'about ' + x.six_decks_give) + '</td>'
             + '<td class="ac-v ' + (x.verdict === 'about normal' ? 'ok' : 'odd') + '">' + esc(x.verdict) + '</td></tr>';
@@ -1054,7 +1052,7 @@
       });
     });
     var sm = A2.simulation;
-    html += '<h4>At your bets and at the advised bets' + (n > 1 ? ' (all ' + n + ' boxes)' : '') + '</h4><table class="figtab pm-tab" id="pmExposure"><tr><th></th><th>Now</th><th>Advised</th></tr>'
+    html += '<h4>4. Your bets against the advised bets' + (n > 1 ? ' (all ' + n + ' boxes)' : '') + '</h4><table class="figtab pm-tab" id="pmExposure"><tr><th></th><th>Now</th><th>Advised</th></tr>'
       + '<tr><th>Out a round</th><td>' + money(outNow) + '</td><td>' + money(outAdv) + '</td></tr>'
       + '<tr><th>Costs a round, on average</th><td>' + money(Math.round(costNow * 100) / 100) + '</td><td>' + money(Math.round(costAdv * 100) / 100) + '</td></tr>'
       + (sm ? '<tr><th>Next 50 rounds' + (n > 1 ? ' (Box ' + (bi + 1) + ')' : '') + '<small>on average; 8 times in 10 between</small></th><td>' + signed(sm.now.expected) + '<small>' + signed(sm.now.low) + ' to ' + signed(sm.now.high) + '</small></td>'
@@ -1062,12 +1060,15 @@
       + '</table>';
     // The analysis's word on each bet, once it has seen this round.
     var cd = coach.data;
+    html += '<h4>5. Feedback on each bet</h4>';
     if (cd && cd.bet_plan && cd.rounds === A2.rounds) {
-      html += '<h4>Feedback on each bet</h4><ul class="pm-feedback">' + cd.bet_plan.filter(function (x) { return x.why; }).map(function (x) {
+      html += '<ul class="pm-feedback" id="pmFeedback">' + cd.bet_plan.filter(function (x) { return x.why; }).map(function (x) {
         return '<li><b>' + esc(x.bet) + '</b>: ' + esc(x.why) + '</li>';
       }).join('') + '</ul>';
+    } else {
+      html += '<p class="muted small" id="pmFeedback">' + (signedIn === false ? 'Sign in for feedback on each bet.' : coach.busy ? 'Analysing the last round…' : 'It comes a few seconds after the round.') + '</p>';
     }
-    return html + '</div></details>';
+    return html + '<p class="pm-outro" id="pmOutro">Past hands don\'t change the chances, and nothing here is a reason to bet more.</p></div></details>';
   }
 
   /* Each box in the pop-up (v1.4.86), as the practice game shows a round: the
