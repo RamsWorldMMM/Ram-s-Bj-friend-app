@@ -316,7 +316,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   const expo = await pp.$$eval('#pmExposure tr', (t) => t.map((r) => r.innerText.replace(/\s+/g, ' ').trim()));
   ok('…at his bets and the advised ones: out £500 → £400 a round; costs £8.51 → £2.72; the next 50 rounds, both', /^Out a round £500 £400$/.test(expo[1]) && /^Costs a round, on average £8\.51 £2\.72$/.test(expo[2])
     && /^Next 50 rounds/.test(expo[3] || ''), JSON.stringify(expo));
-  ok('…and "Next round" and "Bets"', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Bets');
+  ok('…and "Next round" and "Change bets" (v1.4.102)', (await tp('#popNext')) === 'Next round' && (await tp('#popBets')) === 'Change bets');
   ok('the pop-up fits the screen (v1.4.96): its top and bottom on screen, Next round visible at its foot, with Beta analytics open', await pp.evaluate(() => {
     const bx = document.querySelector('.pop-box').getBoundingClientRect(), nx = document.getElementById('popNext').getBoundingClientRect();
     return bx.top >= 0 && bx.bottom <= innerHeight && nx.bottom <= innerHeight && nx.top >= bx.top;

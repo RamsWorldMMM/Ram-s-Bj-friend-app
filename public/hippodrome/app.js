@@ -805,9 +805,10 @@
       }).join('') : '<span class="slot">?</span>') + '</div></div>' + '</div>'
       + res
       + keypadHTML(many, name, split, hname)
+      // His bets with a clear "Change bets" (v1.4.102), just under the keypad.
+      + '<div class="betsbox" id="sidePlay"><span class="bb-text">' + betsLine(look.active, many) + '</span>'
+        + '<button type="button" class="bb-btn" id="changeBets" data-tab="side">' + (anyStake(look.active) ? 'Change bets' : 'Set bets') + '</button></div>'
       + '<div class="saved-line" id="savedLine"></div>' + tonightHTML() + coachStrip()
-      + '<div class="sideplay" id="sidePlay">' + betsLine(look.active, many) + ' · '
-        + '<button type="button" class="link" data-tab="side">' + (anyStake(look.active) ? 'change' : 'set them') + '</button></div>'
       + '<div class="boxacts">'
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
         + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>';
@@ -865,7 +866,7 @@
       + reviewHTML()
       + adviceHTML('popAdvice', false, true)
       + moreHTML()
-      + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Bets</button></div></div>';
+      + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Change bets</button></div></div>';
     document.body.appendChild(d);
   }
   /* His practice decisions (v1.4.99), from his account when signed in: how

@@ -420,16 +420,16 @@ const sideT = async () => ((await page.$('#sideLine')) ? (await page.innerText('
 const suitT = (st) => page.click(`#suits [data-suit="${st}"]`);
 await page.click('#clearBtn');
 ok('the suit-first row is hidden (v1.4.62): the card is tapped, then its suit; "Your bets: not set · set them"', !(await page.$('#suits'))
-  && /Your bets: not set · set them/.test(await page.textContent('#sidePlay')));
+  && /Your bets: not set\s*Set bets/.test(await page.textContent('#sidePlay')));
 await page.click('#clearBtn');
 await KS('you', '5', 'H'); await KS('you', '5', 'H'); await K('dealer', '6');
 ok('…the cards come in their colour (5♥ 5♥), and with no side bets chosen there is no side-bet line', (await mine()) === 'red:5♥,red:5♥' && !(await page.$('#sideLine')), await mine());
-await page.click('#sidePlay [data-tab="side"]');
+await page.click('#changeBets');
 await page.click('#betCard [data-bset="pairs"][data-v="200"]');
 ok('Pairs £200 set on the Bets tab (quick amount), remembered on the phone', (await page.inputValue('#bet-pairs')) === '200'
   && JSON.parse(await page.evaluate(() => localStorage.getItem('bjfHippo.bets')))[0].pairs === 200);
 await page.click('[data-tab="lookup"]');
-ok('…the Lookup says so: "Your bets: Pairs £200 · change"', /Your bets: Pairs £200 · change/.test(await page.textContent('#sidePlay')), await page.textContent('#sidePlay'));
+ok('…the Lookup says so: "Your bets: Pairs £200", with "Change bets" (v1.4.102)', /Your bets: Pairs £200\s*Change bets/.test(await page.textContent('#sidePlay')), await page.textContent('#sidePlay'));
 await page.click('#clearBtn');
 await KS('you', '5', 'H');
 await KS('you', '5', 'H');
