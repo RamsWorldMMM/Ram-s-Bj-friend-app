@@ -157,18 +157,18 @@ await page.click('#suits [data-suit="D"]');
 ok('…back to 5♦: it is back', !!(await page.$('#cardCheck')));
 ok('This session: the round is left out ("1 round left out: impossible cards"), £0', /1 round left out: impossible cards/.test(await text('#tonight')) && (await text('#tonightSum')) === '£0',
   await text('#tonight'));
-await page.click('#nextRound');
+await page.click('#clearBtn');
 
 console.log('\nROUNDS THAT CAN BE');
 // 16 v 10 stood (the card says Hit), lost £400.
 await K('you', '10'); await K('you', '6'); await K('dealer', '10');
 await page.click('[data-did="S"]');
 await K('dealer', '7');
-await page.click('#nextRound');
+await page.click('#clearBtn');
 // 20 v 5, the dealer busts: won £400.
 await K('you', '10'); await K('you', '10'); await K('dealer', '5');
 await K('dealer', '10'); await K('dealer', '10');
-await page.click('#nextRound');
+await page.click('#clearBtn');
 // A blackjack v 9: +£600.
 await K('you', 'A'); await K('you', 'K'); await K('dealer', '9');
 await K('dealer', '8');
@@ -234,7 +234,7 @@ await page.click('[data-tab="side"]');
 await page.click('[data-adv="pairs"] .adv-do');
 ok('"Remove it": Pairs £0, and the advice redrawn ("Off")', (await page.inputValue('#bet-pairs')) === '0' && /Off/.test(await text('[data-adv="pairs"]')));
 await page.click('[data-tab="lookup"]');
-await page.click('#nextRound');
+await page.click('#clearBtn');
 await K('you', '10'); await K('you', '9'); await K('dealer', '7'); await K('dealer', '10');
 await page.click('[data-tab="side"]');
 ok('two parts, apart: "Your bets · from the maths and your money" and "From your cards · what happened, not a prediction" (v1.4.80)',
@@ -328,7 +328,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…tapping on does not bring it back either', !(await pp.$('#roundPop')));
   await pp.reload(); await pp.waitForSelector('#tab-lookup .pad');
   ok('…nor a reload', !(await pp.$('#roundPop')));
-  await pp.click('#nextRound');
+  await pp.click('#clearBtn');
   await KP('you', '10'); await KP('dealer', '6'); await KP('you', '6'); await KP('you', '10');    // 26: bust, over at once
   ok('Beta analytics in every round\'s pop-up, folded', !!(await pp.$('#popBeta')) && !(await pp.$eval('#popBeta', (d) => d.open)));
   ok('the next round\'s review: hit 16 v 6 is a "big" mistake with its £, and his pattern says what the card says', /0 of 1 as the card · big · £\d+ Hard 16 v 6/.test(await tp('#rvDec'))

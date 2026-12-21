@@ -771,12 +771,8 @@
         + (h.cards.length < 2 ? (split ? 'Tap ' + hname + '\'s next card' : many ? 'Tap ' + name + '\'s cards' : 'Tap your cards') : 'Tap the dealer\'s card') + '</div>';
     }
     res += sideLine(b) + roundLine();
-    // "Next round" (v1.4.59): as soon as his hands are all finished, one big button for the next round.
-    var played = look.boxes.filter(function (x) { return x.hands[0].cards.length; });
-    if (played.length && played.every(allFinished)) {
-      res += '<div class="round-done"><button type="button" class="primary deal-next" id="nextRound">Next round</button>'
-        + '<button type="button" class="ai-now" id="analyseNow"' + (coach.busy ? ' disabled' : '') + '>' + (coach.busy ? 'Analysing…' : 'Run analysis') + '</button></div>';
-    }
+    // No Next round / Run analysis here any more (v1.4.101): the round pop-up has
+    // Next round, Clear starts again, and the analysis runs by itself when the round is done.
     var seat;
     if (!split) {
       var o1 = outcome(h);
@@ -1160,20 +1156,22 @@
   var hint = '';
   function youBlocked() {
     var b = box(), h = hand(b);
-    if (roundOver()) return 'This round is finished. Tap Next round below to start the next one.';
+    if (roundOver()) return 'This round is finished. Tap ' + clearName() + ' to start the next one.';
     if (allClosed(b) && h.cards.length) {
       for (var i = 0; i < look.boxes.length; i++) {
         var x = look.boxes[i];
         if (i !== look.active && !allClosed(x)) return 'Box ' + (look.active + 1) + ' is finished. Tap Box ' + (i + 1) + ' for its cards.';
       }
       return (look.boxes.length > 1 ? 'Box ' + (look.active + 1) + ' is' : 'Your hand is') + ' finished (' + statusText(h) + '). '
-        + 'The dealer\'s cards go under Dealer; Undo changes the hand; Next round starts the next one.';
+        + 'The dealer\'s cards go under Dealer; Undo changes the hand; ' + clearName() + ' starts the next one.';
     }
     return '';
   }
   function dealerBlocked() {
-    return dealerDone() ? 'The dealer has finished (' + value(look.dealer).total + '). Tap Next round below to start the next one.' : '';
+    return dealerDone() ? 'The dealer has finished (' + value(look.dealer).total + '). Tap ' + clearName() + ' to start the next one.' : '';
   }
+  /** The keypad's button that starts again: "Clear", or "Clear all" with several boxes. */
+  function clearName() { return look.boxes.length > 1 ? 'Clear all' : 'Clear'; }
   function addCard(r) {
     var why = youBlocked();
     if (why) { hint = why; renderLookup(); return; }

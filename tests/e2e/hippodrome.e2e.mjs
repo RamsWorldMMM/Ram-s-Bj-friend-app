@@ -175,9 +175,9 @@ ok('then a 9: 21, "round over"; the hand saved with the dealer\'s cards 2, 10, 9
   && byBox(L, 2).dealer.join() === '2,10,9' && byBox(L, 2).up === '2' && L.length === n0 + 2, JSON.stringify(byBox(L, 2)));
 await K('dealer', '5');
 ok('another dealer card after his 21: nothing starts over by itself; it says to tap Next round', (await dealerCards()) === '2,10,9'
-  && /The dealer has finished \(21\)\. Tap Next round below to start the next one\./.test(await page.textContent('#roundNote')), await page.textContent('#roundNote').catch(() => ''));
-ok('…one Next round only: below the cards, beside Analyse with AI, none in the note', !(await page.$('#roundNote #nextRound2')) && (await page.$$('#tab-lookup button')).filter(Boolean).length > 0 && (await page.$$eval('#tab-lookup button', (b) => b.filter((x) => x.textContent.trim() === 'Next round').length)) === 1);
-await page.click('#nextRound');
+  && /The dealer has finished \(21\)\. Tap Clear all to start the next one\./.test(await page.textContent('#roundNote')), await page.textContent('#roundNote').catch(() => ''));
+ok('…no Next round or Run analysis button on the page (v1.4.101): the pop-up has Next round, Clear starts again', !(await page.$('#nextRound')) && !(await page.$('#analyseNow')) && !(await page.$('#roundNote #nextRound2')));
+await page.click('#clearBtn');
 await K('dealer', '5');
 L = (await visits())[0].lookups;
 ok('…Next round, then the 5: dealer 5, the boxes empty', (await dealerCards()) === '5' && /Box 1 \? no cards/.test(await chip(0)) && /Box 2 \? no cards/.test(await chip(1)) && !(await page.$('#roundNote')));
@@ -280,7 +280,7 @@ await page.click('.seg-you');
 await page.click('#keys [data-you="10"]');
 ok('a card for him after both hands are finished: nothing cleared; it says why ("Your hand is finished …")', /split/.test(await page.innerText('#tab-lookup .felt'))
   && /Your hand is finished/.test(await page.textContent('#roundNote')), await page.textContent('#roundNote').catch(() => ''));
-await page.click('#nextRound');
+await page.click('#clearBtn');
 ok('…Next round: one hand again', !/split/.test(await page.innerText('#tab-lookup .felt')) && /^Tap your cards/.test(await ans()), await ans());
 
 console.log('\nTHE CARD FIRST, THEN WHAT HE DID (v1.4.55)');
@@ -312,12 +312,12 @@ await page.click('[data-did="S"]');
 await K('dealer', '10');                                  // 19: the dealer is done, the round is over
 await page.click('.seg-you');
 await page.click('#keys [data-you="8"]');                // a card after the round is over…
-ok('…a card after the round is over changes nothing; it says to tap Next round (v1.4.66)', /This round is finished\. Tap Next round below to start the next one\./.test(await page.textContent('#roundNote'))
+ok('…a card after the round is over changes nothing; it says to tap Next round (v1.4.66)', /This round is finished\. Tap Clear to start the next one\./.test(await page.textContent('#roundNote'))
   && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6' && (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '9,10',
   await page.textContent('#roundNote').catch(() => ''));
 await page.click('.seg-dealer');
 ok('…a tap elsewhere clears the message', !(await page.$('#roundNote')));
-await page.click('#nextRound');
+await page.click('#clearBtn');
 ok('Next round (asked for) starts the next one', (await page.$$('.felt .seat-you .card')).length === 0 && !(await page.$('#roundNote')));
 await taps(['10', '6'], '10');
 await page.click('[data-did="S"]');
@@ -336,14 +336,11 @@ ok('…so the dealer\'s card goes to the dealer, nothing starts over', (await pa
   && (await page.$$eval('.felt .seat-you .card', (c) => c.map((x) => x.dataset.c).join())) === '10,6,9');
 await page.click('#clearBtn');
 await taps(['10', '9'], '7');
-ok('mid-round: no "Next round" yet', !(await page.$('#nextRound')));
 await page.click('[data-did="S"]');
-ok('his hand finished: a big "Next round" under the result', /^Next round$/.test(await page.textContent('#nextRound').catch(() => '')));
-ok('…and beside it "Run analysis"', /Run analysis/.test(await page.textContent('#analyseNow').catch(() => ''))
-  && await page.evaluate(() => { const a = document.getElementById('nextRound').getBoundingClientRect(), b = document.getElementById('analyseNow').getBoundingClientRect(); return Math.abs(a.top - b.top) < 4 && b.left > a.left; }));
+ok('his hand finished: no Next round or Run analysis on the page (v1.4.101): the pop-up has Next round; the analysis runs by itself', !(await page.$('#nextRound')) && !(await page.$('#analyseNow')));
 await K('dealer', '10');
-await page.click('#nextRound');
-ok('…tapped: the table is empty for the next round, no note (he asked for it)', (await page.$$('.felt .seat-you .card')).length === 0 && (await page.$$('#dealerCards .card')).length === 0
+await page.click('#clearBtn');
+ok('…Clear: the table is empty for the next round, no note', (await page.$$('.felt .seat-you .card')).length === 0 && (await page.$$('#dealerCards .card')).length === 0
   && !(await page.$('#roundNote')) && !(await page.$('#nextRound')));
 await page.click('#undoBtn');
 ok('…and Undo brings the finished round back', (await page.$$eval('#dealerCards .card', (c) => c.map((x) => x.dataset.c).join())) === '7,10');
