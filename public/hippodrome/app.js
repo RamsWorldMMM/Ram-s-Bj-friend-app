@@ -872,6 +872,22 @@
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Bets</button></div></div>';
     document.body.appendChild(d);
   }
+  /* His practice decisions (v1.4.99), from his account when signed in: how
+     often he met each hand in practice and played it off the chart. Kept on the
+     phone for when there is no signal; dropped when he is signed out. */
+  var PKEY = 'bjfHippo.practice', practice = null;
+  try { practice = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { practice = null; }
+  function loadPractice() {
+    if (navigator.onLine === false) return;
+    fetch('/api/card/practice', { credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 401) { practice = null; try { localStorage.removeItem(PKEY); } catch (e) { /* */ } return null; }
+      return r.ok ? r.json() : null;
+    }).then(function (j) {
+      if (!j || !j.situations) return;
+      practice = j;
+      try { localStorage.setItem(PKEY, JSON.stringify(j)); } catch (e) { /* storage off */ }
+    }).catch(function () { /* no signal: the copy on the phone */ });
+  }
   function closePop() { var d = $('roundPop'); if (d) d.remove(); }
   /* The round review in the pop-up (v1.4.88), between the boxes and the
      advice, worked out on the phone after every round: what was out this round
@@ -958,6 +974,8 @@
     if (worst) {
       var hs = spotHistory(worst.st.situation);
       pat = esc(worst.st.situation) + ': off the card ' + hs.off + ' of ' + hs.times + ' time' + (hs.times === 1 ? '' : 's') + ' so far. The card says <b>' + esc((H.NAMES[worst.st.answer] || worst.st.answer).toLowerCase()) + '</b>.';
+      var pix = F.practiceIndex(practice), pr = pix && pix[F.canonSit(worst.st.situation)];
+      if (pr) pat += ' In practice: off ' + pr.wrong.toLocaleString('en-GB') + ' of ' + pr.n.toLocaleString('en-GB') + (pr.n >= 5 && pr.wrong / pr.n < 0.2 ? ': you know it; it slipped at the table.' : '.');
     } else {
       var cr = F.cardsReport(nightsAll()), top = cr.costliest_spots[0];
       pat = 'All as the card this round.' + (top ? ' Your costliest habit: ' + esc(top.spot) + ' (off ' + top.off + ' of ' + top.times + '): the card says <b>' + esc((H.NAMES[top.card_says] || top.card_says).toLowerCase()) + '</b>.' : '');
@@ -983,12 +1001,18 @@
      prediction of the next round; never an accuracy percentage. */
   var CONF_CLS = { Insufficient: 'c0', Low: 'c1', Moderate: 'c2', High: 'c3' };
   function confidenceHTML(cr, products) {
-    var C = F.confidence(cr, products);
+    var C = F.confidence(cr, products, practice);
     if (!C) return '';
     var html = '<h4>1. How sure the analysis is</h4><div class="pm-conf" id="pmConf"><p class="pm-conf-head"><b>' + C.hands.toLocaleString('en-GB') + '</b> verified hand' + (C.hands === 1 ? '' : 's')
       + ' analysed, of a ' + C.milestone.toLocaleString('en-GB') + '-hand milestone'
       + (C.hands ? ' · suits on ' + C.with_suits : '') + (C.rounds_left_out ? ' · ' + C.rounds_left_out + ' round' + (C.rounds_left_out === 1 ? '' : 's') + ' left out (impossible cards)' : '') + '</p>'
-      + '<div class="pm-bar" aria-hidden="true"><span style="width:' + Math.min(100, C.hands / C.milestone * 100).toFixed(1) + '%"></span></div>';
+      + '<div class="pm-bar" aria-hidden="true"><span style="width:' + Math.min(100, C.hands / C.milestone * 100).toFixed(1) + '%"></span></div>'
+      // His practice games count for his play (v1.4.99): signed in, kept apart from the casino hands.
+      + '<p class="pm-practice" id="pmPractice">' + (C.practice && C.practice.rounds
+        ? 'Your play also counts <b>' + C.practice.rounds.toLocaleString('en-GB') + ' practice rounds</b> (' + C.practice.decisions.toLocaleString('en-GB') + ' decisions) from your account, shown apart from the casino.'
+          + ' The side-bet hands count the casino only: the practice shoe is the app\'s own.'
+        : C.practice ? 'No practice rounds in your account yet: your play is judged on the casino hands only.'
+          : signedIn === false ? 'Sign in to count your practice games too (your play only).' : 'Your practice games count when you are signed in and online.') + '</p>';
     if (cr && (cr.ranks.looks_like_a_shoe === false || cr.suits.looks_like_a_shoe === false)) {
       html += '<p class="hvoid">⚠ The cards entered do not look like a real shoe: these patterns may come from mis-taps or test entries, not from the game.</p>';
     }
@@ -1980,6 +2004,7 @@
         coach.error = '';
         var D = loadReal();
         D.pending.slice().forEach(function (id) { if (D.sessions[id] && D.sessions[id].casino === 'hippodrome') pushNow(id); });
+        loadPractice();                                     // his practice games count now (v1.4.99)
         savedLine();
         runCoach(true);
       })
@@ -2185,6 +2210,7 @@
   if (!restoreRound()) look.roundId = uid().slice(0, 12);
   showTab('lookup');
   coachLoad();
+  loadPractice();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('/hippodrome/sw.js', { scope: '/hippodrome/' }).catch(function () { /* offline is a bonus */ });

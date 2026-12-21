@@ -191,6 +191,14 @@ ok('…so once that visit is deleted, its analyses are not his latest any more',
   ok('…that one is his latest analysis now', !!latest && latest.analysis_json.visit_id === vid);
   await context.request.delete('/api/real-sessions/' + vid);
 }
+console.log('\nHIS PRACTICE FOR THE CARD (v1.4.99)');
+{
+  const r = await context.request.get('/api/card/practice');
+  const j = await r.json().catch(() => ({}));
+  ok('signed in: /api/card/practice answers with his practice decisions (none yet: 0 rounds, an empty list)', r.ok() && j.rounds === 0 && j.decisions === 0 && j.situations && !Object.keys(j.situations).length, JSON.stringify(j).slice(0, 200));
+  const out = await (await browser.newContext({ baseURL: BASE })).request.get('/api/card/practice');
+  ok('…signed out: refused (401)', out.status() === 401, String(out.status()));
+}
 console.log('\nSIGNING IN ON THE CARD (v1.4.61)');
 {
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });

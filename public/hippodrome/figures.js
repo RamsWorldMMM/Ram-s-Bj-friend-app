@@ -328,6 +328,30 @@
     return Math.min(1, 2 * Math.min(atLeast, atMost));
   }
 
+  /** One key for a hand against the dealer's card (v1.4.99), as the card and
+   *  the practice game label it: "P:10:10" (any 10-value pair), "H:16:10", "S:18:9". */
+  function canonSit(label) {
+    var t = String(label || ''), m = t.match(/^Pair (?:of )?(\w+?)s? v (\w+)$/);
+    var ten = function (r) { return r === 'J' || r === 'Q' || r === 'K' || r === 'Js' || r === 'Qs' || r === 'Ks' ? '10' : r; };
+    if (m) { var r = m[1] === 'Ace' || m[1] === 'Aces' || m[1] === 'A' ? 'A' : ten(m[1]); return 'P:' + r + ':' + ten(m[2]); }
+    m = t.match(/^(Hard|Soft) (\d+)(?:, \d+ cards)? v (\w+)$/);
+    return m ? (m[1] === 'Hard' ? 'H:' : 'S:') + m[2] + ':' + ten(m[3]) : '';
+  }
+  /** His practice decisions by key (from /api/card/practice), built once per payload. */
+  function practiceIndex(pr) {
+    if (!pr || !pr.situations) return null;
+    if (pr._idx) return pr._idx;
+    var idx = {};
+    Object.keys(pr.situations).forEach(function (k) {
+      var c = canonSit(k), x = pr.situations[k];
+      if (!c) return;
+      var y = idx[c] || (idx[c] = { n: 0, wrong: 0, correct: x.correct, label: k });
+      y.n += x.n; y.wrong += x.wrong;
+    });
+    Object.defineProperty(pr, '_idx', { value: idx, enumerable: false });
+    return idx;
+  }
+
   /* ---------------------------------------------- analysis confidence (v1.4.90)
      How far each pattern the analysis shows can be trusted AS A DESCRIPTION OF
      HIS PAST HANDS (could it be chance?), from how many verified hands are
@@ -338,8 +362,9 @@
      a milestone for clearer patterns, not a guarantee. */
   var LEVELS = ['Insufficient', 'Low', 'Moderate', 'High'];
   var MILESTONE = 1000;
-  function confidence(cr, products) {
+  function confidence(cr, products, practice) {
     if (!cr) return null;
+    var pix = practiceIndex(practice);
     var out = [];
     // Side-bet hands: by how many of them six decks would give in his hands (expected count).
     var TIERS = [1, 5, 20];                                   // expected count for Low, Moderate, High
@@ -355,16 +380,30 @@
       out.push({ kind: 'side bet', pattern: x.hand, about: x.side_bet, finding: x.got + ' in ' + x.out_of + ' hands; six decks give ' + (x.six_decks_give === '<0.1' ? 'under 0.1' : 'about ' + x.six_decks_give) + ': ' + x.verdict,
         level: LEVELS[lvl], next_level: lvl < 3 ? LEVELS[lvl + 1] : null, more_hands: next });
     });
-    // His decisions: by how often he has met the spot.
+    // His decisions: by how often he has met the spot, at the casino and (signed in) in practice.
     var SPOT = [3, 5, 10];
-    (cr.costliest_spots || []).forEach(function (y) {
-      var t = y.times, lvl = t < SPOT[0] ? 0 : t < SPOT[1] ? 1 : t < SPOT[2] ? 2 : 3;
-      out.push({ kind: 'decision', pattern: y.spot, about: 'your play', finding: 'off the card ' + y.off + ' of ' + t + ' time' + (t === 1 ? '' : 's'),
+    var spots = [], seen = {};
+    var add = function (key, label) { if (!key || seen[key]) return; seen[key] = true; spots.push({ key: key, label: label }); };
+    (cr.costliest_spots || []).forEach(function (y) { add(canonSit(y.spot), y.spot); });
+    if (pix) Object.keys(pix).map(function (k) { return { k: k, x: pix[k] }; })
+      .filter(function (o) { return o.x.wrong && o.x.n >= 3; })
+      .sort(function (a2, b2) { return b2.x.wrong - a2.x.wrong || b2.x.wrong / b2.x.n - a2.x.wrong / a2.x.n; })
+      .slice(0, 3).forEach(function (o) { add(o.k, o.x.label.replace(/^Pair (\w+) v/, 'Pair of $1 v').replace('Pair of As ', 'Pair of Aces ')); });
+    spots.forEach(function (sp) {
+      var c = (cr.spots || {})[sp.key] || { times: 0, off: 0 }, pr = pix && pix[sp.key];
+      var t = c.times + (pr ? pr.n : 0), lvl = t < SPOT[0] ? 0 : t < SPOT[1] ? 1 : t < SPOT[2] ? 2 : 3;
+      var parts = [];
+      parts.push(c.times ? 'casino: off the card ' + c.off + ' of ' + c.times : 'casino: not met yet');
+      if (pr) parts.push('practice: off ' + pr.wrong.toLocaleString('en-GB') + ' of ' + pr.n.toLocaleString('en-GB'));
+      var slips = pr && pr.n >= 5 && c.times >= 2 && c.off / c.times >= 2 * (pr.wrong / pr.n) && c.off >= 2;
+      out.push({ kind: 'decision', pattern: sp.label, about: 'your play' + (pr ? ', with practice' : ''), finding: parts.join(' · ') + (slips ? ': right in practice, it slips at the table' : ''),
+        casino: c, practice: pr ? { n: pr.n, wrong: pr.wrong } : null,
         level: LEVELS[lvl], next_level: lvl < 3 ? LEVELS[lvl + 1] : null, more_times: lvl < 3 ? SPOT[lvl] - t : 0 });
     });
     return {
       hands: cr.starting_hands || 0, rounds: cr.rounds, rounds_left_out: cr.rounds_left_out || 0,
       with_suits: cr.with_suits || 0, milestone: MILESTONE, patterns: out,
+      practice: practice && practice.situations ? { rounds: practice.rounds || 0, decisions: practice.decisions || 0, mistakes: practice.mistakes || 0 } : null,
       note: 'Confidence in what his past hands show, not in predicting the next round. No accuracy percentage; more hands never make the next card predictable.',
     };
   }
@@ -393,6 +432,12 @@
     });
     // how often each costly spot came up at all
     rs.forEach(function (r) { r.hands.forEach(function (e) { (e.steps || []).forEach(function (s) { if (spots[s.situation]) spots[s.situation].times += 1; }); }); });
+    var bySit = {};
+    rs.forEach(function (r) { r.hands.forEach(function (e) { (e.steps || []).forEach(function (st) {
+      var c = canonSit(st.situation); if (!c) return;
+      var z = bySit[c] || (bySit[c] = { label: st.situation, times: 0, off: 0, card_says: st.answer });
+      z.times += 1; if (st.did !== st.answer) z.off += 1;
+    }); }); });
     var byKind = Object.keys(kinds).map(function (k) { var x = kinds[k]; x.cost = r2(x.cost); return x; })
       .sort(function (a, b) { return b.cost - a.cost || b.off - a.off; });
     var costly = Object.keys(spots).map(function (k) { var y = spots[k]; y.cost = r2(y.cost); return y; })
@@ -452,7 +497,7 @@
     return {
       note: 'What happened with his cards; never a prediction. A shoe has no memory: none of this makes any card or hand likelier next.',
       rounds: rs.length, rounds_left_out: leftOut, starting_hands: n2, with_suits: n2s, decisions: decisions,
-      decisions_by_hand: byKind, costliest_spots: costly,
+      decisions_by_hand: byKind, costliest_spots: costly, spots: bySit,
       side_bet_hands: sideHands,
       ranks: { cards: nr, counts: rk, looks_like_a_shoe: ranksOk },
       suits: { cards: ns, counts: su, looks_like_a_shoe: suitsOk, most: ns ? { suit: topSuit, label: ICON[topSuit], share_pct: Math.round((su[topSuit] || 0) / ns * 100) } : null },
@@ -637,6 +682,7 @@
     STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION,
     sideCategories: sideCategories, atLeastOnce: atLeastOnce,
     confidence: confidence, pValue: pValue, MILESTONE: MILESTONE,
+    canonSit: canonSit, practiceIndex: practiceIndex,
     advise: advise, simulate: simulate, sideEdges: sideEdges, cardsReport: cardsReport, chances: function () { joint(); return PROB; }, SIDE_COST_PER_100: SIDE_COST_PER_100, MAIN_COST_PER_100: MAIN_COST_PER_100,
     DECKS: DECKS, UPS: UPS, PAYS: PAYS, SIDES: SIDES,
     check: check, roundCards: roundCards, problemText: problemText, rounds: rounds, dealerOf: dealerOf,

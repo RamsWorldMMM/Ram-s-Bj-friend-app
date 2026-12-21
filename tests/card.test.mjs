@@ -297,5 +297,30 @@ console.log('\nANALYSIS CONFIDENCE (v1.4.90): about his past hands, never a pred
   ok('only the bets he plays when asked (Pairs: the two pair rows, and his spots)', C.confidence(C.cardsReport([mkv(100, 13, 4)]), ['Pairs']).patterns.filter((x) => x.kind === 'side bet').length === 2);
 }
 
+console.log('\nHIS PRACTICE COUNTS FOR HIS PLAY (v1.4.99), kept apart from the casino');
+{
+  const C = globalThis.BJFCardFigures;
+  ok('the same hand however it is labelled: "Pair of 10s v 10" = "Pair 10s v 10" = "Pair Ks v K"; "Hard 14, 4 cards v 2" = "Hard 14 v 2"',
+    C.canonSit('Pair of 10s v 10') === C.canonSit('Pair 10s v 10') && C.canonSit('Pair Ks v K') === 'P:10:10' && C.canonSit('Hard 14, 4 cards v 2') === C.canonSit('Hard 14 v 2')
+    && C.canonSit('Pair of Aces v 2') === C.canonSit('Pair As v 2'));
+  const at = (i) => new Date(Date.UTC(2026, 11, 24, 20, 0) + i * 60000).toISOString();
+  const V = { id: 'pv', casino: 'hippodrome', played_on: '2026-12-24', lookups: Array.from({ length: 4 }, (_, i) => ({ id: 'p' + i, round: 'p' + i, at: at(i), box: 1, cards: ['10', 'K'],
+    suits: ['S', 'D'], up: 'K', up_suit: 'H', answer: 'S', situation: 'Pair of 10s v 10', stake: 100,
+    steps: [{ cards: ['10', 'K'], answer: 'S', did: i < 3 ? 'P' : 'S', situation: 'Pair of 10s v 10', ev_cost: 0.2 }] })) };
+  const practice = { rounds: 1200, decisions: 2600, mistakes: 9, situations: { 'Pair 10s v 10': { n: 40, wrong: 0, correct: 'Stand' }, 'Soft 18 v 9': { n: 30, wrong: 6, correct: 'Hit' }, 'Hard 12 v 3': { n: 2, wrong: 1, correct: 'Hit' } } };
+  const CF = C.confidence(C.cardsReport([V]), null, practice);
+  const ten = CF.patterns.find((x) => x.pattern === 'Pair of 10s v 10');
+  ok('a casino mistake with his practice beside it: "casino: off the card 3 of 4 · practice: off 0 of 40: right in practice, it slips at the table"; High (44 times)',
+    ten.finding === 'casino: off the card 3 of 4 · practice: off 0 of 40: right in practice, it slips at the table' && ten.level === 'High' && ten.about === 'your play, with practice', JSON.stringify(ten));
+  const soft = CF.patterns.find((x) => x.pattern === 'Soft 18 v 9');
+  ok('a practice habit not yet met at the casino: "casino: not met yet · practice: off 6 of 30", High', soft && soft.finding === 'casino: not met yet · practice: off 6 of 30' && soft.level === 'High', JSON.stringify(soft));
+  ok('…practice spots met under 3 times are left out; the totals are given (1,200 rounds, 2,600 decisions)', !CF.patterns.find((x) => /Hard 12 v 3/.test(x.pattern))
+    && CF.practice.rounds === 1200 && CF.practice.decisions === 2600);
+  ok('without practice (signed out): the casino hands only, as before', C.confidence(C.cardsReport([V])).practice === null
+    && C.confidence(C.cardsReport([V])).patterns.find((x) => x.pattern === 'Pair of 10s v 10').finding === 'casino: off the card 3 of 4');
+  ok('his practice never touches the side-bet rows (the practice shoe is the app\'s own)', JSON.stringify(CF.patterns.filter((x) => x.kind === 'side bet'))
+    === JSON.stringify(C.confidence(C.cardsReport([V])).patterns.filter((x) => x.kind === 'side bet')));
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

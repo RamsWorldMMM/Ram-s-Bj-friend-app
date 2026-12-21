@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.99',
+      date: '21 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card, Beta analytics: signed in, your practice games now count for your play. "How sure the analysis is" shows each hand at the casino and in practice side by side (for example "casino: off 3 of 4 · practice: off 0 of 40: right in practice, it slips at the table"), and the round review\'s pattern line adds what your practice says. Side-bet hands still count the casino only.' },
+      ],
+    },
+    {
       version: '1.4.98',
       date: '21 December 2026',
       items: [

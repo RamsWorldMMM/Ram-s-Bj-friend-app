@@ -631,7 +631,7 @@ await page.click('#siCancel');
 ok('…Cancel closes it', !(await page.$('#signinSheet')));
 await page.click('[data-tab="lookup"]');
 
-ok('signed out: only his account was tried (saves, his nights, the coach, the sign-in tried), all refused', api.every((u) => /\/api\/(real-sessions|card\/analyses\/latest|login)/.test(u)), api.join(' '));
+ok('signed out: only his account was tried (saves, his nights, the coach, the sign-in tried), all refused', api.every((u) => /\/api\/(real-sessions|card\/analyses\/latest|card\/practice|login)/.test(u)), api.join(' '));
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 const p2 = await context.newPage();

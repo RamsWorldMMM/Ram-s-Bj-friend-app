@@ -1282,6 +1282,23 @@ export function lifetimeViewFromFragments(sessions, frags) {
   };
 }
 
+/** His practice decisions hand by hand (v1.4.99), for the Hippodrome card's
+ *  analysis: how often each hand came up against each dealer card, how often
+ *  he played it off the chart, and the chart's play. Decisions only: no money,
+ *  no cards (the practice shoe is the app's own, so its cards say nothing of
+ *  the casino). Keys as the practice game labels them ("Pair 10s v 10"). */
+export function practiceFromFragments(sessions, frags) {
+  const fig = frags.reduce((acc, f) => (f && f.figures ? FIG.merge(acc, f.figures) : acc), null);
+  const situations = {};
+  let decisions = 0, mistakes = 0;
+  Object.keys((fig && fig.situations) || {}).forEach((k) => {
+    const x = fig.situations[k];
+    situations[k] = { n: x.n, wrong: x.wrong, correct: x.correct };
+    decisions += x.n; mistakes += x.wrong;
+  });
+  return { sessions: sessions.length, rounds: (fig && fig.rounds) || 0, decisions, mistakes, situations };
+}
+
 export function shoeIndexFromFragments(sessions, frags) {
   const live = sessions.reduce((newest, s) => (
     !newest || String(s.updated_at || '') > String(newest.updated_at || '') ? s : newest

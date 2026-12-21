@@ -13,7 +13,7 @@ import { cardFacts } from './card.js';
 import { rowsForSession, toCSV, caveatsFor, COLUMNS } from './export.js';
 import { ensureSchema, schemaReport } from './migrate.js';
 import { buildDigests, buildStakingDigest, buildReportDigest,
-         buildDeviationDigest, lifetimeViewFromFragments } from './digest.js';
+         buildDeviationDigest, lifetimeViewFromFragments, practiceFromFragments } from './digest.js';
 import { publishDigests, currentFragments } from './publish.js';
 
 // The live table's phone ↔ screen relay (a Durable Object class must be exported
@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.98',
+      appVersion: '1.4.99',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.98' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.99' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.98',
+      appVersion: '1.4.99',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not
@@ -392,6 +392,11 @@ async function route(request, env, ctx, url) {
   // ---- lifetime (§18) and the AI coach's follow-ups (v1.4.21) -------------
 
   // Every session's figures as one total, for the report's Lifetime scope.
+  // His practice decisions for the Hippodrome card (v1.4.99): signed in only.
+  if (path === '/api/card/practice' && method === 'GET') {
+    const { sessions, frags } = await currentFragments(env, user.id);
+    return json(practiceFromFragments(sessions, frags));
+  }
   if (path === '/api/figures/lifetime' && method === 'GET') {
     const { sessions, frags } = await currentFragments(env, user.id);
     const view = lifetimeViewFromFragments(sessions, frags);
