@@ -245,7 +245,25 @@ ok('…and that it is no prediction', /A shoe has no memory: nothing here makes 
 ok('after another round it has moved on: "after round 5"', /after round 5/.test(await adv()), (await adv()).slice(0, 120));
 console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
 {
+  // Beta analytics is local only (v1.4.100): on the live site it is hidden; turned on here to keep it tested anywhere.
+  {
+    const ctxL = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+    const pl = await ctxL.newPage();
+    await pl.goto('/hippodrome/'); await pl.waitForSelector('#tab-lookup .pad');
+    const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(BASE).hostname);
+    await pl.click('#keys [data-you="10"]'); if (await pl.$('#pickSkip')) await pl.click('#pickSkip');
+    if (!(await pl.$('#keys [data-dealer="6"]'))) await pl.click('.seg-dealer');
+    await pl.click('#keys [data-dealer="6"]'); if (await pl.$('#pickSkip')) await pl.click('#pickSkip');
+    if (!(await pl.$('#keys [data-you="6"]'))) await pl.click('.seg-you');
+    await pl.click('#keys [data-you="6"]'); if (await pl.$('#pickSkip')) await pl.click('#pickSkip');
+    await pl.click('#keys [data-you="10"]'); if (await pl.$('#pickSkip')) await pl.click('#pickSkip');     // 26: bust, the pop-up
+    await pl.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+    ok(local ? 'Beta analytics shows on this computer (localhost)' : 'Beta analytics is not on the live site (local only, v1.4.100)',
+      !!(await pl.$('#roundPop')) && !!(await pl.$('#popBeta')) === local);
+    await ctxL.close();
+  }
   const ctxP = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctxP.addInitScript(() => localStorage.setItem('bjfHippo.beta', 'on'));
   const pp = await ctxP.newPage();
   pp.on('pageerror', (e) => errors.push(String(e)));
   // His practice decisions, as his account would give them signed in (v1.4.99).

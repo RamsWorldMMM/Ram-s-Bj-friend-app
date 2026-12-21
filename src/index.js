@@ -116,7 +116,7 @@ async function route(request, env, ctx, url) {
       ok: schema.ok,
       llm: env.MOCK_LLM === '1' ? 'mock' : 'vertex-ai',
       model: env.VERTEX_MODEL || DEFAULT_MODEL,
-      appVersion: '1.4.99',
+      appVersion: '1.4.100',
       schema,
     });
   }
@@ -249,7 +249,7 @@ async function route(request, env, ctx, url) {
   if (path === '/api/digests' && method === 'GET') {
     const sessions = await repo.exportSessions(env.DB, user.id, null);
     const generatedAt = new Date().toISOString();
-    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.99' });
+    const digests = buildDigests(sessions, { generatedAt, appVersion: '1.4.100' });
     // Everything the publish button writes, so what will be published can be
     // inspected without publishing it.
     return json({
@@ -307,7 +307,7 @@ async function route(request, env, ctx, url) {
     let built;
     const builtSignal = new Promise((resolve) => { built = resolve; });
     const job = publishDigests(env, user.id, {
-      appVersion: '1.4.99',
+      appVersion: '1.4.100',
       backlog,
       onBuilt: (info) => built(info),
       // Lets the archive finish after the reply has gone, so Ram is not

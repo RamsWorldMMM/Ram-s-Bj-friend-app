@@ -878,7 +878,7 @@
   var PKEY = 'bjfHippo.practice', practice = null;
   try { practice = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { practice = null; }
   function loadPractice() {
-    if (navigator.onLine === false) return;
+    if (navigator.onLine === false || !betaOn()) return;           // only Beta analytics uses it
     fetch('/api/card/practice', { credentials: 'same-origin' }).then(function (r) {
       if (r.status === 401) { practice = null; try { localStorage.removeItem(PKEY); } catch (e) { /* */ } return null; }
       return r.ok ? r.json() : null;
@@ -1033,7 +1033,15 @@
   /* Beta analytics (v1.4.98): what was "More analysis" (hidden in v1.4.97),
      back in the pop-up, folded, as figures still being tried out: Ram says
      which help, and those stay. */
+  /* Local only for now (v1.4.100, the user: "keep it in local only, not live"):
+     Beta analytics shows when the card runs on this computer (localhost), not on
+     the live site; the tests turn it on elsewhere with bjfHippo.beta = on. */
+  function betaOn() {
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return true;
+    try { return localStorage.getItem('bjfHippo.beta') === 'on'; } catch (e) { return false; }
+  }
   function moreHTML() {
+    if (!betaOn()) return '';
     var played = [];
     look.boxes.forEach(function (b, i) { if (b.hands[0].cards.length) played.push(i); });
     var n = played.length || 1, bi = Math.min(look.active, look.boxes.length - 1);
