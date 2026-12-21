@@ -1006,7 +1006,13 @@
       + 'No number of hands makes the next card predictable, and no accuracy is promised: ' + C.milestone.toLocaleString('en-GB') + ' hands is a milestone for clearer patterns, not a guarantee.</p></div>';
   }
   function pctOf(p) { return (p * 100).toFixed(p >= 0.01 ? 2 : p >= 0.001 ? 3 : 4).replace(/0+$/, '').replace(/\.$/, '') + '%'; }
+  /* "More analysis" is hidden for now (v1.4.97, the user: "hide it for now").
+     Set SHOW_MORE to true to bring it back; the tests turn it on with
+     localStorage bjfHippo.moreAnalysis = on, to keep it working meanwhile. */
+  var SHOW_MORE = false;
+  function moreOn() { if (SHOW_MORE) return true; try { return localStorage.getItem('bjfHippo.moreAnalysis') === 'on'; } catch (e) { return false; } }
   function moreHTML() {
+    if (!moreOn()) return '';
     var played = [];
     look.boxes.forEach(function (b, i) { if (b.hands[0].cards.length) played.push(i); });
     var n = played.length || 1, bi = Math.min(look.active, look.boxes.length - 1);

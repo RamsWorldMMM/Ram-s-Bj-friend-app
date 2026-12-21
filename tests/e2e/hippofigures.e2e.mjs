@@ -246,6 +246,8 @@ ok('after another round it has moved on: "after round 5"', /after round 5/.test(
 console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
 {
   const ctxP = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  // "More analysis" is hidden for now (v1.4.97); turned on here to keep it tested.
+  await ctxP.addInitScript(() => { if (!sessionStorage.getItem('moreOff')) localStorage.setItem('bjfHippo.moreAnalysis', 'on'); });
   const pp = await ctxP.newPage();
   pp.on('pageerror', (e) => errors.push(String(e)));
   const KP = async (who, r) => { if (!(await pp.$(`#keys [data-${who}="${r}"]`))) await pp.click(`.seg-${who}`); await pp.click(`#keys [data-${who}="${r}"]`); if (await pp.$('#pickSkip')) await pp.click('#pickSkip'); };
@@ -296,8 +298,10 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…tapping on does not bring it back either', !(await pp.$('#roundPop')));
   await pp.reload(); await pp.waitForSelector('#tab-lookup .pad');
   ok('…nor a reload', !(await pp.$('#roundPop')));
+  await pp.evaluate(() => { sessionStorage.setItem('moreOff', '1'); localStorage.removeItem('bjfHippo.moreAnalysis'); });   // as Ram has it
   await pp.click('#nextRound');
   await KP('you', '10'); await KP('dealer', '6'); await KP('you', '6'); await KP('you', '10');    // 26: bust, over at once
+  ok('as Ram has it: no "More analysis" in the pop-up (hidden for now, v1.4.97)', !!(await pp.$('#roundPop')) && !(await pp.$('#popMore')));
   ok('the next round\'s review: hit 16 v 6 is a "big" mistake with its £, and his pattern says what the card says', /0 of 1 as the card · big · £\d+ Hard 16 v 6/.test(await tp('#rvDec'))
     && /Hard 16 v 6: off the card 1 of 1 time so far\. The card says stand\./.test(await tp('#rvPattern')), await tp('#popReview'));
   ok('…and what changed since the last round (here: nothing)', /No change: the same advice as the last round\./.test(await tp('#rvChange')), await tp('#rvChange'));
