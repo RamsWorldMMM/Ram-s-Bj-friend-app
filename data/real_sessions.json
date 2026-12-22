@@ -1,17 +1,17 @@
 {
  "schema_version": 1,
  "what_this_is": "Casino visits Ram logged afterwards from memory: cash in and out, hours, bets, and the hands he remembered, each checked against that casino's chart. Kept apart from practice. Remembered hands are not a fair sample: compare with practice, never treat them as an accuracy figure.",
- "generated_at": "2026-12-21T04:51:51.957Z",
+ "generated_at": "2026-12-22T04:51:44.614Z",
  "real_play": {
-  "visits": 4,
+  "visits": 5,
   "by_casino": {
    "hippodrome": {
     "name": "Hippodrome, London",
     "currency": "£",
-    "visits": 4,
+    "visits": 5,
     "hours": null,
-    "net": 34300,
-    "visits_with_cash": 2,
+    "net": 51150,
+    "visits_with_cash": 3,
     "net_per_hour": null
    }
   },
@@ -71,6 +71,20 @@
     "side_bets": {},
     "hands_remembered": 0,
     "hands_looked_up": 1
+   },
+   {
+    "played_on": "2026-12-22",
+    "casino": "hippodrome",
+    "hours": null,
+    "cash_in": null,
+    "cash_out": null,
+    "net": 16850,
+    "currency": "£",
+    "boxes": null,
+    "main_bet": null,
+    "side_bets": {},
+    "hands_remembered": 0,
+    "hands_looked_up": 6
    }
   ],
   "remembered_hands": 0,
@@ -78,12 +92,24 @@
   "remembered_mistakes": [],
   "same_mistakes_as_in_practice": [],
   "looked_up_on_the_card": {
-   "hands": 14,
+   "hands": 20,
    "most_looked_up": [
     {
      "situation": "Hard 20, 5 cards v 10",
      "times": 2,
      "card_said": "S",
+     "also_a_practice_leak": false
+    },
+    {
+     "situation": "Pair of 10s v 10",
+     "times": 2,
+     "card_said": "S",
+     "also_a_practice_leak": false
+    },
+    {
+     "situation": "Hard 9 v 6",
+     "times": 2,
+     "card_said": "D",
      "also_a_practice_leak": false
     },
     {
@@ -106,12 +132,6 @@
     },
     {
      "situation": "Hard 12 v 6",
-     "times": 1,
-     "card_said": "S",
-     "also_a_practice_leak": false
-    },
-    {
-     "situation": "Pair of 10s v 10",
      "times": 1,
      "card_said": "S",
      "also_a_practice_leak": false
@@ -145,16 +165,10 @@
      "times": 1,
      "card_said": "S",
      "also_a_practice_leak": false
-    },
-    {
-     "situation": "Hard 17, 3 cards v 10",
-     "times": 1,
-     "card_said": "S",
-     "also_a_practice_leak": true
     }
    ],
-   "decisions_entered": 24,
-   "doubled_hands": 2,
+   "decisions_entered": 31,
+   "doubled_hands": 5,
    "played_differently_from_the_card": [
     {
      "situation": "Soft 20 v A",
@@ -1063,6 +1077,371 @@
     }
    ],
    "updated_at": "2026-12-21T04:37:37.207Z"
+  },
+  {
+   "id": "d71c2efdcd4bb9baedeeb4f6c3b83f51",
+   "casino": "hippodrome",
+   "played_on": "2026-12-22",
+   "currency": "£",
+   "casino_name": "Hippodrome, London",
+   "hours": null,
+   "cash_in": null,
+   "cash_out": null,
+   "net": 16850,
+   "net_source": "card",
+   "boxes": null,
+   "main_bet": null,
+   "side_bets": {},
+   "side_hits": "",
+   "notes": "",
+   "hands": [],
+   "lookups": [
+    {
+     "id": "f336d07f8b",
+     "cards": [
+      "4",
+      "9",
+      "7"
+     ],
+     "up": "J",
+     "answer": "S",
+     "situation": "Hard 20, 3 cards v 10",
+     "at": "2026-12-21T22:02:32.570Z",
+     "box": 1,
+     "dealer": [
+      "J",
+      "3",
+      "10"
+     ],
+     "steps": [
+      {
+       "cards": [
+        "4",
+        "9"
+       ],
+       "answer": "H",
+       "did": "H",
+       "situation": "Hard 13 v 10",
+       "ev_cost": 0
+      },
+      {
+       "cards": [
+        "4",
+        "9",
+        "7"
+       ],
+       "answer": "S",
+       "did": "S",
+       "situation": "Hard 20, 3 cards v 10",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "D",
+      "H",
+      "D"
+     ],
+     "up_suit": "H",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "No qualifying hand",
+      "super3": "No qualifying hand"
+     },
+     "round": "ff60cc1fb2c6",
+     "dealer_suits": [
+      "H",
+      "H",
+      "H"
+     ],
+     "bet": {
+      "main": 200,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 200,
+     "money": 200,
+     "side_money": -150,
+     "result": "won",
+     "units": 1
+    },
+    {
+     "id": "4dba623830",
+     "cards": [
+      "J",
+      "Q"
+     ],
+     "up": "10",
+     "answer": "S",
+     "situation": "Pair of 10s v 10",
+     "at": "2026-12-21T22:04:27.664Z",
+     "box": 1,
+     "dealer": [
+      "10",
+      "K"
+     ],
+     "steps": [
+      {
+       "cards": [
+        "J",
+        "Q"
+       ],
+       "answer": "S",
+       "did": "S",
+       "situation": "Pair of 10s v 10",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "D",
+      "D"
+     ],
+     "up_suit": "D",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Straight flush",
+      "super3": "Straight flush"
+     },
+     "round": "e0733f0d33b6",
+     "dealer_suits": [
+      "D",
+      "D"
+     ],
+     "bet": {
+      "main": 400,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 400,
+     "money": 0,
+     "side_money": 10700,
+     "result": "push",
+     "units": 0
+    },
+    {
+     "id": "35191ddb98",
+     "cards": [
+      "10",
+      "9"
+     ],
+     "up": "10",
+     "answer": "S",
+     "situation": "Hard 19 v 10",
+     "at": "2026-12-21T22:05:52.165Z",
+     "box": 1,
+     "dealer": [
+      "10",
+      "8"
+     ],
+     "steps": [
+      {
+       "cards": [
+        "10",
+        "9"
+       ],
+       "answer": "S",
+       "did": "S",
+       "situation": "Hard 19 v 10",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "S",
+      "S"
+     ],
+     "up_suit": "S",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Flush",
+      "super3": "No qualifying hand"
+     },
+     "round": "8a63729ec5cc",
+     "dealer_suits": [
+      "S",
+      "S"
+     ],
+     "bet": {
+      "main": 750,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 750,
+     "money": 750,
+     "side_money": 150,
+     "result": "won",
+     "units": 1
+    },
+    {
+     "id": "348a412b58",
+     "cards": [
+      "5",
+      "4",
+      "J"
+     ],
+     "up": "6",
+     "answer": "D",
+     "situation": "Hard 9 v 6",
+     "at": "2026-12-21T22:06:41.501Z",
+     "box": 1,
+     "dealer": [
+      "6",
+      "Q",
+      "K"
+     ],
+     "doubled": true,
+     "steps": [
+      {
+       "cards": [
+        "5",
+        "4"
+       ],
+       "answer": "D",
+       "did": "D",
+       "situation": "Hard 9 v 6",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "C",
+      "H",
+      "S"
+     ],
+     "up_suit": "S",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Straight",
+      "super3": "No qualifying hand"
+     },
+     "round": "50a618970b43",
+     "dealer_suits": [
+      "S",
+      "S",
+      "S"
+     ],
+     "bet": {
+      "main": 1000,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 1000,
+     "money": 2000,
+     "side_money": 400,
+     "result": "won",
+     "units": 2
+    },
+    {
+     "id": "922a52dbbf",
+     "cards": [
+      "6",
+      "5",
+      "9"
+     ],
+     "up": "4",
+     "answer": "D",
+     "situation": "Hard 11 v 4",
+     "at": "2026-12-21T22:07:39.511Z",
+     "box": 1,
+     "doubled": true,
+     "steps": [
+      {
+       "cards": [
+        "6",
+        "5"
+       ],
+       "answer": "D",
+       "did": "D",
+       "situation": "Hard 11 v 4",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "S",
+      "C",
+      "C"
+     ],
+     "up_suit": "S",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Straight",
+      "super3": "No qualifying hand"
+     },
+     "round": "95c6a3eb0ca1",
+     "dealer_suits": [
+      "S"
+     ],
+     "bet": {
+      "main": 1000,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 1000,
+     "side_money": 400
+    },
+    {
+     "id": "4fc3bf5d8e",
+     "cards": [
+      "5",
+      "4",
+      "7"
+     ],
+     "up": "6",
+     "answer": "D",
+     "situation": "Hard 9 v 6",
+     "at": "2026-12-21T22:08:32.876Z",
+     "box": 1,
+     "dealer": [
+      "6",
+      "8",
+      "9"
+     ],
+     "doubled": true,
+     "steps": [
+      {
+       "cards": [
+        "5",
+        "4"
+       ],
+       "answer": "D",
+       "did": "D",
+       "situation": "Hard 9 v 6",
+       "ev_cost": 0
+      }
+     ],
+     "suits": [
+      "C",
+      "D",
+      "C"
+     ],
+     "up_suit": "C",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Straight",
+      "super3": "No qualifying hand"
+     },
+     "round": "b227a6471815",
+     "dealer_suits": [
+      "C",
+      "D",
+      "H"
+     ],
+     "bet": {
+      "main": 1000,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 1000,
+     "money": 2000,
+     "side_money": 400,
+     "result": "won",
+     "units": 2
+    }
+   ],
+   "updated_at": "2026-12-21T22:09:09.546Z"
   }
  ]
 }
