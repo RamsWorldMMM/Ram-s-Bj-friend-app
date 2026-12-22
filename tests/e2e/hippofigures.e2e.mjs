@@ -366,6 +366,57 @@ console.log('\nA ZOOMED TABLET (v1.4.103): its browser ignores the 800px layout,
   }), JSON.stringify(await pz.evaluate(() => { const r = document.querySelector('.pop-box').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; })));
   await ctxZ.close();
 }
+console.log('\nTHE EV OF EACH PLAY (v1.4.105): on the "What you did" buttons, and in the pop-up');
+{
+  const ctxE = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctxE.addInitScript(() => { if (!sessionStorage.getItem('e')) { localStorage.setItem('bjfHippo.beforeDone', new Date().toISOString().slice(0, 10)); sessionStorage.setItem('e', '1'); } });
+  const pe = await ctxE.newPage();
+  pe.on('pageerror', (e) => errors.push(String(e)));
+  const tpe = async (sel) => ((await pe.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  const KE = async (who, r) => { if (!(await pe.$(`#keys [data-${who}="${r}"]`))) await pe.click(`.seg-${who}`); await pe.click(`#keys [data-${who}="${r}"]`); if (await pe.$('#pickSkip')) await pe.click('#pickSkip'); };
+  const evs = () => pe.$$eval('#didRow .didbtn', (b) => b.map((x) => x.dataset.did + ' ' + ((x.querySelector('.did-ev') || {}).textContent || '—')).join(' | '));
+  await pe.goto('/hippodrome/'); await pe.waitForSelector('#tab-lookup .pad');
+  await KE('you', '10'); await KE('dealer', '10'); await KE('you', '6');
+  ok('no main bet: "EV per £100"; 16 v 10: hit −£57.52, stand −£57.58 (pennies: they round to the same pound), double −£115.04, no split',
+    (await tpe('#evLab')) === 'EV per £100' && (await evs()) === 'H −£57.52 | S −£57.58 | D −£115.04 | P —', (await tpe('#evLab')) + ' / ' + (await evs()));
+  await pe.click('#clearBtn');
+  await pe.click('[data-tab="side"]');
+  for (const [k, v] of [['main', '400'], ['pairs', '0'], ['trilux', '0'], ['super3', '0']]) await pe.click(`#betCard [data-bset="${k}"][data-v="${v}"]`);
+  await pe.click('[data-tab="lookup"]');
+  await KE('you', '6'); await KE('dealer', '10'); await KE('you', '5');
+  ok('£400 main: "EV at £400"; 11 v 10 (no hole card): hit +£13.35 (the card\'s play, best), double +£4.81, stand −£230.31',
+    (await tpe('#evLab')) === 'EV at £400' && (await evs()) === 'H +£13.35 | S −£230.31 | D +£4.81 | P —' && !(await pe.$('#evNote')), (await tpe('#evLab')) + ' / ' + (await evs()));
+  await pe.click('#evLab');
+  ok('the "EV at £400" label is an info button: what EV means, with this hand (hit +£13.35, the next best double +£4.81, £8.54 worse), and that it is an average, not a forecast',
+    (await pe.getAttribute('#evLab', 'aria-expanded')) === 'true' && /^What EV means EV \(expected value\) is what each play wins or loses on average, if you played this same hand thousands of times, at your £400 bet\./.test(await tpe('#evHelp'))
+    && /Here the card's play, hit, wins about £13\.35 a hand on average\. The next best, double \(\+£4\.81\), is £8\.54 worse\./.test(await tpe('#evHelp'))
+    && /It is an average, not a forecast/.test(await tpe('#evHelp')) && /never uses the cards already dealt/.test(await tpe('#evHelp')), await tpe('#evHelp'));
+  await pe.click('#evHelpClose');
+  ok('…Close puts it away', !(await pe.$('#evHelp')) && (await pe.getAttribute('#evLab', 'aria-expanded')) === 'false');
+  await pe.click('#clearBtn');
+  await KE('you', 'K'); await KE('dealer', '10'); await KE('you', 'Q');
+  ok('K,Q v 10 (two ten-value cards): split has its EV too, the same as 10,10 (−£43 at £400)', (await evs()) === 'H −£344 | S +£174 | D −£689 | P −£43', await evs());
+  await pe.click('#clearBtn');
+  await KE('you', '10'); await KE('dealer', '7'); await KE('you', '9');
+  ok('19 v 7: stand +£246 in whole pounds (nothing close), hit −£286, double −£572', (await evs()) === 'H −£286 | S +£246 | D −£572 | P —', await evs());
+  await pe.click('#clearBtn');
+  await KE('you', 'A'); await KE('dealer', '5'); await KE('you', '2');
+  ok('A,2 v 5 (one of the 3 hands where the exact cards differ): the card says double, and a note says hit is £2.96 better on these cards, by a hair',
+    /^Double/.test(await tpe('#answer .answer-big')) && /^On these exact cards hit is £2\.96 better on average: the card keeps one rule for every hand like this, and the difference is small\.$/.test(await tpe('#evNote')),
+    (await tpe('#answer .answer-big')) + ' / ' + (await tpe('#evNote')) + ' / ' + (await evs()));
+  await pe.click('#clearBtn');
+  await KE('you', '10'); await KE('dealer', '10'); await KE('you', '6');
+  await pe.click('[data-did="S"]'); await KE('dealer', '10');                                   // stood on 16 (off the card), dealer 20
+  await pe.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+  ok('in the pop-up, off the card: "✗ Hard 16 v 10: stood · the card says hit EV −£230.31, the card\'s −£230.09"',
+    /✗ Hard 16 v 10: stood · the card says hit EV −£230\.31, the card's −£230\.09/.test(await tpe('[data-popbox="1"] .pbr-steps')), await tpe('[data-popbox="1"] .pbr-steps'));
+  await pe.click('#popNext');
+  await KE('you', '10'); await KE('dealer', '7'); await KE('you', '9'); await pe.click('[data-did="S"]'); await KE('dealer', '10');
+  await pe.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+  ok('…as the card: "✓ Hard 19 v 7: stood EV +£246"', /✓ Hard 19 v 7: stood EV \+£246/.test(await tpe('[data-popbox="1"] .pbr-steps')), await tpe('[data-popbox="1"] .pbr-steps'));
+  ok('…no "AI" on the buttons or in the pop-up', !/\bAI\b/.test((await tpe('#roundPop')) + (await tpe('#tab-lookup'))));
+  await ctxE.close();
+}
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);

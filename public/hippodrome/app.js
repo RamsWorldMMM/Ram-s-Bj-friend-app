@@ -775,13 +775,96 @@
     if (!out.P) out.why.push(h.aces ? 'Split Aces are not split again' : !pair ? 'Split: only with a pair' : 'Split: up to ' + MAX_HANDS + ' hands');
     return out;
   }
+  /* The EV of each play (v1.4.105, the user: "show the EV on the card for each
+     decision"): what Hit, Stand, Double and Split each make on average for these
+     cards against this face-up card, per £1 of the main bet (a double or a split
+     counts its second stake). The same engine that prices his mistakes
+     (advisor.js): a full six-deck shoe every time, never the cards seen so far,
+     so it is no shoe tracking. The card's play is the best on average for all but
+     3 of the 600 two-card hands, and there (soft doubles) by under 1p per £1. */
+  var EVCACHE = {};
+  function playEvs(cards, up, afterSplit) {
+    if (!A || !up || !cards || cards.length < 2) return null;
+    var k = cards.join(',') + '|' + up + (afterSplit ? '|s' : '');
+    if (Object.prototype.hasOwnProperty.call(EVCACHE, k)) return EVCACHE[k];
+    var out = null;
+    // Two ten-value cards (K,Q) split like 10,10 on the card; the engine only
+    // values a split of equal ranks, so they are valued as 10,10 (the same totals).
+    var TEN = { 10: 1, J: 1, Q: 1, K: 1 };
+    var vc = cards.length === 2 && TEN[cards[0]] && TEN[cards[1]] ? ['10', '10'] : cards;
+    try {
+      EVSHOE = EVSHOE || A.newShoe(6);
+      var d = A.decide(EVSHOE, vc.map(suit), up + 'S', { afterSplit: !!afterSplit });
+      out = d && !d.bust && d.evs && Object.keys(d.evs).length ? d.evs : null;
+    } catch (e) { out = null; }
+    EVCACHE[k] = out;
+    return out;
+  }
+  /** An EV in £, signed: "+£25", "−£108"; pennies when asked. */
+  function evMoney(x, pennies) {
+    var a = Math.abs(x), s = x >= 0.005 ? '+' : x <= -0.005 ? '−' : '';
+    return s + '£' + (pennies ? a.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(a).toLocaleString('en-GB'));
+  }
+  /** Each open play's EV at this box's main bet (per £100 if none is set). */
+  function evShown(b, h, c) {
+    var ev = playEvs(h.cards, upCard(), h.split);
+    if (!ev) return null;
+    var stake = mainOf(b) || 100, open = { H: 'H' in ev, S: 'S' in ev, D: c.D && h.cards.length === 2 && 'D' in ev, P: c.P && h.cards.length === 2 && 'P' in ev };
+    var acts = ['H', 'S', 'D', 'P'].filter(function (a) { return open[a]; });
+    if (!acts.length) return null;
+    var vals = {};
+    acts.forEach(function (a) { vals[a] = ev[a] * stake; });
+    // Pennies when two plays would show the same pound (16 v 10: hit and stand), or for small sums.
+    var whole = acts.map(function (a) { return Math.round(vals[a]); });
+    var pennies = whole.some(function (x, i) { return whole.indexOf(x) !== i; }) || acts.some(function (a) { return Math.abs(vals[a]) < 10; });
+    var best = acts.reduce(function (m, a) { return m === null || vals[a] > vals[m] ? a : m; }, null);
+    var txt = {};
+    acts.forEach(function (a) { txt[a] = evMoney(vals[a], pennies); });
+    return { txt: txt, vals: vals, best: best, stake: mainOf(b) || 0, pennies: pennies };
+  }
+  /* What EV means (v1.4.105), opened from the "EV at £200" label: in words, with
+     this hand's own figures, and that it is an average, never a forecast. */
+  var evHelpOpen = false;
+  function evHelpHTML(ev, d) {
+    var name = function (a) { return H.NAMES[a].toLowerCase(); };
+    var card = d.action, here = '';
+    if (ev.vals[card] != null) {
+      var alts = Object.keys(ev.vals).filter(function (a) { return a !== card; })
+        .sort(function (a, b) { return ev.vals[b] - ev.vals[a]; });
+      here = 'Here the card\'s play, <b>' + name(card) + '</b>, ' + (ev.vals[card] >= 0 ? 'wins about ' : 'loses about ') + evMoney(Math.abs(ev.vals[card]), ev.pennies).replace(/^[+−]/, '')
+        + (ev.stake ? ' a hand' : ' per £100') + ' on average.';
+      var alt = alts[0], gap = alt ? ev.vals[card] - ev.vals[alt] : null;
+      if (alt && gap >= 0) here += ' The next best, ' + name(alt) + ' (' + ev.txt[alt] + '), is ' + evMoney(gap, gap < 10).replace(/^[+−]/, '') + ' worse'
+        + (gap < 1 ? ': a close call either way.' : '.');
+    }
+    return '<div class="did-ev-help" id="evHelp" role="note"><b>What EV means</b>'
+      + '<p>EV (expected value) is what each play wins or loses <b>on average</b>, if you played this same hand thousands of times, '
+      + (ev.stake ? 'at your ' + money(ev.stake) + ' bet' : 'for every £100 bet (set your bet on Bets to see it in your stakes)') + '. <b>+</b> means it wins on average, <b>−</b> that it loses.</p>'
+      + (here ? '<p>' + here + '</p>' : '')
+      + '<p>The highlighted play is the card\'s: it wins the most, or loses the least, on average. When every play shows a minus, the card\'s play is the one that loses least.</p>'
+      + '<p>It is an average, not a forecast: this hand can still go either way. It is worked out from a full six-deck shoe and never uses the cards already dealt.</p>'
+      + '<button type="button" class="link" id="evHelpClose">Close</button></div>';
+  }
   function didRow(b, h, d) {
-    var c = canDo(b, h);
+    var c = canDo(b, h), ev = evShown(b, h, c);
     var btn = function (a, label, ok) {
-      return '<button type="button" class="didbtn' + (a === d.action ? ' advised' : '') + '" data-did="' + a + '"' + (ok ? '' : ' disabled') + '>' + label + '</button>';
+      return '<button type="button" class="didbtn' + (a === d.action ? ' advised' : '') + '" data-did="' + a + '"' + (ok ? '' : ' disabled') + '>' + label
+        + (ev && ev.txt[a] ? '<small class="did-ev">' + ev.txt[a] + '</small>' : '') + '</button>';
     };
-    return '<div class="did" id="didRow"><span class="did-label">What you did</span>'
+    // A note only on the 3 hands where the exact cards favour another play by a hair;
+    // what EV means is in the label ("EV at £200"), so the keypad still fits a small phone.
+    var note = '';
+    if (ev && ev.best && ev.best !== d.action && ev.vals[d.action] != null && ev.vals[ev.best] > ev.vals[d.action]) {
+      note = 'On these exact cards ' + H.NAMES[ev.best].toLowerCase() + ' is ' + evMoney(ev.vals[ev.best] - ev.vals[d.action], true).replace(/^\+/, '')
+        + ' better on average: the card keeps one rule for every hand like this, and the difference is small.';
+    }
+    return '<div class="did' + (ev ? ' has-ev' : '') + '" id="didRow"><span class="did-label">What you did'
+      // The label is the info button (the user: "an info button to explain what it means"); its ⓘ is drawn by CSS.
+      + (ev ? '<button type="button" class="did-ev-lab" id="evLab" aria-expanded="' + evHelpOpen + '" aria-controls="evHelp" title="What EV means">EV '
+        + (ev.stake ? 'at ' + money(ev.stake) : 'per £100') + '</button>' : '') + '</span>'
       + btn('H', 'Hit', true) + btn('S', 'Stand', true) + btn('D', 'Double', c.D) + btn('P', 'Split', c.P) + '</div>'
+      + (ev && evHelpOpen ? evHelpHTML(ev, d) : '')
+      + (note ? '<p class="did-ev-note" id="evNote">' + note + '</p>' : '')
       + (c.late ? '<p class="did-why" id="didWhy">Doubled or split for that card? Tap Double or Split.</p>'
         : c.why.length ? '<p class="did-why" id="didWhy">' + esc(c.why.join(' · ')) + '</p>' : '');
   }
@@ -1177,8 +1260,12 @@
         if (steps.length) {
           html += '<div class="pbr-steps">' + steps.map(function (st) {
             var good = st.did === st.answer;
+            // The EV of what he did, and of the card's play when it was not (v1.4.105), at this box's bet.
+            var pe = m ? playEvs(st.cards, upCard(), h.split) : null, vd = pe && pe[st.did], vc = pe && pe[st.answer];
+            var ev = typeof vd === 'number' ? ' <span class="pbr-ev">EV ' + evMoney(vd * m, Math.abs(vd * m) < 10 || (!good && typeof vc === 'number' && Math.round(vd * m) === Math.round(vc * m)))
+              + (!good && typeof vc === 'number' ? ', the card\'s ' + evMoney(vc * m, Math.abs(vc * m) < 10 || Math.round(vd * m) === Math.round(vc * m)) : '') + '</span>' : '';
             return '<span class="pbr-step ' + (good ? 'ok' : 'bad') + '">' + (good ? '✓ ' : '✗ ') + esc(st.situation) + ': ' + (PAST[st.did] || st.did)
-              + (good ? '' : ' · the card says ' + esc((H.NAMES[st.answer] || st.answer).toLowerCase())) + '</span>';
+              + (good ? '' : ' · the card says ' + esc((H.NAMES[st.answer] || st.answer).toLowerCase())) + ev + '</span>';
           }).join('') + '</div>';
         }
       });
@@ -2121,6 +2208,7 @@
   document.addEventListener('click', function (e) {
     // The round pop-up (v1.4.79): its buttons, a bet in it (to Bets), × or outside it close it.
     var rp = $('roundPop');
+    if (e.target.id === 'evLab' || e.target.id === 'evHelpClose') { evHelpOpen = e.target.id === 'evLab' ? !evHelpOpen : false; renderLookup(); return; }
     if (e.target.id === 'newShoe') { newShoe(); return; }
     if (e.target.id === 'undoShoe') { undoShoe(); return; }
     if (rp) {

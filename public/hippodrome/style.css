@@ -872,3 +872,22 @@ body.table .bb-btn { color: #86DDB0; border-color: #2E7D52; background: #0F2A1C;
 .shoe-div .up { color: var(--win); font-weight: 700; } .shoe-div .down { color: var(--danger); font-weight: 700; }
 html.table .shoe-div, body.table .shoe-div { background: #2A2410; color: #D9C27A; border-left-color: #8C7420; }
 html.table .shoe-div b, body.table .shoe-div b { color: #F3E7BF; }
+
+/* The EV of each play (v1.4.105): under each "What you did" button, a line on what it means, and in the pop-up's decisions. */
+.didbtn .did-ev { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 1px; letter-spacing: -.1px; white-space: nowrap; }
+.didbtn.advised .did-ev { color: var(--green); }
+.did-ev-note { font-size: 12px; color: var(--muted); margin: -4px 0 8px; line-height: 1.35; }
+.pbr-ev { font-weight: 600; opacity: .85; }
+html.table .didbtn .did-ev, body.table .didbtn .did-ev, html.table .did-ev-note, body.table .did-ev-note { color: #B9C9C0; }
+html.table .didbtn.advised .did-ev, body.table .didbtn.advised .did-ev { color: #86DDB0; }
+.did-label .did-ev-lab { display: block; font: inherit; font-size: 10px; font-weight: 800; color: var(--green); margin-top: 2px; padding: 2px 0; background: none; border: 0; text-align: left; cursor: pointer; }
+.did-label .did-ev-lab::after { content: 'i'; display: inline-block; width: 12px; height: 12px; margin-left: 3px; border: 1.5px solid currentColor; border-radius: 50%;
+  font: italic 700 9px/12px Georgia, serif; text-align: center; vertical-align: 0; }
+.did-ev-help { background: var(--good-soft); border: 1px solid #8FC9A8; border-radius: 12px; padding: 8px 12px; margin: -2px 0 8px; font-size: 13px; line-height: 1.4; color: var(--text); }
+.did-ev-help > b { display: block; font-size: 14px; margin-bottom: 2px; }
+.did-ev-help p { margin: 4px 0; }
+.did-ev-help .link { font-weight: 800; padding: 2px 0; }
+html.table .did-ev-help, body.table .did-ev-help { background: #0F2A1C; border-color: #2E7D52; color: #E4F1EA; }
+@media (max-width: 599px) { .did.has-ev .didbtn { padding-top: 4px; padding-bottom: 3px; } }
+html.table .did-label .did-ev-lab, body.table .did-label .did-ev-lab { color: #86DDB0; }
+@media (min-width: 600px) and (min-height: 900px) { .did-label .did-ev-lab { font-size: 13px; } .did-label .did-ev-lab::after { width: 15px; height: 15px; font-size: 11px; line-height: 15px; } .did-ev-help { font-size: 16px; } .did-ev-help > b { font-size: 17px; } }

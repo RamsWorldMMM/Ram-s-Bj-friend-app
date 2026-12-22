@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.105',
+      date: '22 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: the EV of every play. Under Hit, Stand, Double and Split on Lookup, what each play wins or loses on average at your bet (per £100 if none is set); the card\'s play is highlighted. Tap "EV at £…" for what it means. The round pop-up shows the EV of each decision too, and the card\'s when you went off it.' },
+      ],
+    },
+    {
       version: '1.4.104',
       date: '22 December 2026',
       items: [
