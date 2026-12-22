@@ -46,7 +46,12 @@ export function cleanSession(raw) {
     amount: num(h.amount),
     note: str(h.note, 200),
   })).filter((h) => h.cards.length >= 2 && h.up && h.did);
+  // When he tapped "New shoe" on the Hippodrome card (v1.4.104): the times only,
+  // so his rounds can be grouped by shoe. Nothing about the cards.
+  const shoeMarks = (Array.isArray(raw.shoe_marks) ? raw.shoe_marks : []).slice(-200).map((t) => str(t, 40))
+    .filter((t) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t) && !Number.isNaN(Date.parse(t)));
   return {
+    ...(shoeMarks.length ? { shoe_marks: shoeMarks } : {}),
     id, casino, played_on: playedOn,
     currency: CASINOS[casino].currency || str(raw.currency, 4),
     casino_name: casino === 'other' ? str(raw.casino_name, 60) || 'Other casino' : CASINOS[casino].name,

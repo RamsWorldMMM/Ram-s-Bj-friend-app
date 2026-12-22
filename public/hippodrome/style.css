@@ -863,3 +863,12 @@ body.table .bb-btn { color: #86DDB0; border-color: #2E7D52; background: #0F2A1C;
    (a tablet browser ignoring the 800px layout), screen heights are zoomed with
    it, so the limit is divided back by the zoom (--fitz, set by fitTablet). */
 .sheet.pop .pop-box { max-height: calc((100vh - 20px) / var(--fitz, 1)); max-height: calc((100dvh - 20px) / var(--fitz, 1)); }
+
+/* New shoe (v1.4.104): the shoe row under the bets, and a line at the top of each shoe in Analysis. */
+.shoebox { margin-top: -2px; }
+.shoebox .bb-btn:disabled { opacity: .4; cursor: default; }
+.shoe-div { margin: 10px 0 4px; padding: 3px 10px; font-size: 13px; color: var(--muted); border-left: 3px solid var(--gold); background: var(--gold-soft); border-radius: 0 8px 8px 0; }
+.shoe-div b { color: var(--text); }
+.shoe-div .up { color: var(--win); font-weight: 700; } .shoe-div .down { color: var(--danger); font-weight: 700; }
+html.table .shoe-div, body.table .shoe-div { background: #2A2410; color: #D9C27A; border-left-color: #8C7420; }
+html.table .shoe-div b, body.table .shoe-div b { color: #F3E7BF; }

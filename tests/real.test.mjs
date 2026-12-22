@@ -32,6 +32,11 @@ ok('no date or no valid id: refused', throws(() => cleanSession(visit({ played_o
 ok('a hand without two cards, a dealer card or a move is dropped', cleanSession(visit({ hands: [{ cards: ['10'], up: '6', did: 'S' }, { cards: ['10', '6'], did: 'S' }, { cards: ['10', '6'], up: '6' }] })).hands.length === 0);
 ok('a figure not given stays unknown, not 0', (() => { const x = cleanSession(visit({ hours: null, net: '', cash_in: undefined })); return x.hours === null && x.net === null && x.cash_in === null; })());
 ok('an unknown casino is "other"; MBS is in S$', cleanSession(visit({ casino: 'vegas' })).casino === 'other' && cleanSession(visit({ casino: 'mbs' })).currency === 'S$');
+ok('"New shoe" taps (v1.4.104): the times are kept; anything not a time is dropped; none: no field', (() => {
+  const x = cleanSession(visit({ shoe_marks: ['2026-12-24T21:14:05.120Z', 'soon', 42, '2026-12-24T22:01:00.000Z', { t: 1 }] }));
+  return JSON.stringify(x.shoe_marks) === '["2026-12-24T21:14:05.120Z","2026-12-24T22:01:00.000Z"]' && !('shoe_marks' in cleanSession(visit()))
+    && !('shoe_marks' in cleanSession(visit({ shoe_marks: ['never'] })));
+})());
 
 console.log('\nTHE FACTS THE COACH READS');
 const mbs = cleanSession(visit({ id: 'visit-0002-abcd', casino: 'mbs', played_on: '2026-11-02', hours: 2, cash_in: 5000, cash_out: 6100,

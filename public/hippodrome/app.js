@@ -165,6 +165,56 @@
     if (t.n) { v.net = t.sum; v.net_source = 'card'; }
     else if (v.net_source === 'card') { v.net = null; delete v.net_source; }   // its only rounds were left out
   }
+  /* New shoe (v1.4.104, Ram: capture when the shoe changes): he taps it when the
+     dealer shuffles. Only the time is kept (visit.shoe_marks), and a round is in
+     Shoe 1 + the taps before it started, so his rounds can be grouped by shoe.
+     Nothing about the cards: no count, no cards left, nothing that calls a shoe
+     good or bad (decided 20 Dec: no shoe tracking at the table). */
+  function shoeMarks(v) {
+    return ((v && v.shoe_marks) || []).filter(function (t) { return !isNaN(Date.parse(t)); }).slice().sort();
+  }
+  function shoeOf(marks, at) {
+    var t = Date.parse(at), n = 1;
+    marks.forEach(function (m) { if (Date.parse(m) <= t) n += 1; });
+    return n;
+  }
+  /** The shoe he is in now: its number, how many rounds it has, the marks. */
+  function shoeNow(v) {
+    var marks = shoeMarks(v), no = marks.length + 1;
+    var rounds = (v ? F.rounds(v) : []).filter(function (r) { return shoeOf(marks, r.at) === no; }).length;
+    return { no: no, rounds: rounds, marks: marks };
+  }
+  function shoeRowHTML() {
+    var s = shoeNow(findVisit(loadReal())), fresh = s.marks.length > 0 && !s.rounds;
+    var what = s.rounds ? s.rounds + ' round' + (s.rounds === 1 ? '' : 's') : fresh ? 'from the next round' : 'no rounds yet';
+    return '<div class="betsbox shoebox" id="shoeRow"><span class="bb-text">Shoe <b id="shoeNo">' + s.no + '</b> · ' + what + '</span>'
+      + (fresh ? '<button type="button" class="bb-btn" id="undoShoe">Undo</button>'
+        : '<button type="button" class="bb-btn" id="newShoe" title="Tap when the dealer shuffles"' + (s.rounds ? '' : ' disabled') + '>New shoe</button>') + '</div>';
+  }
+  /** "New shoe": from the next round. A round already dealt stays in its shoe;
+   *  a second tap before any round is dealt does nothing (no empty shoes). */
+  function newShoe() {
+    var D = loadReal(), v = currentVisit(D), s = shoeNow(v);
+    if (!s.rounds) return;
+    v.shoe_marks = s.marks.concat([new Date().toISOString()]).slice(-200);
+    shoeSaved(D, v);
+  }
+  /** Takes back the last tap, while its shoe has no rounds. */
+  function undoShoe() {
+    var D = loadReal(), v = findVisit(D), s = shoeNow(v);
+    if (!v || !s.marks.length || s.rounds) return;
+    v.shoe_marks = s.marks.slice(0, -1);
+    if (!v.shoe_marks.length) delete v.shoe_marks;
+    shoeSaved(D, v);
+  }
+  function shoeSaved(D, v) {
+    v.updated_at = new Date().toISOString();
+    if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
+    saveReal(D);
+    push(v.id);
+    var el = $('shoeRow');
+    if (el) el.outerHTML = shoeRowHTML();
+  }
   /** Takes out the entries of hands an Undo took back. */
   function dropEntries(ids) {
     var D = loadReal(), now = new Date().toISOString();
@@ -808,6 +858,7 @@
       // His bets with a clear "Change bets" (v1.4.102), just under the keypad.
       + '<div class="betsbox" id="sidePlay"><span class="bb-text">' + betsLine(look.active, many) + '</span>'
         + '<button type="button" class="bb-btn" id="changeBets" data-tab="side">' + (anyStake(look.active) ? 'Change bets' : 'Set bets') + '</button></div>'
+      + shoeRowHTML()                            // New shoe (v1.4.104)
       + '<div class="saved-line" id="savedLine"></div>' + tonightHTML() + coachStrip()
       + '<div class="boxacts">'
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
@@ -819,6 +870,8 @@
     savedLine();
     var tn = $('tonight');                     // drawn before this tap's hand was saved: again, now
     if (tn) tn.outerHTML = tonightHTML();
+    var sr = $('shoeRow');                     // the same for the shoe's round count (v1.4.104)
+    if (sr) sr.outerHTML = shoeRowHTML();
     coachAfterRound();
     maybePop();
   }
@@ -1644,11 +1697,12 @@
       var tally = tallyOf(v);
       out.push('SESSION ON ' + v.played_on + (tally.n ? ' — on the card: ' + signedMoney(tally.sum) + ' from ' + tally.n + ' hands' : '') + (v.net != null && v.net_source !== 'card' ? ' — his own figure: ' + signedMoney(v.net) : '')
         + (tally.left ? ' — ' + tally.left + ' round' + (tally.left === 1 ? '' : 's') + ' left out (impossible cards)' : ''));
+      var cmarks = shoeMarks(v);
       rounds.forEach(function (r) {
         n += 1;
         var t = r.at ? new Date(r.at) : null;
         var dv = value(r.dealer.filter(Boolean));
-        out.push('Round ' + r.no + (t ? ' · ' + stamp(t, true) : '') + ' · dealer '
+        out.push('Round ' + r.no + (cmarks.length ? ' · shoe ' + shoeOf(cmarks, r.at) : '') + (t ? ' · ' + stamp(t, true) : '') + ' · dealer '
           + r.dealer.map(function (x, i) { return cardText(x, r.dealerSuits[i]); }).join(' ')
           + (r.dealer.length > 1 ? ' (' + (dv.total > 21 ? 'bust ' + dv.total : dv.total) + ')' : '') + (r.net != null ? ' · round ' + signedMoney(r.net) : '')
           + (r.problems.length ? ' · LEFT OUT OF THE FIGURES: ' + F.problemText(r.problems) + ' cannot be in 6 decks (a mis-tap)' : ''));
@@ -1773,11 +1827,26 @@
       var rounds = roundsOfNight(v), tally = tallyOf(v), d = new Date(v.played_on + 'T12:00:00');
       var day = isNaN(d) ? v.played_on : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       var res = tally.n ? tally.sum : v.net;
+      var marks = shoeMarks(v);
       html += '<details class="hnight"' + (i === 0 ? ' open' : '') + '><summary class="hnight-head"><b>' + esc(day) + '</b>'
-        + '<span class="muted small">' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's') + (tally.left ? ' · <span class="hcheck">⚠ ' + tally.left + ' left out</span>' : '') + '</span>'
+        + '<span class="muted small">' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's') + (marks.length ? ' · ' + (marks.length + 1) + ' shoes' : '')
+        + (tally.left ? ' · <span class="hcheck">⚠ ' + tally.left + ' left out</span>' : '') + '</span>'
         + (res != null ? '<span class="hround-net ' + (res > 0 ? 'up' : res < 0 ? 'down' : 'flat') + '">' + signedMoney(res) + '</span>' : '') + '</summary>';
       if (!rounds.length) html += '<p class="muted small">No hands entered on the card that night.</p>';
-      rounds.slice().reverse().forEach(function (r, j) { r.open = i === 0 && j === 0; html += roundHTML(v, r); });
+      // By shoe (v1.4.104), newest first: a line at the top of each shoe with its rounds and result.
+      var byShoe = {};
+      if (marks.length) rounds.forEach(function (r) { r.shoe = shoeOf(marks, r.at); var b = byShoe[r.shoe] || (byShoe[r.shoe] = { n: 0, net: 0, has: false });
+        b.n += 1; if (!r.problems.length && r.net != null) { b.net += r.net; b.has = true; } });
+      var lastShoe = null;
+      rounds.slice().reverse().forEach(function (r, j) {
+        if (marks.length && r.shoe !== lastShoe) {
+          var b = byShoe[r.shoe];
+          html += '<div class="shoe-div" data-shoe="' + r.shoe + '"><b>Shoe ' + r.shoe + '</b> · ' + b.n + ' round' + (b.n === 1 ? '' : 's')
+            + (b.has ? ' · <span class="' + (b.net > 0 ? 'up' : b.net < 0 ? 'down' : '') + '">' + signedMoney(Math.round(b.net * 100) / 100) + '</span>' : '') + '</div>';
+          lastShoe = r.shoe;
+        }
+        r.open = i === 0 && j === 0; html += roundHTML(v, r);
+      });
       html += '</details>';
     });
     $('tab-history').innerHTML = html;
@@ -2052,6 +2121,8 @@
   document.addEventListener('click', function (e) {
     // The round pop-up (v1.4.79): its buttons, a bet in it (to Bets), × or outside it close it.
     var rp = $('roundPop');
+    if (e.target.id === 'newShoe') { newShoe(); return; }
+    if (e.target.id === 'undoShoe') { undoShoe(); return; }
     if (rp) {
       if (e.target.id === 'popNext') { closePop(); act(newRound); return; }
       // To Bets from the pop-up (v1.4.93) is on to the next round too: the table is
