@@ -2206,9 +2206,15 @@
     var want = tablet ? 'width=800' : fitTablet.orig;
     if (meta.getAttribute('content') !== want) meta.setAttribute('content', want);
     document.documentElement.style.zoom = '';
+    document.documentElement.style.removeProperty('--fitz');
     // A browser that ignores it (a "desktop site" setting): zoom the page instead.
     if (tablet) setTimeout(function () {
-      if (window.innerWidth >= 900) document.documentElement.style.zoom = String(Math.round(Math.min(1.8, window.innerWidth / 800) * 100) / 100);
+      if (window.innerWidth >= 900) {
+        var z = String(Math.round(Math.min(1.8, window.innerWidth / 800) * 100) / 100);
+        document.documentElement.style.zoom = z;
+        // Screen heights get zoomed too: the round pop-up divides by it to fit the screen (v1.4.103).
+        document.documentElement.style.setProperty('--fitz', z);
+      }
     }, 250);
   }
   fitTablet();

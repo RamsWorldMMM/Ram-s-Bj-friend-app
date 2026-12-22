@@ -858,3 +858,8 @@ body.table td.hl { outline-color: #F5D76E; }
 .bb-btn { flex: 0 0 auto; border: 2px solid var(--green); background: var(--good-soft); color: var(--green); border-radius: 10px; padding: 8px 14px; font-weight: 800; font-size: 15px; }
 body.table .bb-btn { color: #86DDB0; border-color: #2E7D52; background: #0F2A1C; }
 @media (min-width: 600px) and (min-height: 900px) { .bb-text { font-size: 17px; } .bb-btn { font-size: 19px; padding: 12px 20px; } .betsbox { padding: 12px 14px; } }
+
+/* The pop-up fits a zoomed tablet too (v1.4.103): when the page is zoomed
+   (a tablet browser ignoring the 800px layout), screen heights are zoomed with
+   it, so the limit is divided back by the zoom (--fitz, set by fitTablet). */
+.sheet.pop .pop-box { max-height: calc((100vh - 20px) / var(--fitz, 1)); max-height: calc((100dvh - 20px) / var(--fitz, 1)); }

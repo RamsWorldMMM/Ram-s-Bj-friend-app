@@ -347,6 +347,25 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…and Undo still brings that round back', !!(await pp.$('.felt .seat-you .card')));
   await ctxP.close();
 }
+console.log('\nA ZOOMED TABLET (v1.4.103): its browser ignores the 800px layout, so the page is zoomed');
+{
+  const ctxZ = await browser.newContext({ viewport: { width: 1200, height: 1800 }, hasTouch: true, isMobile: false, baseURL: BASE });
+  await ctxZ.addInitScript(() => localStorage.setItem('bjfHippo.beta', 'on'));
+  const pz = await ctxZ.newPage();
+  pz.on('pageerror', (e) => errors.push(String(e)));
+  const KZ = async (who, r) => { if (!(await pz.$(`#keys [data-${who}="${r}"]`))) await pz.click(`.seg-${who}`); await pz.click(`#keys [data-${who}="${r}"]`); if (await pz.$('#pickSkip')) await pz.click('#pickSkip'); };
+  await pz.goto('/hippodrome/'); await pz.waitForSelector('#tab-lookup .pad'); await pz.waitForTimeout(400);
+  const zoomed = await pz.evaluate(() => document.documentElement.style.zoom);
+  await KZ('you', '10'); await KZ('dealer', '6'); await KZ('you', '6'); await KZ('you', '10');     // bust: the pop-up
+  await pz.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+  await pz.click('#popBeta summary').catch(() => {});                                              // long: Beta analytics open
+  await pz.waitForTimeout(200);
+  ok('zoomed (' + zoomed + '), the long pop-up still fits the screen, Next round on it', !!zoomed && await pz.evaluate(() => {
+    const bx = document.querySelector('.pop-box').getBoundingClientRect(), nx = document.getElementById('popNext').getBoundingClientRect();
+    return bx.top >= 0 && bx.bottom <= innerHeight && nx.bottom <= innerHeight;
+  }), JSON.stringify(await pz.evaluate(() => { const r = document.querySelector('.pop-box').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; })));
+  await ctxZ.close();
+}
 ok('no page errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
