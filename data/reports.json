@@ -1,6 +1,6 @@
 {
  "what_this_is": "The per-session report, one entry per session — the detail that only means anything inside a single session.",
- "generated_at": "2026-12-22T04:51:44.614Z",
+ "generated_at": "2026-12-22T04:59:19.654Z",
  "read_this_first": [
   "decision_mix is what he was dealt and what he chose, not what was correct.",
   "mistakes_detail lists each mistake separately, unlike mistakes.json which groups them into repeating patterns.",
@@ -19200,75 +19200,85 @@
   {
    "session_id": "701676fd-b389-4aae-9d01-aa8622428846",
    "started_at": "2026-12-21 12:51:58",
-   "rounds": 26,
-   "decisions": 75,
-   "correct": 75,
-   "mistakes": 0,
-   "accuracy_pct": 100,
+   "rounds": 51,
+   "decisions": 158,
+   "correct": 157,
+   "mistakes": 1,
+   "accuracy_pct": 99.4,
    "decision_mix": {
-    "hard_hands": 65,
-    "soft_hands": 7,
-    "pairs": 3,
-    "hit": 26,
-    "stand": 43,
-    "double": 5,
-    "split": 1
+    "hard_hands": 137,
+    "soft_hands": 11,
+    "pairs": 10,
+    "hit": 61,
+    "stand": 83,
+    "double": 9,
+    "split": 5
    },
    "box_performance": [
     {
      "box": 1,
-     "decisions": 34,
-     "correct": 34,
+     "decisions": 69,
+     "correct": 69,
      "accuracy_pct": 100,
-     "main_pl": 17850
+     "main_pl": 14150
     },
     {
      "box": 2,
-     "decisions": 35,
-     "correct": 35,
-     "accuracy_pct": 100,
-     "main_pl": -6950
+     "decisions": 79,
+     "correct": 78,
+     "accuracy_pct": 98.7,
+     "main_pl": -4400
     },
     {
      "box": 3,
-     "decisions": 6,
-     "correct": 6,
+     "decisions": 10,
+     "correct": 10,
      "accuracy_pct": 100,
-     "main_pl": -6000
+     "main_pl": -4500
     }
    ],
    "streaks": {
-    "longest_winning_rounds": 2,
+    "longest_winning_rounds": 3,
     "longest_losing_rounds": 6
    },
    "largest_main_wager": 3000,
    "books_balance": {
     "verdict": "PASS",
-    "main_pl": 4900,
-    "side_pl": -15600,
-    "main_plus_side": -10700,
-    "session_pl": -10700,
+    "main_pl": 5250,
+    "side_pl": 44250,
+    "main_plus_side": 49500,
+    "session_pl": 49500,
     "difference": 0,
     "boxes_minus_main": 0
    },
    "bankroll": {
     "start": 50000,
-    "end": 39300,
-    "highest": 68300,
+    "end": 99500,
+    "highest": 121050,
     "lowest": 21300,
-    "range": 47000,
+    "range": 99750,
     "max_drawdown": 47000
    },
-   "side_bet_share_of_stakes_pct": 16.7,
-   "mistakes_listed": 0,
-   "mistakes_detail": [],
+   "side_bet_share_of_stakes_pct": 16.5,
+   "mistakes_listed": 1,
+   "mistakes_detail": [
+    {
+     "round": 40,
+     "box": 2,
+     "hand": "4♥ 4♥",
+     "hand_value": "Pair 4,4",
+     "dealer_card": "2♦",
+     "chose": "Split",
+     "correct_play": "Hit"
+    }
+   ],
    "checked_by_app": {
-    "rounds": 26,
+    "rounds": 51,
     "first_round": 1,
-    "last_round": 26,
+    "last_round": 51,
     "books": {
      "verdict": "PASS",
-     "rounds_checked": 26,
+     "rounds_checked": 51,
      "rounds_not_adding_up": 0,
      "first_round_not_adding_up": null
     },
@@ -19282,88 +19292,99 @@
       "round": 26
      },
      "largest_round_total": {
-      "amount": 13800,
-      "round": 26
+      "amount": 19800,
+      "round": 42
      }
     },
     "side_bets": {
      "pairs": {
       "label": "Pairs",
-      "bets": 58,
-      "staked": 8200,
-      "returned": 2700,
-      "net": -5500,
-      "return_pct": 32.9,
-      "roi_pct": -67.1,
-      "hits": 3,
-      "expected": -474.6,
+      "bets": 111,
+      "staked": 16700,
+      "returned": 19600,
+      "net": 2900,
+      "return_pct": 117.4,
+      "roi_pct": 17.4,
+      "hits": 8,
+      "expected": -966.56,
       "edge_pct": -5.79,
       "loss_per_extra_100": 5.79,
-      "luck": -5025.4,
-      "rounds_checked_at_deal": 58,
-      "worth_it_rounds": 0,
-      "staked_when_worth_it": 0,
-      "staked_when_not_worth_it": 8200,
-      "verdict": "Do not raise it for profit: on average every £100 more on Pairs loses £5.79. Your result so far is −£5,025.40 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 58 rounds you bet it."
+      "luck": 3866.56,
+      "rounds_checked_at_deal": 111,
+      "worth_it_rounds": 2,
+      "staked_when_worth_it": 200,
+      "staked_when_not_worth_it": 16500,
+      "verdict": "Do not raise it for profit: on average every £100 more on Pairs loses £5.79. Your result so far is +£3,866.56 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 2 of 111 rounds you bet it; raising it is only worth it in rounds like those."
      },
      "trilux": {
       "label": "Trilux",
-      "bets": 58,
-      "staked": 8200,
-      "returned": 6500,
-      "net": -1700,
-      "return_pct": 79.3,
-      "roi_pct": -20.7,
-      "hits": 6,
-      "expected": -490.93,
+      "bets": 111,
+      "staked": 16700,
+      "returned": 29450,
+      "net": 12750,
+      "return_pct": 176.3,
+      "roi_pct": 76.3,
+      "hits": 13,
+      "expected": -999.82,
       "edge_pct": -5.99,
       "loss_per_extra_100": 5.99,
-      "luck": -1209.07,
-      "rounds_checked_at_deal": 58,
+      "luck": 13749.82,
+      "rounds_checked_at_deal": 111,
       "worth_it_rounds": 0,
       "staked_when_worth_it": 0,
-      "staked_when_not_worth_it": 8200,
-      "verdict": "Do not raise it for profit: on average every £100 more on Trilux loses £5.99. Your result so far is −£1,209.07 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 58 rounds you bet it."
+      "staked_when_not_worth_it": 16700,
+      "verdict": "Do not raise it for profit: on average every £100 more on Trilux loses £5.99. Your result so far is +£13,749.82 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 111 rounds you bet it."
      },
      "super": {
       "label": "Trilux Super",
-      "bets": 58,
-      "staked": 8400,
-      "returned": 0,
-      "net": -8400,
-      "return_pct": 0,
-      "roi_pct": -100,
-      "hits": 0,
-      "expected": -930.12,
+      "bets": 111,
+      "staked": 16900,
+      "returned": 45500,
+      "net": 28600,
+      "return_pct": 269.2,
+      "roi_pct": 169.2,
+      "hits": 2,
+      "expected": -1871.32,
       "edge_pct": -11.07,
       "loss_per_extra_100": 11.07,
-      "luck": -7469.88,
-      "rounds_checked_at_deal": 58,
+      "luck": 30471.32,
+      "rounds_checked_at_deal": 111,
       "worth_it_rounds": 0,
       "staked_when_worth_it": 0,
-      "staked_when_not_worth_it": 8400,
-      "verdict": "Do not raise it for profit: on average every £100 more on Trilux Super loses £11.07. Your result so far is −£7,469.88 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 58 rounds you bet it."
+      "staked_when_not_worth_it": 16900,
+      "verdict": "Do not raise it for profit: on average every £100 more on Trilux Super loses £11.07. Your result so far is +£30,471.32 against what was expected, which is luck, not a sign it pays. The cards left in the shoe made it worth betting in 0 of 111 rounds you bet it."
      }
     },
-    "leaks": [],
+    "leaks": [
+     {
+      "situation": "Pair 4s v 2",
+      "correct_play": "Hit",
+      "decisions": 1,
+      "wrong": 1,
+      "wrong_pct": 100,
+      "usually_chose": "Split",
+      "expected_cost": 430.13,
+      "priced": 1
+     }
+    ],
     "most_often_wrong": [],
     "skill_and_luck": {
-     "rounds_covered": 26,
+     "rounds_covered": 51,
      "rounds_not_covered": 0,
-     "decisions": 75,
-     "mistakes": 0,
-     "mistakes_priced": 0,
-     "mistakes_cost": 0,
+     "decisions": 158,
+     "mistakes": 1,
+     "mistakes_priced": 1,
+     "mistakes_cost": 430.13,
      "main": {
-      "expected_with_perfect_play": -841.29,
-      "cost_of_mistakes": 0,
-      "luck": 5741.29,
-      "actual": 4900
+      "expected_with_perfect_play": -1737.13,
+      "cost_of_mistakes": 430.13,
+      "luck": 7417.26,
+      "actual": 5250
      },
      "side_bets": {
-      "expected": -1895.65,
-      "luck": -13704.35,
-      "actual": -15600
+      "expected": -3837.7,
+      "luck": 48087.7,
+      "actual": 44250
      }
     }
    }
