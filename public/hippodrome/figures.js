@@ -24,10 +24,12 @@
   var DECKS = 6;
   var ICON = { S: '♠', H: '♥', D: '♦', C: '♣' };
   var SIDES = [['pairs', 'Pairs'], ['trilux', 'TriLux'], ['super3', 'Super3']];
-  /* What each named outcome pays, to 1 (card.js paytables). */
+  /* What each named outcome pays, to 1 (card.js paytables). TriLux three of a
+     kind pays 33 to 1 at the Hippodrome (its published table; v1.4.109): the
+     practice game pays 30. */
   var PAYS = {
     pairs: { 'Perfect pair': 30, 'Colour pair': 10, 'Mixed pair': 5 },
-    trilux: { 'Mini Royal': 100, 'Straight flush': 35, 'Three of a kind': 30, Straight: 10, Flush: 5 },
+    trilux: { 'Mini Royal': 100, 'Straight flush': 35, 'Three of a kind': 33, Straight: 10, Flush: 5 },
     super3: { 'Suited trips': 270, 'Straight flush': 180, 'Three of a kind': 90 },
   };
   var UPS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
@@ -100,6 +102,9 @@
     var stake = e.bet && e.bet[k], name = e.side && e.side[k];
     if (!stake || !name) return null;
     var mult = PAYS[k][name] || 0, label = SIDES.filter(function (x) { return x[0] === k; })[0][1];
+    // A three of a kind saved before v1.4.109 was settled at 30 to 1 (its saved
+    // side_money says so): read it the same way, never repriced.
+    if (k === 'trilux' && name === 'Three of a kind' && e.triluxTrips !== 33) mult = 30;
     return { product: k, label: label, stake: stake, name: name, net: mult ? stake * mult : -stake, hit: mult > 0 };
   }
   /** The dealer's up-card as the chart counts it: 10, J, Q and K are all 10. */
@@ -208,7 +213,7 @@
       var flush = s1 === s2 && s2 === s3, trips = v[0] === v[2];
       var straight = (v[1] === v[0] + 1 && v[2] === v[1] + 1) || (v[0] === 2 && v[1] === 3 && v[2] === 14);
       var royal = flush && v[0] === 12 && v[1] === 13 && v[2] === 14;
-      var tm = royal ? 100 : flush && straight ? 35 : trips ? 30 : straight ? 10 : flush ? 5 : 0;
+      var tm = royal ? 100 : flush && straight ? 35 : trips ? 33 : straight ? 10 : flush ? 5 : 0;
       var sm = flush && trips ? 270 : flush && straight ? 180 : trips ? 90 : 0;
       var k = pm + '|' + tm + '|' + sm;
       acc[k] = (acc[k] || 0) + w;
@@ -242,7 +247,7 @@
       ['pairs', 'Pairs', 'Mixed pair', 5, function (x) { return x.p === 5; }],
       ['trilux', 'TriLux', 'Mini Royal', 100, function (x) { return x.t === 100; }],
       ['trilux', 'TriLux', 'Straight flush', 35, function (x) { return x.t === 35; }],
-      ['trilux', 'TriLux', 'Three of a kind', 30, function (x) { return x.t === 30; }],
+      ['trilux', 'TriLux', 'Three of a kind', 33, function (x) { return x.t === 33; }],
       ['trilux', 'TriLux', 'Straight', 10, function (x) { return x.t === 10; }],
       ['trilux', 'TriLux', 'Flush', 5, function (x) { return x.t === 5; }],
       ['super3', 'Super3', 'Suited trips', 270, function (x) { return x.s === 270; }],
@@ -513,8 +518,11 @@
      bet paid, mistakes creeping in late, a long session, a stop-loss). Every
      bet here loses on average, so it never says raise one. Updated from his
      saved rounds, so it moves after every round. */
-  var SIDE_COST_PER_100 = { pairs: 5.79, trilux: 5.99, super3: 11.07 };
+  var SIDE_COST_PER_100 = { pairs: 5.79, trilux: 4.41, super3: 11.07 };   // TriLux at the Hippodrome's 33 to 1 (v1.4.109)
   var MAIN_COST_PER_100 = 0.68;
+  /* The card's lowest main bet (app.js MAIN_MIN, the Bets tab's £50): advice
+     never tells him to go below it (v1.4.109). */
+  var MAIN_MIN = 50;
   var SWING_PER_ROUND = 1.15;
   var STOP_LOSS_BETS = 20, LONG_SESSION = 150;
   function five(x) { return Math.max(5, Math.round(x / 5) * 5); }
@@ -598,13 +606,15 @@
       mb.advice = 'Maintain';
       mb.reasons.push('Played to the card it costs about ' + money(r2(cost.main)) + ' a round (' + MAIN_COST_PER_100 + '% house edge): the cheapest bet on the table.');
       if (chaseMain) {
-        mb.advice = 'Reduce';
-        mb.to = startMain && startMain < main ? startMain : five(main / 2);
-        mb.reasons.push('You raised it straight after a losing round ' + chaseMain + ' time' + (chaseMain === 1 ? '' : 's') + ' this session: a loss does not make the next hand likelier to win. Go back to ' + money(mb.to) + '.');
+        var raised = 'You raised it straight after a losing round ' + chaseMain + ' time' + (chaseMain === 1 ? '' : 's') + ' this session: a loss does not make the next hand likelier to win.';
+        var back = Math.max(MAIN_MIN, startMain && startMain < main ? startMain : five(main / 2));
+        if (back < main) { mb.advice = 'Reduce'; mb.to = back; mb.reasons.push(raised + ' Go back to ' + money(back) + '.'); }
+        else mb.reasons.push(raised + ' Stay at ' + money(main) + ', the lowest main bet.');
       }
-      if (creep >= 1.5 && startMain && main > startMain) {
-        mb.advice = 'Reduce'; mb.to = startMain;
-        mb.reasons.push('Your bets are now ' + (Math.round(creep * 10) / 10) + '× what you started this session with: back to ' + money(startMain) + ' on the main.');
+      var start = Math.max(MAIN_MIN, startMain || 0);
+      if (creep >= 1.5 && startMain && main > start) {
+        mb.advice = 'Reduce'; mb.to = start;
+        mb.reasons.push('Your bets are now ' + (Math.round(creep * 10) / 10) + '× what you started this session with: back to ' + money(start) + ' on the main.');
       }
       if (cost.mistakes > cost.main) mb.reasons.push('Your mistakes cost more than the house edge (about ' + money(r2(cost.mistakes)) + ' a round): follow the card on every hand.');
     }
@@ -825,7 +835,7 @@
 
   root.BJFCardFigures = {
     combine: combine,
-    STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION,
+    STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION, MAIN_MIN: MAIN_MIN,
     habits: habits, sitName: sitName, oneIn: oneIn, afterView: afterView, costShare: costShare,
     sideCategories: sideCategories, atLeastOnce: atLeastOnce,
     confidence: confidence, pValue: pValue, MILESTONE: MILESTONE,

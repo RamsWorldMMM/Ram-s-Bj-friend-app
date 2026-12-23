@@ -99,6 +99,12 @@ ok('…suits, the dealer\'s suit and the side bets kept; unknown suits and names
   && d1e.side.pairs === 'No pair' && d1e.side.trilux === 'Straight' && !('super3' in d1e.side) && !('suits' in d2e) && !('side' in d2e), JSON.stringify(d1e));
 ok('…his bets in £ kept (main, Pairs); nonsense and zeros dropped', JSON.stringify(cleanSession({ id: 'visit-0008-abcd', casino: 'hippodrome', played_on: '2026-12-24',
   lookups: [{ cards: ['9', '9'], up: '7', answer: 'S', bet: { main: 400, pairs: 200, trilux: 0, super3: 'lots' } }] }).lookups[0].bet) === '{"main":400,"pairs":200}');
+ok('a TriLux three of a kind settled at the Hippodrome\'s 33 to 1 keeps its mark through sync; anything else is dropped (v1.4.109)', (() => {
+  const L = (x) => cleanSession({ id: 'visit-0006-abcd', casino: 'hippodrome', played_on: '2026-12-24',
+    lookups: [{ cards: ['9', '9'], up: '9', answer: 'S', bet: { main: 50, trilux: 10 }, side: { trilux: 'Three of a kind' }, side_money: 330, ...x }] }).lookups[0];
+  return L({ triluxTrips: 33 }).triluxTrips === 33 && L({ triluxTrips: 33 }).side.trilux === 'Three of a kind' && !('triluxTrips' in L({}))
+    && !('triluxTrips' in L({ triluxTrips: 300 })) && !('triluxTrips' in L({ triluxTrips: '33' }));
+})());
 {
   const k = cleanSession({ id: 'visit-0009-abcd', casino: 'hippodrome', played_on: '2026-12-24', net: 350, net_source: 'card',
     lookups: [{ cards: ['10', '9'], up: '6', answer: 'S', money: 400, side_money: -50 }, { cards: ['10', '6'], up: '10', answer: 'H', money: 'x' }] });

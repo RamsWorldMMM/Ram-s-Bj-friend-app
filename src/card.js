@@ -22,8 +22,9 @@ const F = globalThis.BJFCardFigures;
 
 /* What each side bet loses on average per £100 on a full six-deck shoe, and
    the main bet played to the chart: the app's own engine (public/table/
-   advisor.js); tests/card.test.mjs fails if these ever differ from it. */
-export const SIDE_COST_PER_100 = { pairs: 5.79, trilux: 5.99, super3: 11.07 };
+   advisor.js; TriLux at the Hippodrome's 33 to 1 from figures.js sideEdges,
+   v1.4.109); tests/card.test.mjs fails if these ever differ from them. */
+export const SIDE_COST_PER_100 = { pairs: 5.79, trilux: 4.41, super3: 11.07 };
 export const MAIN_COST_PER_100 = 0.68;
 
 const SIDES = [['pairs', 'Pairs'], ['trilux', 'TriLux'], ['super3', 'Super3']];

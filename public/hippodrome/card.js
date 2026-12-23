@@ -92,10 +92,12 @@
     return (v.soft ? 'Soft ' : 'Hard ') + v.total + (cards.length > 2 ? ', ' + cards.length + ' cards' : '') + ' v ' + u;
   }
 
-  /* The side bets as this app settles them (index.html sideSettlement). */
+  /* The side bets as this app settles them (index.html sideSettlement), but
+     TriLux three of a kind at 33 to 1 as the Hippodrome publishes it (v1.4.109;
+     the practice game pays 30). */
   var SIDE = {
     pairs: [['Perfect pair (same rank and suit)', 30], ['Colour pair (same rank and colour)', 10], ['Mixed pair (same rank, red and black)', 5]],
-    trilux: [['Mini Royal (suited A-K-Q)', 100], ['Straight flush', 35], ['Three of a kind', 30], ['Straight', 10], ['Flush', 5]],
+    trilux: [['Mini Royal (suited A-K-Q)', 100], ['Straight flush', 35], ['Three of a kind', 33], ['Straight', 10], ['Flush', 5]],
     super: [['Suited three of a kind', 270], ['Straight flush', 180], ['Three of a kind', 90]],
   };
 
@@ -127,7 +129,7 @@
     var x = classifyThree(cards);
     if (x.miniRoyal) return { name: 'Mini Royal', mult: 100 };
     if (x.straightFlush) return { name: 'Straight flush', mult: 35 };
-    if (x.trips) return { name: 'Three of a kind', mult: 30 };
+    if (x.trips) return { name: 'Three of a kind', mult: 33 };
     if (x.straight) return { name: 'Straight', mult: 10 };
     if (x.flush) return { name: 'Flush', mult: 5 };
     return { name: 'No qualifying hand', mult: 0 };

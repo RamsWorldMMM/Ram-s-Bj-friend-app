@@ -15,8 +15,12 @@ console.log('\nTHE COST FIGURES ARE THE ENGINE\'S');
   vm.runInContext(readFileSync(new URL('../public/table/advisor.js', import.meta.url), 'utf8'), ctx);
   const A = ctx.BJFAdvisor, shoe = A.newShoe(6), sb = A.sideBets(shoe);
   const p = (x) => Math.round(-x * 10000) / 100;
-  ok('Pairs £5.79, TriLux £5.99, Super3 £11.07 of every £100 (advisor.js)', SIDE_COST_PER_100.pairs === p(sb.pairs) && SIDE_COST_PER_100.trilux === p(sb.trilux)
-    && SIDE_COST_PER_100.super3 === p(sb.super), JSON.stringify([p(sb.pairs), p(sb.trilux), p(sb.super)]));
+  ok('Pairs £5.79, Super3 £11.07 of every £100 (advisor.js)', SIDE_COST_PER_100.pairs === p(sb.pairs) && SIDE_COST_PER_100.super3 === p(sb.super), JSON.stringify([p(sb.pairs), p(sb.super)]));
+  // TriLux three of a kind pays 33 to 1 at the Hippodrome (v1.4.109); the game's engine pays 30.
+  const C = globalThis.BJFCardFigures, E = C.sideEdges(), trips = C.chances().trips;
+  ok('TriLux £4.41 of every £100 at the Hippodrome\'s 33 to 1 (figures.js, the card\'s own exact figures)', SIDE_COST_PER_100.trilux === p(E.trilux) && C.SIDE_COST_PER_100.trilux === p(E.trilux), String(p(E.trilux)));
+  ok('…the engine\'s £5.99 at 30 to 1, less 3 × the chance of three of a kind (1 in 190)', Math.abs(-sb.trilux - 3 * trips - -E.trilux) < 1e-6 && p(sb.trilux) === 5.99 && Math.floor(1 / trips) === 190,
+    JSON.stringify([-sb.trilux, 3 * trips, -E.trilux]));
   ok('the main bet played to the chart: £0.68 of every £100', MAIN_COST_PER_100 === p(A.edge(shoe)), String(p(A.edge(shoe))));
 }
 
@@ -86,11 +90,11 @@ console.log('\nWHERE THE MONEY GOES (v1.4.51): costs over time, not tonight\'s l
   ok('…each says which way it leans: 16 v 10 stood is too cautious, hitting 20 too aggressive', G.played_differently[1].leaning === 'too cautious' && G.played_differently[0].leaning === 'too aggressive'
     && G.leaning.too_cautious === 2 && G.leaning.too_aggressive === 1, JSON.stringify(G.leaning));
   ok('the house edge on £3,900 of main bets over 7 box-rounds: £26.52', W.from_the_house_edge_on_main_bets === 26.52 && W.main_bet_average === 557.14, JSON.stringify(W));
-  ok('…mistakes £900.54; side bets £23.36 (Pairs £17.37, TriLux £5.99)', W.from_mistakes === 900.54 && W.from_side_bets === 23.36
-    && W.side_bets_each.pairs === 17.37 && W.side_bets_each.trilux === 5.99, JSON.stringify(W));
-  ok('…in all £950.42 expected; mistakes 95% of it', W.expected_cost_this_session === 950.42 && W.share_pct.mistakes === 95 && W.share_pct.house_edge === 3 && W.share_pct.side_bets === 2, JSON.stringify(W.share_pct));
-  ok('…he is +£3,000: £3,950.42 of luck', W.actual_result === 3000 && W.luck === 3950.42);
-  ok('…per round: house £3.79, mistakes £128.65, side bets £3.34', JSON.stringify(W.per_round) === '{"house_edge":3.79,"mistakes":128.65,"side_bets":3.34}', JSON.stringify(W.per_round));
+  ok('…mistakes £900.54; side bets £21.78 (Pairs £17.37, TriLux £4.41 at 33 to 1)', W.from_mistakes === 900.54 && W.from_side_bets === 21.78
+    && W.side_bets_each.pairs === 17.37 && W.side_bets_each.trilux === 4.41, JSON.stringify(W));
+  ok('…in all £948.84 expected; mistakes 95% of it', W.expected_cost_this_session === 948.84 && W.share_pct.mistakes === 95 && W.share_pct.house_edge === 3 && W.share_pct.side_bets === 2, JSON.stringify(W.share_pct));
+  ok('…he is +£3,000: £3,948.84 of luck', W.actual_result === 3000 && W.luck === 3948.84);
+  ok('…per round: house £3.79, mistakes £128.65, side bets £3.11', JSON.stringify(W.per_round) === '{"house_edge":3.79,"mistakes":128.65,"side_bets":3.11}', JSON.stringify(W.per_round));
   ok('…and one normal swing of the main result over these rounds: £1,695.17', W.normal_swing_of_the_main_result === 1695.17, String(W.normal_swing_of_the_main_result));
   ok('unpriced (older) decisions still count, just without a £', cardFacts([night]).session.played_differently[0].cost_each === null);
 }
@@ -172,13 +176,31 @@ console.log('\nTHE BET ADVISOR (v1.4.74)');
   ok('£1,500 main: TriLux £50 and Super3 £25 both Maintain (each costs less a round than the main bet)', by('trilux').advice === 'Maintain' && by('super3').advice === 'Maintain',
     JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])));
   A = C.advise(calm, [calm], { main: 200, pairs: 100, trilux: 100, super3: 100 });
-  ok('one rule for every side bet, no "Remove" beside "Reduce": £200 main → Pairs £20, TriLux £20, Super3 £10', ['pairs', 'trilux', 'super3'].every((k) => by(k).advice === 'Reduce')
-    && by('pairs').to === 20 && by('trilux').to === 20 && by('super3').to === 10, JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])));
+  ok('one rule for every side bet, no "Remove" beside "Reduce": £200 main → Pairs £20, TriLux £30 (33 to 1), Super3 £10', ['pairs', 'trilux', 'super3'].every((k) => by(k).advice === 'Reduce')
+    && by('pairs').to === 20 && by('trilux').to === 30 && by('super3').to === 10, JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])));
   A = C.advise(calm, [calm], { main: 50, pairs: 10, trilux: 100, super3: 100 });
   ok('…never below £5 (a £50 main: £5 each)', ['pairs', 'trilux', 'super3'].every((k) => by(k).to === 5), JSON.stringify(A.bets.map((b) => [b.key, b.advice, b.to])));
   A = C.advise(calm, [calm], { main: 400, pairs: 0, trilux: 0, super3: 100 });
   ok('Super3 without TriLux: Remove (it does nothing)', by('super3').advice === 'Remove');
   ok('it never says raise anything', ![C.advise(calm, [calm], { main: 50, pairs: 5, trilux: 5, super3: 5 })].some((x) => x.bets.some((b) => /raise|increase/i.test(b.advice))));
+  // The £50 floor (v1.4.109): the card's lowest main bet, so the advice never goes below it.
+  ok('the floor is the Bets tab\'s lowest main bet: £50', C.MAIN_MIN === 50 && /MAIN_MIN = 50\b/.test(readFileSync(new URL('../public/hippodrome/app.js', import.meta.url), 'utf8')));
+  const low = mk([{ main: 50, money: -50 }, { main: 100, money: -100 }, { main: 50, money: 50 }]);
+  A = C.advise(low, [low], { main: 50 });
+  ok('at £50 after raising once after a loss: Maintain, "Stay at £50, the lowest main bet", never £25', by('main').advice === 'Maintain' && by('main').to == null
+    && /a loss does not make the next hand likelier to win\. Stay at £50, the lowest main bet\./.test(by('main').reasons.join(' ')) && !/£25/.test(by('main').reasons.join(' ')), JSON.stringify(by('main')));
+  A = C.advise(low, [low], { main: 75 });
+  ok('…at £75: Reduce to £50, not £40', by('main').advice === 'Reduce' && by('main').to === 50 && /Go back to £50\./.test(by('main').reasons.join(' ')), JSON.stringify(by('main')));
+  const old25 = mk([{ main: 25, money: 25 }, { main: 25, money: -25 }, { main: 25, money: 25 }, { main: 25, money: -25 }, { main: 25, money: 25 }, { main: 100, money: 100 }]);
+  A = C.advise(old25, [old25], { main: 100 });
+  ok('…a session that began at £25 (before the £50 chips): bets creeping up go back to £50, not £25', by('main').advice === 'Reduce' && by('main').to === 50 && /back to £50 on the main/.test(by('main').reasons.join(' ')), JSON.stringify(by('main')));
+  ok('…a raise straight after a loss above the floor still goes back to where he started (£400 → £3,000: £400)', (() => { const up = mk([{ main: 400, money: -400 }, { main: 3000, money: -3000 }]); return C.advise(up, [up], { main: 3000 }).bets[0].to === 400; })());
+  // TriLux three of a kind (v1.4.109): 33 to 1 when saved at the Hippodrome's 33, 30 for rounds saved before (their side_money says 30).
+  const trips = (x) => C.sideOf({ bet: { main: 50, trilux: 100 }, side: { trilux: 'Three of a kind' }, ...x }, 'trilux');
+  ok('TriLux three of a kind: +£3,300 on £100 at 33 to 1; a round saved before 1.4.109 stays +£3,000', trips({ triluxTrips: 33 }).net === 3300 && trips({}).net === 3000 && trips({ triluxTrips: 30 }).net === 3000,
+    JSON.stringify([trips({ triluxTrips: 33 }), trips({})]));
+  ok('…every other TriLux hand as before: straight 10, flush 5, Mini Royal 100', C.sideOf({ bet: { trilux: 10 }, side: { trilux: 'Straight' } }, 'trilux').net === 100
+    && C.sideOf({ bet: { trilux: 10 }, side: { trilux: 'Flush' } }, 'trilux').net === 50 && C.sideOf({ bet: { trilux: 10 }, side: { trilux: 'Mini Royal' } }, 'trilux').net === 1000);
   // Chasing: main raised after losing rounds.
   const chase = mk([{ main: 400, money: -400 }, { main: 800, money: -800 }, { main: 1500, money: -1500 }, { main: 3000, money: -3000 }]);
   A = C.advise(chase, [chase], { main: 3000 });

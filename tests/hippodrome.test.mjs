@@ -69,7 +69,9 @@ ok('21 and blackjack: nothing to decide', d(['AS', 'KH'], '6D') === 'S' && d(['7
 console.log('\nSIDE BETS — as the game settles them');
 const sideLine = (name) => html.match(new RegExp(`function ${name}\\(cards\\)\\{[^\\n]*`))[0];
 const mults = (line) => [...line.matchAll(/mult:(\d+)/g)].map((m) => Number(m[1])).filter((x) => x > 0);
-ok('TriLux pays as the game: 100, 35, 30, 10, 5', JSON.stringify(H.SIDE.trilux.map((r) => r[1])) === JSON.stringify(mults(sideLine('triluxOutcome'))), JSON.stringify(mults(sideLine('triluxOutcome'))));
+// TriLux three of a kind: 33 to 1 at the Hippodrome (its published table, v1.4.109); the game pays 30. Everything else as the game.
+ok('TriLux pays as the game, but three of a kind 33 (the Hippodrome): 100, 35, 33, 10, 5', JSON.stringify(mults(sideLine('triluxOutcome'))) === '[100,35,30,10,5]'
+  && JSON.stringify(H.SIDE.trilux.map((r) => r[1])) === '[100,35,33,10,5]', JSON.stringify([H.SIDE.trilux.map((r) => r[1]), mults(sideLine('triluxOutcome'))]));
 ok('Super3 pays as the game: 270, 180, 90', JSON.stringify(H.SIDE.super.map((r) => r[1])) === JSON.stringify(mults(sideLine('superOutcome'))));
 ok('Pairs pays as the game: 30, 10, 5', /Perfect pair',mult:30/.test(html) && /Colour pair',mult:10/.test(html) && /Mixed pair',mult:5/.test(html)
   && JSON.stringify(H.SIDE.pairs.map((r) => r[1])) === '[30,10,5]');
@@ -98,11 +100,12 @@ console.log('\nSIDE BETS ON CARDS HE TYPES IN (v1.4.39) — every combination, a
       n3++;
       if (!game.G) continue;
       const mine = [H.triluxOutcome([a, b, c]), H.superOutcome([a, b, c])], theirs = [game.G.triluxOutcome([g(a), g(b), g(c)]), game.G.superOutcome([g(a), g(b), g(c)])];
+      if (theirs[0].name === 'Three of a kind' && theirs[0].mult === 30) theirs[0] = { ...theirs[0], mult: 33 };   // the Hippodrome's 33 to 1
       if (mine[0].name !== theirs[0].name || mine[0].mult !== theirs[0].mult || mine[1].name !== theirs[1].name || mine[1].mult !== theirs[1].mult) { threeOff++; first = first || J([a, b, c]); }
     }
   }
   ok('Pairs: all 2,704 two-card combinations settle as in the game', !!game.G && pairsOff === 0, `${pairsOff} differ, e.g. ${first}`);
-  ok(`TriLux and Super3: all ${n3.toLocaleString('en-GB')} three-card combinations settle as in the game`, !!game.G && threeOff === 0, `${threeOff} differ, e.g. ${first}`);
+  ok(`TriLux and Super3: all ${n3.toLocaleString('en-GB')} three-card combinations settle as in the game (three of a kind at 33)`, !!game.G && threeOff === 0, `${threeOff} differ, e.g. ${first}`);
   ok('a K and a Q are not a pair for the side bet (they are for the play)', H.pairOutcome([{ r: 'K', s: 'H' }, { r: 'Q', s: 'H' }]).name === 'No pair' && H.pairKey(['KH', 'QH']) === '10,10');
   ok('Q, K, A of one suit: TriLux Mini Royal 100, Super3 straight flush 180', H.triluxOutcome([{ r: 'Q', s: 'S' }, { r: 'K', s: 'S' }, { r: 'A', s: 'S' }]).mult === 100
     && H.superOutcome([{ r: 'Q', s: 'S' }, { r: 'K', s: 'S' }, { r: 'A', s: 'S' }]).mult === 180);

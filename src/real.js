@@ -94,6 +94,8 @@ export function cleanSession(raw) {
         // What it cost against the card's play, per £1 bet (the engine's figure, v1.4.51).
         ...(x && num(x.ev_cost) != null && num(x.ev_cost) >= 0 && num(x.ev_cost) <= 10 ? { ev_cost: num(x.ev_cost) } : {}),
       })).filter((x) => x.cards.length >= 2 && x.answer && x.did) } : {}),
+      // A TriLux three of a kind settled at the Hippodrome's 33 to 1 (v1.4.109); without it, 30.
+      ...(l.triluxTrips === 33 ? { triluxTrips: 33 } : {}),
       // Suits where he tapped them, and what the side bets paid (v1.4.39).
       ...(Array.isArray(l.suits) && l.suits.some((x) => SUITS.includes(x)) ? { suits: l.suits.slice(0, 8).map((x) => (SUITS.includes(x) ? x : '')) } : {}),
       ...(SUITS.includes(l.up_suit) ? { up_suit: l.up_suit } : {}),

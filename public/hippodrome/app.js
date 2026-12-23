@@ -105,6 +105,8 @@
           entry.side = {};
           if (sb.pairs) entry.side.pairs = sb.pairs.name;
           if (sb.trilux) entry.side.trilux = sb.trilux.name;
+          // Settled at the Hippodrome's 33 to 1 (v1.4.109): older entries were 30.
+          if (sb.trilux && sb.trilux.mult === 33) entry.triluxTrips = 33;
           if (sb.super3) entry.side.super3 = sb.super3.name;
           if (!Object.keys(entry.side).length) delete entry.side;
         }
@@ -718,7 +720,7 @@
     // Each bet with his stake, then what it did: "Pairs £200 · Colour pair · won £2,000" or "lost".
     var one = function (label, o, stake) {
       return '<span class="sb ' + (o.mult ? 'sb-win' : 'sb-lost') + '" title="' + esc(o.name) + '"><b>' + label + ' ' + money(stake) + '</b>'
-        + (o.mult ? esc(o.name) + ' · won ' + money(stake * o.mult) + (label === 'TriLux' && o.name === 'Three of a kind' ? '*' : '') : 'lost') + '</span>';
+        + (o.mult ? esc(o.name) + ' · won ' + money(stake * o.mult) : 'lost') + '</span>';   // TriLux three of a kind 33 to 1, the Hippodrome's (v1.4.109): no more "*"
     };
     var waiting = (pl.trilux && !x.trilux) ? '<span class="sb muted"><b>' + (pl.super3 ? 'TriLux, Super3' : 'TriLux') + '</b>tap the dealer\'s suit</span>' : '';
     return '<div class="side-line" id="sideLine" aria-label="Side bets">'
@@ -1854,7 +1856,8 @@
   }
   function renderSide() {
     var e = null, edge = null;
-    try { var shoe = A.newShoe(6); e = A.sideBets(shoe); edge = A.edge(shoe); } catch (x) { e = null; }
+    // The side bets' cost from the card's own exact figures (TriLux at the Hippodrome's 33 to 1, v1.4.109).
+    try { var shoe = A.newShoe(6); e = F.sideEdges(); edge = A.edge(shoe); } catch (x) { e = null; }
     var c = function (r, st) { return '<span class="ex ' + (H.isRed(st) ? 'red' : 'black') + '">' + r + H.SUIT_ICON[st] + '</span>'; };
     var table = function (rows) {
       return '<table class="list sidetable"><tr><th>Hand</th><th>For example</th><th>Pays</th></tr>'
@@ -1898,15 +1901,15 @@
       + '<h3>TriLux</h3><p><b>Your two cards and the dealer\'s face-up card</b>, read as a three-card poker hand. Anything else loses the bet.</p>'
       + table([['Mini Royal', 'Q, K, A of one suit: ' + c('Q', 'S') + ' ' + c('K', 'S') + ' ' + c('A', 'S'), '100 to 1'],
         ['Straight flush', 'in a row, one suit: ' + c('7', 'H') + ' ' + c('8', 'H') + ' ' + c('9', 'H'), '35 to 1'],
-        ['Three of a kind', c('7', 'C') + ' ' + c('7', 'H') + ' ' + c('7', 'S'), '30 to 1 *'],
+        ['Three of a kind', c('7', 'C') + ' ' + c('7', 'H') + ' ' + c('7', 'S'), '33 to 1 *'],
         ['Straight', 'in a row: ' + c('7', 'C') + ' ' + c('8', 'D') + ' ' + c('9', 'S'), '10 to 1'],
         ['Flush', 'one suit: ' + c('2', 'H') + ' ' + c('9', 'H') + ' ' + c('K', 'H'), '5 to 1']])
-      + '<p class="note">* Your reckoner card says 33 to 1: check the felt. An Ace counts high or low (Q-K-A and A-2-3 are both in a row).</p>'
+      + '<p class="note">* As the Hippodrome publishes it (the practice game pays 30 to 1). An Ace counts high or low (Q-K-A and A-2-3 are both in a row).</p>'
       + cost('TriLux', e && e.trilux)
       + '<h3>Super3</h3><p>Only <b>with TriLux</b>, on the same three cards.</p>'
       + table([['Suited three of a kind', c('7', 'D') + ' ' + c('7', 'D') + ' ' + c('7', 'D'), '270 to 1'],
         ['Straight flush', c('7', 'H') + ' ' + c('8', 'H') + ' ' + c('9', 'H'), '180 to 1'], ['Three of a kind', c('7', 'C') + ' ' + c('7', 'H') + ' ' + c('7', 'S'), '90 to 1']])
-      + cost('Super3', e && e.super)
+      + cost('Super3', e && e.super3)
       + '<h3>Are they worth it?</h3><p>All three cost more than the main bet'
       + (edge != null ? ' (played to the chart, the casino keeps only about ' + pounds(-edge * 100) + ' of every £100 on it)' : '')
       + '. A big win is luck, not a reason to raise them.</p>';
@@ -1944,16 +1947,13 @@
     return out;
   }
   var SIDE_LABEL = { pairs: 'Pairs', trilux: 'TriLux', super3: 'Super3' };
-  var SIDE_PAYS = { pairs: { 'Perfect pair': 30, 'Colour pair': 10, 'Mixed pair': 5 },
-    trilux: { 'Mini Royal': 100, 'Straight flush': 35, 'Three of a kind': 30, Straight: 10, Flush: 5 },
-    super3: { 'Suited trips': 270, 'Straight flush': 180, 'Three of a kind': 90 } };
   function sidesOf(e) {
     var out = [];
     ['pairs', 'trilux', 'super3'].forEach(function (k) {
       var st = e.bet && e.bet[k], name = e.side && e.side[k];
       if (!st || !name) return;
-      var m = SIDE_PAYS[k][name] || 0;
-      out.push({ label: SIDE_LABEL[k], stake: st, name: name, net: m ? st * m : -st });
+      // What it paid, from the one paytable (figures.js; a three of a kind saved before v1.4.109 at 30 to 1).
+      out.push({ label: SIDE_LABEL[k], stake: st, name: name, net: F.sideOf(e, k).net });
     });
     return out;
   }

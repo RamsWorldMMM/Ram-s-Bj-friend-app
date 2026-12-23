@@ -71,10 +71,10 @@ ok('chart: four tables, A,7 v 2 = D, 11 v 10 = H', await page.evaluate(() => {
 }));
 await page.click('[data-tab="side"]');
 const side = await page.textContent('#tab-side');
-ok('side bets: what each costs, plainly (Pairs £5.79, TriLux £5.99, Super3 £11.07 of every £100)', /about £5\.79 of every £100 you put on Pairs/.test(side)
-  && /about £5\.99 of every £100 you put on TriLux/.test(side) && /about £11\.07 of every £100 you put on Super3/.test(side), side.slice(0, 300));
-ok('…each bet explained with cards (Perfect pair 7♦ 7♦), and the 33 vs 30 TriLux question flagged', /your first two cards are a pair/.test(side) && /same suit: 7♦ 7♦/.test(side)
-  && /30 to 1 \*/.test(side) && /33 to 1: check the felt/.test(side));
+ok('side bets: what each costs, plainly (Pairs £5.79, TriLux £4.41 at the Hippodrome\'s 33 to 1, Super3 £11.07 of every £100)', /about £5\.79 of every £100 you put on Pairs/.test(side)
+  && /about £4\.41 of every £100 you put on TriLux/.test(side) && /about £11\.07 of every £100 you put on Super3/.test(side), side.slice(0, 300));
+ok('…each bet explained with cards (Perfect pair 7♦ 7♦), and TriLux three of a kind 33 to 1 as the Hippodrome publishes it', /your first two cards are a pair/.test(side) && /same suit: 7♦ 7♦/.test(side)
+  && /Three of a kind7♣ 7♥ 7♠33 to 1 \*/.test(side) && /\* As the Hippodrome publishes it \(the practice game pays 30 to 1\)/.test(side) && !/check the felt|30 to 1 \*/.test(side), side.slice(side.indexOf('TriLux'), side.indexOf('TriLux') + 600));
 ok('…with the bet panel: Box 1, main wager and three side bets, all £0 at first', !!(await page.$('#betCard'))
   && (await page.$$eval('#betCard .bval', (i) => i.map((x) => x.dataset.bfield + '=' + x.value).join())) === 'main=0,pairs=0,trilux=0,super3=0'
   && (await page.$$eval('#betCard [data-bset="main"]', (b) => b.map((x) => x.textContent).join())) === '£50,£100,£200,£400,£700,£1,500'
@@ -461,11 +461,12 @@ ok('…drawn like the practice game\'s cards: rank and suit in the corner, the s
 }));
 ok('…Pairs: Perfect pair, pays 30 to 1; TriLux and Super3 wait for the dealer\'s suit', /Pairs £200 Perfect pair · won £6,000/.test(await sideT()) && /TriLux, Super3 tap the dealer's suit/.test(await sideT()), await sideT());
 await KS('dealer', '7', 'D');
-ok('the dealer\'s 7♦: TriLux Three of a kind 30 to 1, Super3 Suited trips 270 to 1', /TriLux £100 Three of a kind · won £3,000\*/.test(await sideT()) && /Super3 £100 Suited trips · won £27,000/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
+ok('the dealer\'s 7♦: TriLux Three of a kind 33 to 1 (the Hippodrome\'s), Super3 Suited trips 270 to 1', /TriLux £100 Three of a kind · won £3,300(?!\*)/.test(await sideT()) && /Super3 £100 Suited trips · won £27,000/.test(await sideT()) && (await dealerC()) === 'red:7♦', await sideT());
 ok('…the play does not care about suits: 7, 7 v 7, Split', /^Split/.test(await ans()), await ans());
 e = await lastE();
 ok('saved with the suits, the dealer\'s suit and the side bets', e.suits.join() === 'D,D' && e.up_suit === 'D' && e.side.pairs === 'Perfect pair'
   && e.side.trilux === 'Three of a kind' && e.side.super3 === 'Suited trips', J(e));
+ok('…the TriLux three of a kind marked as settled at 33 to 1, its £ to match (£6,000 + £3,300 + £27,000)', e.triluxTrips === 33 && e.side_money === 36300, J(e));
 await page.click('#clearBtn');
 await KS('you', 'K', 'H');
 await KS('you', 'Q', 'H');
