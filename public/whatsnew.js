@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.110',
+      date: '23 December 2026',
+      items: [
+        { kind: 'fix', text: 'Hippodrome card: a blackjack against a 10 or an Ace waits for the dealer\'s second card. Lookup now says "Main bet pending · Enter the dealer\'s second card" and moves to the dealer\'s keys, and Analysis shows the round as Pending instead of a total that leaves your main bet out.' },
+        { kind: 'add', text: 'Analysis: a round still waiting for its result says "Round incomplete", with what the side bets made so far. "Complete round" takes you back to it; for an older blackjack, pick the dealer\'s second card there and it is settled (a push if it was an Ace).' },
+      ],
+    },
+    {
       version: '1.4.109',
       date: '23 December 2026',
       items: [
