@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.116',
+      date: '23 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: after 30 minutes without a tap it asks "Are you still playing?". Continue Session carries on; End Session keeps an unfinished round under Analysis and opens Analysis. Today\'s rounds stay together either way, so your stop point still counts them.' },
+        { kind: 'add', text: 'Analysis: the advice each round gave you is kept on this phone, exactly as it was shown: the latest round at the top, and "View round advice" on every round.' },
+      ],
+    },
+    {
       version: '1.4.115',
       date: '23 December 2026',
       items: [
