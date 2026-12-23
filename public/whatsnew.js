@@ -30,6 +30,15 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.108',
+      date: '23 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: "Before you deal" at the top of Lookup until your first card of the day: your habit hands from practice (the ones you most often play off the chart, with the chart\'s play), today\'s stop point, and that every round is a new deal. Tap Got it to put it away for the day.' },
+        { kind: 'add', text: 'After a losing round, the Quick advisor starts with "Take a breath before the next bet": on the first loss of a session and after three in a row, with your own practice figures when they show you rush after a loss.' },
+        { kind: 'add', text: 'Chart tab: your habit hands are ringed. Analysis tab: "Your habits" from your practice games: how often you play off the chart, the hands to remember, how you play after a loss and after a win, and the side bets\' share of your money and of what the table costs you.' },
+      ],
+    },
+    {
       version: '1.4.107',
       date: '23 December 2026',
       items: [
