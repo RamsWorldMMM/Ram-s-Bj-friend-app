@@ -30,6 +30,16 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.106',
+      date: '23 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: the round pop-up has two tabs. "Quick advisor" says what to do next: your result, a note with your mistakes and how many boxes to play, each box with its next-round advice, and the session call. "Behind the Advice" says why: each bet\'s reason, this round\'s details (what was out, your pattern, your limits) and, under "Why this advice?", experimental estimates that have no proven edge and never change the advice.' },
+        { kind: 'change', text: 'Side bets: one limit for all of them together. They may cost no more a round than your main bet, and the costliest per £1 is cut first, so TriLux and Super3 are often removed and Pairs is cut to fit.' },
+        { kind: 'change', text: 'Hippodrome card, Lookup: "Your bets · Change bets" now sits under the advice. While the call is Take a break or Stop for today, no bet advice is shown.' },
+        { kind: 'add', text: 'Practice game: after each round, "Behind the Advice" shows each side bet\'s chance from the cards left in this shoe, for learning only.' },
+      ],
+    },
+    {
       version: '1.4.105',
       date: '22 December 2026',
       items: [
