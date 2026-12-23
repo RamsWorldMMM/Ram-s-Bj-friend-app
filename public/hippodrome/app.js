@@ -1001,6 +1001,7 @@
     d.innerHTML = '<div class="sheet-box pop-box" role="dialog" aria-label="Round finished">'
       + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
+      + plan.feedback
       + riskHTML(plan.risk)
       + popBoxesHTML(plan)
       + review
@@ -1072,15 +1073,81 @@
   function boxAdvice(n, out, A2, offNow, stopAt) {
     if (n <= 1) return { advice: 'Keep 1 box', why: 'One box: the fewest decisions and the least out a round.' };
     var drop = 'Drop to ' + (n - 1) + ' box' + (n - 1 === 1 ? '' : 'es');
-    if (A2.recent_mistakes >= 3) return { advice: drop, why: A2.recent_mistakes + ' plays off the card in your last 10 rounds: fewer boxes, fewer decisions.' };
-    if (offNow >= 2) return { advice: drop, why: offNow + ' mistakes this round across ' + n + ' boxes.' };
-    if (stopAt && out >= stopAt / 4) return { advice: drop, why: money(out) + ' out a round is a quarter of your stop point (' + money(stopAt) + ').' };
+    var reasons = [];
+    if (A2.recent_mistakes >= 3 || offNow >= 2)
+      reasons.push((A2.recent_mistakes >= 3 ? 'After three recent mistakes' : 'After two mistakes this round') +
+        ', drop a box to simplify your decisions.');
+    if (stopAt && out >= stopAt / 4)
+      reasons.push('You put out ' + money(out) + (out > stopAt / 4 ? ', above' : ', at') + ' the ' + money(stopAt / 4) + ' threshold (¼ of your stop limit).');
+    if (reasons.length) return { advice: drop, why: reasons.join(' ') };
     return { advice: 'Keep ' + n + ' boxes', why: 'Your play and what you put out are steady. Winning is no reason to add one.' };
   }
   function adviceSnap(A2, bx) {
     var bets = {};
     A2.bets.forEach(function (b) { bets[b.key] = b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : ''); });
     return { verdict: A2.verdict, boxes: bx.advice, bets: bets };
+  }
+  function feedbackHTML(plan, off, decisions) {
+    var session = plan.session, n = Math.min(session.rounds, 10);
+    var history = (session.recent_errors || []).filter(function (e) { return e.id !== look.roundId; });
+    var current = (session.recent_errors || []).find(function(e){ return e.id === look.roundId; });
+    var title = plan.paused ? session.verdict : plan.boxes.advice;
+    var text = '<section class="ram-note" aria-label="Your round feedback"><small>RAM · NEXT ROUND</small>'
+      + '<strong>' + esc(title) + '</strong>';
+    if (plan.paused) text += '<p>' + esc(session.why.join(' ')) + '</p>';
+    if (!off.length) text += '<p>' + (decisions ? 'You followed the chart on every decision this round.' : 'No decision was recorded this round.') + '</p>';
+    var lead = session.recent_mistakes;
+    if (off.length && !current) text += '<p>This round is shown separately from the checked history.</p>';
+    if (lead) text += '<b>' + lead + (lead === 1 ? ' mistake in ' : ' mistakes in ') + n
+      + (n === 1 ? ' checked round' : ' checked rounds') + '</b>';
+    function describe(e) {
+      var st = e.st;
+      var spot = (st.situation || 'Recorded hand').replace(/^Pair of 10s v /,'20 v ').replace(' v ', ' against ');
+      var move = PAST[st.did] || st.did, right = H.NAMES[st.answer] || st.answer;
+      var where = (e.no ? 'Round ' + e.no : current ? 'Round ' + current.no + ' · now' : 'This round') + ' · Box ' + e.box + (e.hand ? ' · Hand ' + e.hand : '');
+      return '<li><small>' + esc(where) + '</small>' + esc(spot) + ' · ' +
+        esc(st.implied ? 'Stood (inferred)' : 'You ' + move) + '. <b>' + esc(right) + '.</b></li>';
+    }
+    var entries = off.concat(history.slice().reverse());
+    // Count the same situation, actual move and chart answer together.
+    // Keep separate mistakes against different dealer upcards distinct.
+    var repeats = new Map();
+    entries.forEach(function (e) {
+      var st = e.st;
+      if (!st.situation) return;
+      var key = JSON.stringify([st.situation,st.did,st.answer]);
+      var group = repeats.get(key) || {st:st, count:0};
+      group.count++;
+      repeats.set(key,group);
+    });
+    var repeated = Array.from(repeats.values()).sort(function(a,b){ return b.count-a.count; })[0];
+    if (repeated && repeated.count > 1) {
+      var st = repeated.st;
+      var spot = st.situation.replace(/^Pair of 10s v /,'20 against ').replace(' v ', ' against ');
+      text += '<p>' + esc(spot) + ' · ' + esc(PAST[st.did] || st.did) +
+        (repeated.count === 2 ? ' twice' : ' ' + repeated.count + ' times') +
+        '. Next time, <b>' + esc((H.NAMES[st.answer] || st.answer).toLowerCase()) + '</b>.</p>';
+    }
+    if (entries.length) {
+      text += '<ul>' + entries.slice(0,3).map(describe).join('') + '</ul>';
+      if (entries.length > 3) text += '<details><summary>Show ' + (entries.length-3)
+        + ' more mistakes</summary><ul>' + entries.slice(3).map(describe).join('') + '</ul></details>';
+    }
+    if (!plan.paused) {
+      text += '<p>' + esc(plan.boxes.why) + '</p>';
+      if (plan.risk && plan.risk.changes.length) text += '<p><b>Side bets</b> · The cuts below follow the main bet’s expected cost of '
+        + money(plan.risk.cap) + ' per round.</p>';
+      plan.played.forEach(function(i) {
+        if (i === plan.drop) return;
+        plan.byBox[i].bets.forEach(function(b) {
+          if (b.advice !== 'Reduce' && b.advice !== 'Remove') return;
+          if (b.key !== 'main' && !b.reasons.some(function(r){ return /raised|after it paid/i.test(r); })) return;
+          text += '<p>Box ' + (i+1) + ' · ' + esc(b.label + ' · ' + actionText(b)) + '. '
+            + esc(b.reasons.find(function(r){ return /raised|after it paid|what you started/i.test(r); }) || b.reasons[0]) + '</p>';
+        });
+      });
+    }
+    return text + '</section>';
   }
   function riskHTML(risk) {
     if (!risk || (!risk.before && !risk.changes.length)) return '';
@@ -1134,12 +1201,12 @@
       if (!b.hands[0].cards.length) return;
       nBox += 1;
       var m = mainOf(b), x = stakeOf(i);
-      b.hands.forEach(function (h) {
+      b.hands.forEach(function (h, j) {
         main += m * (h.doubled ? 2 : 1);
         stepsOf(h).forEach(function (st) {
           all += 1;
           if (st.did === st.answer) ok += 1;
-          else off.push({ st: st, cost: typeof st.ev_cost === 'number' && m ? st.ev_cost * m : null });
+          else off.push({ box:i+1, hand:b.hands.length>1 ? j+1 : null, st: st, cost: typeof st.ev_cost === 'number' && m ? st.ev_cost * m : null });
         });
       });
       side += (x.pairs || 0) + (x.trilux || 0) + (x.trilux ? x.super3 || 0 : 0);
@@ -1155,6 +1222,7 @@
       bx.why += ' Leave Box ' + (plan.drop + 1) + ' out.';
     }
     if (!plan.paused && F.combine) plan.risk = F.combine(plan.byBox, plan.played, plan.drop);
+    plan.feedback = feedbackHTML(plan, off, all);
     var row = function (label, body, id) { return '<div class="rv-row"' + (id ? ' id="' + id + '"' : '') + '><b>' + label + '</b><span>' + body + '</span></div>'; };
     var html = '<div class="pop-review" id="popReview">';
     // What was out this round.
@@ -1167,7 +1235,7 @@
     }).join(', ');
     html += row('Decisions', dec, 'rvDec');
     // How many boxes.
-    html += row('Boxes', '<span class="cs-chip ' + (plan.paused || /^Drop/.test(bx.advice) ? 'c-reduce' : 'c-maintain') + '">' + esc(bx.advice) + '</span> ' + esc(bx.why), 'rvBoxes');
+    html += row('Boxes', '<span class="cs-chip ' + (plan.paused || /^Drop/.test(bx.advice) ? 'c-reduce' : 'c-maintain') + '">' + esc(bx.advice) + '</span>', 'rvBoxes');
     // What changed in the advice since the last round, and why.
     var now = adviceSnap(A2, bx), prev = null;
     try { prev = JSON.parse(localStorage.getItem(LASTADV) || 'null'); } catch (e) { prev = null; }

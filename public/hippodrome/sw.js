@@ -2,7 +2,7 @@
  * Scoped to /hippodrome/; it also keeps the odds file the side-bet costs come
  * from (/table/advisor.js). Network first, the saved copy when there is no
  * signal or the network is slower than 3 seconds. */
-var CACHE = 'bjf-hippo-v6';
+var CACHE = 'bjf-hippo-v7';
 var CORE = ['/practice-weights.js', '/practice-analysis2.js', '/hippodrome/entered-model.js', '/hippodrome/analysis2.css', '/hippodrome/analysis2.js', '/hippodrome/', '/hippodrome/style.css', '/hippodrome/card.js', '/hippodrome/figures.js', '/hippodrome/app.js', '/table/advisor.js',
   '/hippodrome/manifest.webmanifest', '/hippodrome/icon-192.png', '/hippodrome/icon-512.png'];
 self.addEventListener('install', function (e) {

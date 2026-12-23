@@ -70,24 +70,26 @@
     const shared=o.shared;
     if (!o.practice && !shared) return;
     if(shared){
-      add(panel,'h3','a2-heading',shared.session.verdict);
+      const feedback=document.querySelector('#roundPop .ram-note');
+      if(feedback)panel.append(feedback.cloneNode(true));
+      else add(panel,'h3','a2-heading',shared.session.verdict);
       if(shared.risk?.before){
         const risk=shared.risk;
         const summary=document.querySelector('#roundPop .a2-cost');
         if(summary) panel.append(summary.cloneNode(true));
         add(panel,'p','a2-lead','The side-bet limit equals the expected loss on the proposed main wagers. We cut the highest cost per pound first, in £5 steps.');
-      }else add(panel,'p','a2-lead',shared.session.why[0]);
-      row('Boxes · '+a.n,shared.boxes.advice,shared.boxes.why,a.pause?'cut':'neutral');
+      }else if(!feedback)add(panel,'p','a2-lead',shared.session.why[0]);
+      if(!feedback)row('Boxes · '+a.n,shared.boxes.advice,shared.boxes.why,a.pause?'cut':'neutral');
       if(!a.pause)shared.played.forEach(i=>{
         if(i===shared.drop)return;
         add(panel,'h4','','Box '+(i+1));
         shared.byBox[i].bets.forEach(b=>{
           if(!b.stake || b.advice==='Off' || b.advice==='Not set')return;
           row(shared.labels[b.key]+' '+money(b.stake),shared.action(b),
-            b.reasons[0] || '',b.advice==='Remove'?'cut':b.advice==='Reduce'?'reduce':'neutral');
+            (b.advice==='Reduce' && b.reasons.find(r=>/raised|what you started/i.test(r))) || b.reasons[0] || '',b.advice==='Remove'?'cut':b.advice==='Reduce'?'reduce':'neutral');
         });
       });
-      if(o.errors.length)add(panel,'p','','Chart reminder · '+o.errors[0]);
+
     } else {
       const status=a.pause ? o.verdict : 'Lower-risk option';
       add(panel,'h3','a2-heading',status);

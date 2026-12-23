@@ -29,12 +29,14 @@ with sync_playwright() as api:
  for c in [('you','10','S'),('dealer','7','H'),('you','9','D'),('dealer','10','C')]:card(*c)
  assert '£300' in p.inner_text('#popBig')
  def same_plan():
-  assert p.locator('#popAdvice .cs-verdict').text_content()==p.locator('#hippoA2view1 h3').text_content()
+  notes=p.locator('#roundPop .ram-note').all_text_contents()
+  assert len(notes)==2 and notes[0]==notes[1],notes
+  assert p.locator('#rvBoxes .cs-chip').text_content()==p.locator('#hippoA2view1 .ram-note>strong').text_content()
   quick=p.locator('.pbr-advice .cs-chip').all_text_contents()
   rows=p.locator('#hippoA2view1 .a2-line').evaluate_all("els=>els.map(el=>Array.from(el.children,x=>x.textContent).join(' '))")
-  assert rows[0].endswith(p.locator('#rvBoxes .cs-chip').text_content())
-  assert quick==rows[1:],(quick,rows)
+  assert quick==rows,(quick,rows)
  same_plan()
+ assert 'followed the chart' in p.text_content('#hippoA2view1 .ram-note')
  assert 'Reduce to £45' in p.text_content('#pmFeedback')
  assert 'Reduce to £45' in p.text_content('#hippoA2view1')
  p.click('#hippoA21');p.click('.a2-why summary')
@@ -59,7 +61,7 @@ with sync_playwright() as api:
   }''',call)
   for c in [('you','9','H'),('dealer','7','H'),('you','10','S'),('dealer','10','C')]:card(*c)
   same_plan()
-  assert p.locator('#hippoA2view1 h3').text_content()==call
+  assert p.locator('#hippoA2view1 .ram-note>strong').text_content()==call
   assert not p.query_selector('.pbr-advice, #pmExposure')
   p.click('#popBets')
  # Use different stakes on two boxes, with all side bets enabled.
@@ -77,6 +79,33 @@ with sync_playwright() as api:
  assert len(totals)==2 and totals[0]==totals[1],totals
  assert 'Remove' in totals[0] and '£7.48' in totals[0],totals
  print('Two boxes passed',totals[0])
+ # Synthetic chart decisions exercise the two distinct S and P codes.
+ p.evaluate("""() => {
+   const entries=Array.from({length:7},(_,i)=>({
+     id:'t'+i,round:'test'+i,at:new Date(Date.now()-60000*(8-i)).toISOString(),
+     box:i===5?2:1,up:i===2?'2':'10', cards:i===2?['A','A']:['Q','Q'],
+     steps:i===2?[{situation:'Pair of Aces v 2',did:'S',answer:'P'}]:
+           i===5?[{situation:'Pair of 10s v 10',did:'H',answer:'S'}]:[]
+   }));
+   const db=JSON.parse(localStorage.getItem('bjfReal.v1'));
+   const v=Object.values(db.sessions).find(v=>v.lookups.length);
+   v.lookups=entries;
+   localStorage.setItem('bjfReal.v1',JSON.stringify(db));
+   localStorage.removeItem('bjfHippo.round');
+ }""")
+ p.goto(url+'/hippodrome/')
+ if not p.query_selector('[data-box="1"]'):p.click('#addBox')
+ p.click('[data-box="0"]')
+ for c in [('you','10','S'),('you','Q','H'),('dealer','10','C'),('you','9','D'),('you','Q','D')]:card(*c)
+ p.click('[data-box="1"]')
+ card('you','Q','C')
+ card('dealer','7','S')
+ p.wait_for_selector('#roundPop')
+ same_plan()
+ note=p.inner_text('#hippoA2view0 .ram-note')
+ print(note)
+ assert '3 mistakes in 8 checked rounds' in note and 'hit twice' in note
+ assert 'You stood. Split.' in note and 'Drop to 1 box' in note
  print('hippo passed',errors)
  p.goto(url+'/')
  p.wait_for_timeout(350)

@@ -544,20 +544,21 @@
       if (x.bet) prev = x;
     });
     // Mistakes: how many, what they cost a round, and whether they grow late in the session.
-    var offs = [], mistakesCost = 0;
+    var offs = [], recentErrors = [], mistakesCost = 0;
     rs.forEach(function (r, i) {
       r.hands.forEach(function (e) {
         var st = stakeOf(e, r);
         (e.steps || []).forEach(function (s) {
           if (s.did === s.answer) return;
           offs.push(i);
+          if (i >= rs.length - 10) recentErrors.push({id:r.id, no:r.no, box:e.box || 1, hand:e.hand, st:s});
           if (typeof s.ev_cost === 'number' && st) mistakesCost += s.ev_cost * st;
         });
       });
     });
     var n = rs.length, half = Math.floor(n / 2);
     // Mistakes in his last 10 rounds (v1.4.77).
-    var recentOff = offs.filter(function (i) { return i >= n - 10; }).length;
+    var recentOff = recentErrors.length;
     // What he puts out a round now against how he started the session (v1.4.77).
     var outOf = function (bt) { return bt ? (bt.main || 0) + (bt.pairs || 0) + (bt.trilux || 0) + (bt.trilux ? bt.super3 || 0 : 0) : 0; };
     var startRounds = seq.filter(function (x) { return x.bet; }).slice(0, 5);
@@ -685,7 +686,7 @@
     var changed = bets.some(function (bt) { return advised[bt.key] !== bt.stake; });
     var sim = !opts.noSim && (main || stakes.pairs || stakes.trilux) ? { now: simulate(stakes), advised: changed ? simulate(advised) : null } : null;
     return {
-      simulation: sim, recent_mistakes: recentOff, bets_vs_start: r2(creep), cards: cr,
+      simulation: sim, recent_mistakes: recentOff, recent_errors: recentErrors, bets_vs_start: r2(creep), cards: cr,
       verdict: verdict, why: why, bets: bets, rounds: n, net: r2(net),
       cost_per_round: r2(total), expected_per_100_rounds: r2(total * 100), normal_swing: Math.round(swing),
       updated: rs.length ? rs[rs.length - 1].at : null,
