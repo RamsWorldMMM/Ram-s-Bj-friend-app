@@ -135,6 +135,10 @@ console.log('\nPLAYED SIGNED OUT, THEN SIGNED IN — the rounds go up without an
   ok('…and none of them is on the server yet', (await serverRounds(sid, 1, 1)) === 0);
   ok('the pill says they are kept and sent on sign-in',
     /sent when you sign in/.test(await page.textContent('#cloudText')), await page.textContent('#cloudText'));
+  ok('…signed out, a phone\'s pill shows no name, just its dot (v1.4.114)', await page.evaluate(() => {
+    const n = document.getElementById('cloudName');
+    return n.textContent === '' && getComputedStyle(n).display === 'none';
+  }), await page.textContent('#cloudName'));
 
   // Sign in from the pill, between hands. Then play nothing more.
   await page.click('#cloudPill');
@@ -185,6 +189,10 @@ console.log('\nOPENED WITH NO SIGNAL — keeps asking; the rounds go up when it 
   ok('…both in its round log', loggedRounds(sid) === 2);
   ok('…and the pill shows the account again', /offline/.test(await page.textContent('#cloudText')),
     await page.textContent('#cloudText'));
+  ok('…on a phone the pill shows who is signed in: "offline" beside its dot (v1.4.114)', await page.evaluate(() => {
+    const n = document.getElementById('cloudName');
+    return n.textContent === 'offline' && getComputedStyle(n).display !== 'none' && getComputedStyle(document.getElementById('cloudText')).display === 'none';
+  }), await page.textContent('#cloudName'));
   ok('no page errors', h.errors.length === 0, h.errors.join(' | '));
   await context.close();
 }

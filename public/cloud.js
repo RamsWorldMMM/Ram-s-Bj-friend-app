@@ -178,6 +178,11 @@
       + 'display:inline-flex;align-items:center;gap:7px;background:#fff;white-space:nowrap}'
       + '.cloud-dot{width:8px;height:8px;border-radius:50%;background:#b9c4be;flex:0 0 8px}'
       + '.cloud-dot.ok{background:#1f9d55}.cloud-dot.busy{background:#d09500}.cloud-dot.err{background:#9d2727}'
+      // Who is signed in, on a phone too (v1.4.114): there the pill drops its text to the dot (theme.css),
+      // so the name has its own label, shown only on narrow screens and only when signed in.
+      + '.cloud-name{display:none}'
+      + '@media (max-width:560px){.app-header .cloud-pill .cloud-name:not(:empty){display:inline-block;max-width:30vw;overflow:hidden;'
+      + 'text-overflow:ellipsis;vertical-align:middle;margin-left:5px;font-weight:600}}'
       // add-funds control, sitting in Session controls beside the reset field
       + '.add-funds-row{display:grid;grid-template-columns:1fr auto;gap:7px}'
       + '.add-funds-row input{min-width:0}'
@@ -230,7 +235,7 @@
       var pill = document.createElement('span');
       pill.className = 'cloud-pill';
       pill.id = 'cloudPill';
-      pill.innerHTML = '<span class="cloud-dot" id="cloudDot"></span><span id="cloudText">Connecting…</span>';
+      pill.innerHTML = '<span class="cloud-dot" id="cloudDot"></span><span class="cloud-name" id="cloudName"></span><span id="cloudText">Connecting…</span>';
       header.appendChild(pill);
 
       // The live-table companion is its own page (/table): its own shoe and
@@ -361,6 +366,9 @@
     if (!dot || !label) return;
     dot.className = 'cloud-dot' + (kind ? ' ' + kind : '');
     label.textContent = text;
+    // The signed-in name for a phone's pill (v1.4.114); empty when signed out.
+    var nm = el('cloudName');
+    if (nm) nm.textContent = currentUser && currentUser.username ? String(currentUser.username) : '';
   }
 
   // -------------------------------------------------------------- game hooks
