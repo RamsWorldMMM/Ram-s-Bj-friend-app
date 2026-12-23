@@ -2747,8 +2747,9 @@
         alert.textContent = 'Cannot save on this device. Your cards are still here.';
         return;
       }
+      // Discarding starts afresh: he stays on Lookup, whichever tab he tapped (v1.4.115, the user's ask).
       dialog.close();
-      next();
+      showTab('lookup');
     };
     $('finishLater').onclick = function(){
       if (!parkRound()) {

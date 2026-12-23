@@ -276,7 +276,15 @@ console.log('\nDISCARD ROUND (v1.4.113): from the pop-up and from Pending rounds
   ok('one card, Chart, Discard round: it asks (no side bets settled, so none named)', (await text('#leaveRound [role=alert]')) === 'Discard this round? Its cards are removed from Analysis. This cannot be undone.', await text('#leaveRound [role=alert]'));
   await page.tap('#discardRound');
   await page.waitForSelector('#leaveRound', { state: 'detached' }).catch(() => {});
-  ok('…Yes: the chart opens, Lookup empty, no badge', !(await page.isHidden('#tab-chart')) && (await badge()) === '' && (await page.locator('.felt .card').count()) === 0);
+  ok('…Yes: he stays on Lookup (not the chart, v1.4.115), empty, no badge', !(await page.isHidden('#tab-lookup')) && (await page.isHidden('#tab-chart'))
+    && (await badge()) === '' && (await page.locator('.felt .card').count()) === 0);
+  await bj();
+  await tab('history');
+  await page.tap('#discardRound');
+  await page.tap('#discardRound');
+  await page.waitForSelector('#leaveRound', { state: 'detached' }).catch(() => {});
+  ok('the blackjack round, Analysis tapped, Discard round: he stays on Lookup (not Analysis), empty, no badge', !(await page.isHidden('#tab-lookup')) && (await page.isHidden('#tab-history'))
+    && (await page.locator('.felt .card').count()) === 0 && (await badge()) === '' && (await entries()).length === 0, JSON.stringify(await entries()));
   await tab('lookup');
   await bj();
   const parkedId = (await entries()).slice(-1)[0].round;
