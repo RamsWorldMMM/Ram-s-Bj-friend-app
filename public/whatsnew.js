@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.115',
+      date: '23 December 2026',
+      items: [
+        { kind: 'fix', text: 'Hippodrome card: Discard round keeps you on Lookup, ready for the next round, even when the Round incomplete pop-up came from tapping Analysis, Chart or Bets.' },
+      ],
+    },
+    {
       version: '1.4.114',
       date: '23 December 2026',
       items: [
