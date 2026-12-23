@@ -195,7 +195,7 @@ ok('in the list: the round marked ⚠, open, what is wrong, its £ struck throug
   return !!v && v.querySelector('details').open && /5♦ ×7: a six-deck shoe has only 6 of each card\. A mis-tap/.test(v.textContent)
     && getComputedStyle(v.querySelector('.hround-net')).textDecorationLine === 'line-through';
 }));
-ok('…the session says "⚠ 1 left out"', /5 rounds · ⚠ 1 left out/.test(await text('.hnight-head')), await text('.hnight-head'));
+ok('…the session says "⚠ 1 left out", and "1 pending" for the table-mode 10, 6 with no result (v1.4.110)', /5 rounds · 1 pending · ⚠ 1 left out/.test(await text('.hnight-head')), await text('.hnight-head'));
 await page.click('#copyAll');
 await page.waitForFunction(() => /Copied \d+ rounds?/.test(document.getElementById('copyMsg').textContent), null, { timeout: 5000 }).catch(() => {});
 const clip = await page.evaluate(() => navigator.clipboard.readText());

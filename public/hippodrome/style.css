@@ -913,3 +913,20 @@ table.chart td.habit { box-shadow: inset 0 0 0 3px var(--gold); font-weight: 800
 .habit-tab .hab-list { padding-left: 16px; }
 html.table .before-deal, html.table .pop-breath { background: #2A2410; border-color: #8C7420; color: #F3E7BF; }
 html.table .bd-label, html.table .before-deal li small, html.table .hab-list li small { color: #D9C27A; }
+
+/* An unresolved main bet is separate from settled side bets. */
+.hnight-head, .hbox-head { flex-wrap: wrap; }
+.hwaiting {
+  margin: 8px 0; padding: 12px; border-radius: 10px; line-height: 1.5;
+  background: #fff5dd; color: #593800; border: 1px solid #e9c46a;
+}
+.hwaiting button, .hwaiting summary {
+  display: block; width: 100%; margin-top: 8px; padding: 10px;
+  min-height: 44px; font: inherit; font-weight: 700; text-align: center;
+  background: #07543d; color: white; border: 0; border-radius: 8px; cursor: pointer;
+}
+.hwaiting select { min-height: 44px; font-size: 16px; color: #152a22; background: white; }
+.hwaiting label { display: inline-block; margin: 4px 0; }
+.hwaiting [role=status] { color: #892000; font-weight: bold; }
+html.table .hwaiting { background: #30280e; color: #ffe4a6; }
+html.table .hwaiting [role=status] { color: #ffc6b9; }

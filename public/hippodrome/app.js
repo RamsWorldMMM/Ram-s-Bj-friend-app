@@ -416,16 +416,18 @@
      else waits for the dealer to finish. */
   function dealerBJ() { return look.dealer.length === 2 && value(look.dealer).total === 21; }
   function isBJ(h) { return h.cards.length === 2 && !h.split && value(h.cards).total === 21; }
+  function naturalResult(dealer) {
+    if (!dealer.length) return null;
+    if (dealer.length === 1 && (dealer[0] === 'A' || H.upKey(dealer[0] + 'S') === '10')) return null;
+    return dealer.length === 2 && value(dealer).total === 21
+      ? { r: 'push', units: 0 } : { r: 'blackjack', units: 1.5 };
+  }
   function outcome(h) {
     if (h.cards.length < 2 || h.pending) return null;
     var stake = h.doubled ? 2 : 1, v = value(h.cards).total, up = upCard();
     if (v > 21) return { r: 'lost', units: -stake };
     if (!up) return null;
-    if (isBJ(h)) {
-      if (up !== 'A' && H.upKey(up + 'S') !== '10') return { r: 'blackjack', units: 1.5 };
-      if (look.dealer.length < 2) return null;           // his second card decides it
-      return dealerBJ() ? { r: 'push', units: 0 } : { r: 'blackjack', units: 1.5 };
-    }
+    if (isBJ(h)) return naturalResult(look.dealer);
     if (!finished(h) || !dealerDone()) return null;
     if (dealerBJ()) return { r: 'lost', units: -stake };
     var dv = value(look.dealer).total;
@@ -899,7 +901,8 @@
           + esc(split ? 'All ' + b.hands.length + ' hands done' : statusText(h)) + '</div>'
           + (split ? '<div class="answer-sit">' + esc(b.hands.map(handLine).join(' · ')) + '</div>' : '')
           + (verdict(b.hands) ? '<div class="answer-note">' + esc(verdict(b.hands)) + '</div>' : '')
-          + '<div class="answer-note muted" id="resultHint">Add the dealer\'s cards to see won or lost.</div></div>';
+          + '<div class="answer-note muted" id="resultHint">' + (isBJ(h) && look.dealer.length === 1
+            ? (m0 ? 'Main bet' : 'Result') + ' pending · Enter the dealer’s second card' : 'Add the dealer\'s cards to see won or lost.') + '</div></div>';
       }
     } else {
       res = '<div class="answer empty" id="answer">'
@@ -1692,9 +1695,7 @@
         look.target = 'you';
         var w = firstWaiting();
         if (w >= 0) look.active = w;
-        else for (var i = 0; i < look.boxes.length; i++) {
-          if (look.boxes[i].hands[0].cards.length && !allClosed(look.boxes[i])) { look.active = i; break; }
-        }
+        else if (look.boxes.some(function (b) { return b.hands[0].cards.length; })) toNextBox();
       } else if (dealerDone()) look.target = 'you';   // the dealer is done: Next round, when he wants it
       pend = at;
     });
@@ -1930,6 +1931,13 @@
   }
   function lastAt(v) { var l = v.lookups || []; return l.reduce(function (m, e) { return String(e.at || '') > m ? String(e.at) : m; }, ''); }
   /** The night's hands gathered into rounds, oldest first (as src/card.js). */
+  function unresolved(e) { return !e.result && e.money == null && e.units == null; }
+  // "Main bet pending" only where a main bet was set (v1.4.110); otherwise "Result pending".
+  function pendingWord(hands) { return hands.some(function (e) { return e.stake || (e.bet && e.bet.main); }) ? 'Main bet pending' : 'Result pending'; }
+  function waitingNatural(r) {
+    return r.dealer.length === 1 && !naturalResult(r.dealer) &&
+      r.hands.some(function (e) { return unresolved(e) && isBJ(e); });
+  }
   function roundsOfNight(v) {
     var out = F.rounds(v);                     // with the card check (v1.4.69): r.problems
     out.forEach(function (r) {
@@ -1941,6 +1949,8 @@
       r.boxes = Object.keys(boxes).map(Number).sort(function (a, b) { return a - b; }).map(function (k) {
         return { no: k, hands: boxes[k].sort(function (a, b) { return (a.hand || 1) - (b.hand || 1); }) };
       });
+      // Waiting for a result (v1.4.110); a round left out as impossible cards is flagged as that instead.
+      r.pending = !r.problems.length && r.hands.some(unresolved);
       var has = r.hands.some(function (e) { return e.money != null || e.side_money != null; });
       r.net = has ? r.hands.reduce(function (n, e) { return n + (e.money || 0) + (e.side_money || 0); }, 0) : null;
     });
@@ -1965,7 +1975,7 @@
   function signedMoney(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + money(n); }
   var PAST_NAME = { H: 'Hit', S: 'Stood', D: 'Doubled', P: 'Split' };
   function resultWord(e) {
-    if (!e.result) return '';
+    if (!e.result) return unresolved(e) ? pendingWord([e]) : '';
     var m = e.money;
     if (e.result === 'blackjack') return 'Blackjack' + (m != null ? ' ' + signedMoney(m) : '');
     if (e.result === 'push') return 'Push';
@@ -1977,8 +1987,81 @@
     var p2 = function (n) { return ('0' + n).slice(-2); };
     return t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + (long ? ' ' : '<br>') + p2(t.getHours()) + ':' + p2(t.getMinutes()) + ':' + p2(t.getSeconds());
   }
+  function activeRound(v, r) {
+    return r.id === look.roundId && r.hands.some(function (e) {
+      return e.id && look.boxes.some(function (b) {
+        return b.hands.some(function (h) { return h.lookId === e.id; });
+      });
+    }) && (findVisit(loadReal()) || {}).id === v.id;
+  }
+  function canFinishSaved(r) {
+    // Only a natural can be settled from this single missing card. Never infer
+    // the player's decisions or reopen a split, an invalid round or a mixed hand.
+    return !r.problems.length && waitingNatural(r) && r.hands.every(function (e) {
+      return unresolved(e) && isBJ(e) && !e.hand && !e.doubled && e.up === r.dealer[0];
+    });
+  }
+  function pendingHTML(v, r) {
+    if (!r.pending) return '';
+    var html = '<div class="hwaiting"><strong>Round incomplete</strong><div>' +
+      (waitingNatural(r) ? 'Waiting for the dealer’s second card.' : pendingWord(r.hands) + '.') + '</div>';
+    var side = r.hands.filter(function(e) { return e.side_money != null; });
+    if (side.length) html += '<div>Side bets only · ' +
+      signedMoney(side.reduce(function (sum, e) { return sum + e.side_money; }, 0)) + '</div>';
+    var attrs = ' data-visit="' + esc(v.id) + '" data-round-id="' + esc(r.id) + '"';
+    if (activeRound(v, r)) {
+      html += '<button type="button" data-resume-round' + attrs + '>Complete round</button>';
+    } else if (r.id !== look.roundId && canFinishSaved(r)) {
+      html += '<details><summary>Complete round</summary><p>Enter the actual second dealer card. Leave this pending if unknown.</p>' +
+        '<label>Rank <select class="h-rank"><option value="">Choose</option>' +
+        RANKS.map(function(k){ return '<option>' + k + '</option>'; }).join('') + '</select></label> ' +
+        '<label>Suit <select class="h-suit"><option value="">Unknown</option>' +
+        SUITS.map(function(k){ return '<option value="' + k + '">' + cardText('', k) + '</option>'; }).join('') +
+        '</select></label><button type="button" data-finish-saved' + attrs + '>Save dealer card</button>' +
+        '<div role="status"></div></details>';
+    }
+    return html + '</div>';
+  }
+  function completeFromHistory(button) {
+    var D = loadReal(), v = D.sessions[button.dataset.visit];
+    var r = v && roundsOfNight(v).find(function(x) { return x.id === button.dataset.roundId; });
+    if (!r || !r.pending || D.deleted.indexOf(v.id) !== -1) { renderHistory(); return; }
+    if (button.hasAttribute('data-resume-round')) {
+      if (!activeRound(v, r)) { renderHistory(); return; }
+      if (waitingNatural(r)) toNextBox();
+      showTab('lookup');
+      $('answer').scrollIntoView({block:'center'});
+      return;
+    }
+    if (r.id === look.roundId || !canFinishSaved(r)) { renderHistory(); return; }
+    var form = button.parentNode, rank = form.querySelector('.h-rank').value;
+    var suitCode = form.querySelector('.h-suit').value, status = form.querySelector('[role=status]');
+    if (!RANKS.includes(rank) || (suitCode && !SUITS.includes(suitCode))) {
+      status.textContent = 'Choose the dealer card rank.'; return;
+    }
+    var dealer = [r.dealer[0], rank], o = naturalResult(dealer);
+    r.hands.forEach(function (e) {
+      e.dealer = dealer.slice();
+      e.dealer_suits = [r.dealerSuits[0] || '', suitCode];
+      e.result = o.r;
+      e.units = o.units;
+      var main = e.stake || (e.bet && e.bet.main);
+      if (main) e.money = Math.round(main * o.units * 100) / 100;
+    });
+    if (F.rounds(v).some(function(x){ return x.id === r.id && x.problems.length; })) {
+      status.textContent = 'Check the card. This combination is impossible in six decks.'; return;
+    }
+    autoNet(v);
+    v.updated_at = new Date().toISOString();
+    if (!D.pending.includes(v.id)) D.pending.push(v.id);
+    saveReal(D);
+    // Undo must never resurrect an older, incomplete copy over this correction.
+    history = history.filter(function(snapshot) { return JSON.parse(snapshot).roundId !== r.id; });
+    renderHistory();
+    push(v.id);
+  }
   function roundHTML(v, r) {
-    var key = v.id + ':' + r.id, cls = r.net == null ? 'flat' : r.net > 0 ? 'up' : r.net < 0 ? 'down' : 'flat';
+    var key = v.id + ':' + r.id, cls = r.pending || r.net == null ? 'flat' : r.net > 0 ? 'up' : r.net < 0 ? 'down' : 'flat';
     var dv = value(r.dealer.filter(Boolean)), dt = r.dealer.length > 1 ? (dv.total > 21 ? 'Bust ' + dv.total : dv.total) : '';
     var t = r.at ? new Date(r.at) : null;
     var bad = r.problems && r.problems.length;
@@ -1986,9 +2069,10 @@
       + '<details class="hround"' + (r.open || bad ? ' open' : '') + '><summary class="hround-head">'
       + '<span class="hround-no">#' + r.no + (t ? '<small>' + stamp(t) + '</small>' : '') + '</span>'
       + '<span class="hround-cards"><span class="hlabel">Dealer</span>' + minis(r.dealer, r.dealerSuits) + (dt !== '' ? '<b class="htotal">' + dt + '</b>' : '') + '</span>'
-      + '<span class="hround-net ' + cls + '">' + (bad ? '<span class="hcheck" aria-hidden="true">⚠</span>' : '') + (r.net == null ? '—' : signedMoney(r.net)) + '</span></summary><div class="hround-body">'
+      + '<span class="hround-net ' + cls + '">' + (bad ? '<span class="hcheck" aria-hidden="true">⚠</span>' : '') + (r.pending ? 'Pending' : r.net == null ? '—' : signedMoney(r.net)) + '</span></summary><div class="hround-body">'
       // The card check (v1.4.69): a round no six-deck shoe can deal is a mis-tap, kept but left out.
       + (bad ? '<p class="hvoid">⚠ ' + esc(F.problemText(r.problems)) + ': a six-deck shoe has only ' + F.DECKS + ' of each card. A mis-tap, so this round is left out of the figures.</p>' : '');
+    html += pendingHTML(v, r);
     r.boxes.forEach(function (bx) {
       var bet = (bx.hands.filter(function (e) { return e.bet; })[0] || {}).bet;
       var bnet = bx.hands.some(function (e) { return e.money != null || e.side_money != null; })
@@ -1996,10 +2080,10 @@
       html += '<div class="hbox"><div class="hbox-head"><b>Box ' + bx.no + '</b>'
         + (bet ? '<span class="hbets">' + [bet.main ? money(bet.main) : '', bet.pairs ? 'Pairs ' + money(bet.pairs) : '', bet.trilux ? 'TriLux ' + money(bet.trilux) : '',
           bet.super3 ? 'Super3 ' + money(bet.super3) : ''].filter(Boolean).join(' · ') + '</span>' : '')
-        + (bnet != null ? '<span class="hbox-net ' + (bnet > 0 ? 'up' : bnet < 0 ? 'down' : 'flat') + '">' + signedMoney(bnet) + '</span>' : '') + '</div>';
+        + (bx.hands.some(unresolved) ? '<span class="hbox-net flat">Pending</span>' : bnet != null ? '<span class="hbox-net ' + (bnet > 0 ? 'up' : bnet < 0 ? 'down' : 'flat') + '">' + signedMoney(bnet) + '</span>' : '') + '</div>';
       bx.hands.forEach(function (e) {
         html += '<div class="hhand">' + (bx.hands.length > 1 ? '<span class="hlabel">Hand ' + (e.hand || 1) + '</span>' : '') + minis(e.cards, e.suits)
-          + '<span class="htotal">' + tot(e.cards) + (e.doubled ? ' · doubled' : '') + '</span>'
+          + '<span class="htotal">' + (isBJ(e) && unresolved(e) ? 'Blackjack' : tot(e.cards)) + (e.doubled ? ' · doubled' : '') + '</span>'
           + '<span class="hresult ' + (e.result === 'won' || e.result === 'blackjack' ? 'up' : e.result === 'lost' ? 'down' : 'flat') + '">' + esc(resultWord(e)) + '</span></div>';
         if ((e.steps || []).length) {
           html += '<div class="hdecisions">' + e.steps.map(function (st) {
@@ -2037,7 +2121,7 @@
         var dv = value(r.dealer.filter(Boolean));
         out.push('Round ' + r.no + (cmarks.length ? ' · shoe ' + shoeOf(cmarks, r.at) : '') + (t ? ' · ' + stamp(t, true) : '') + ' · dealer '
           + r.dealer.map(function (x, i) { return cardText(x, r.dealerSuits[i]); }).join(' ')
-          + (r.dealer.length > 1 ? ' (' + (dv.total > 21 ? 'bust ' + dv.total : dv.total) + ')' : '') + (r.net != null ? ' · round ' + signedMoney(r.net) : '')
+          + (r.dealer.length > 1 ? ' (' + (dv.total > 21 ? 'bust ' + dv.total : dv.total) + ')' : '') + (r.pending ? ' · INCOMPLETE · ' + pendingWord(r.hands).toLowerCase() : r.net != null ? ' · round ' + signedMoney(r.net) : '')
           + (r.problems.length ? ' · LEFT OUT OF THE FIGURES: ' + F.problemText(r.problems) + ' cannot be in 6 decks (a mis-tap)' : ''));
         r.boxes.forEach(function (bx) {
           var bet = (bx.hands.filter(function (e) { return e.bet; })[0] || {}).bet;
@@ -2160,22 +2244,24 @@
       var rounds = roundsOfNight(v), tally = tallyOf(v), d = new Date(v.played_on + 'T12:00:00');
       var day = isNaN(d) ? v.played_on : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       var res = tally.n ? tally.sum : v.net;
+      var incomplete = rounds.filter(function(r) { return r.pending; }).length;
       var marks = shoeMarks(v);
       html += '<details class="hnight"' + (i === 0 ? ' open' : '') + '><summary class="hnight-head"><b>' + esc(day) + '</b>'
         + '<span class="muted small">' + rounds.length + ' round' + (rounds.length === 1 ? '' : 's') + (marks.length ? ' · ' + (marks.length + 1) + ' shoes' : '')
+        + (incomplete ? ' · ' + incomplete + ' pending' : '')
         + (tally.left ? ' · <span class="hcheck">⚠ ' + tally.left + ' left out</span>' : '') + '</span>'
-        + (res != null ? '<span class="hround-net ' + (res > 0 ? 'up' : res < 0 ? 'down' : 'flat') + '">' + signedMoney(res) + '</span>' : '') + '</summary>';
+        + (res != null ? '<span class="hround-net ' + (res > 0 ? 'up' : res < 0 ? 'down' : 'flat') + '">' + (incomplete ? 'So far ' : '') + signedMoney(res) + '</span>' : '') + '</summary>';
       if (!rounds.length) html += '<p class="muted small">No hands entered on the card that night.</p>';
       // By shoe (v1.4.104), newest first: a line at the top of each shoe with its rounds and result.
       var byShoe = {};
       if (marks.length) rounds.forEach(function (r) { r.shoe = shoeOf(marks, r.at); var b = byShoe[r.shoe] || (byShoe[r.shoe] = { n: 0, net: 0, has: false });
-        b.n += 1; if (!r.problems.length && r.net != null) { b.net += r.net; b.has = true; } });
+        b.n += 1; if (r.pending) b.pending = true; if (!r.problems.length && r.net != null) { b.net += r.net; b.has = true; } });
       var lastShoe = null;
       rounds.slice().reverse().forEach(function (r, j) {
         if (marks.length && r.shoe !== lastShoe) {
           var b = byShoe[r.shoe];
           html += '<div class="shoe-div" data-shoe="' + r.shoe + '"><b>Shoe ' + r.shoe + '</b> · ' + b.n + ' round' + (b.n === 1 ? '' : 's')
-            + (b.has ? ' · <span class="' + (b.net > 0 ? 'up' : b.net < 0 ? 'down' : '') + '">' + signedMoney(Math.round(b.net * 100) / 100) + '</span>' : '') + '</div>';
+            + (b.has ? ' · <span class="' + (b.net > 0 ? 'up' : b.net < 0 ? 'down' : '') + '">' + (b.pending ? 'So far ' : '') + signedMoney(Math.round(b.net * 100) / 100) + '</span>' : '') + '</div>';
           lastShoe = r.shoe;
         }
         r.open = i === 0 && j === 0; html += roundHTML(v, r);
@@ -2486,6 +2572,7 @@
     if (tg) { look.target = tg.dataset.target; pick = null; renderLookup(); return; }
     var t = e.target.closest('button');
     if (!t) return;
+    if (t.matches('[data-resume-round],[data-finish-saved]')) { completeFromHistory(t); return; }
     if (t.dataset.tab) { showTab(t.dataset.tab); return; }
     if (t.dataset.betbox) { betBox = +t.dataset.betbox; renderSide(); return; }
     if (t.dataset.bstep) { var bi = Math.min(betBox, look.boxes.length - 1); setStake(bi, t.dataset.bstep, (stakeOf(bi)[t.dataset.bstep] || 0) + Number(t.dataset.d)); renderSide(); return; }
@@ -2630,6 +2717,7 @@
   window.addEventListener('orientationchange', function () { setTimeout(fitTablet, 200); });
 
   if (!restoreRound()) look.roundId = uid().slice(0, 12);
+  else if (look.dealer.length === 1 && look.boxes.some(function (b) { return isBJ(b.hands[0]); })) toNextBox();
   showTab('lookup');
   coachLoad();
   loadPractice();

@@ -365,7 +365,7 @@ await taps(['A', '10'], '6');
 e = await lastE();
 ok('A, 10 v 6: "Blackjack · won 1½ bets" at once (a 6 cannot make blackjack)', /^Blackjack · won 1½ bets/.test(await ans()) && e.result === 'blackjack' && e.units === 1.5, (await ans()) + ' ' + J(e));
 await taps(['A', '10'], '10');
-ok('A, 10 v 10: waits for the dealer\'s second card', /^Blackjack Add the dealer's cards to see won or lost/.test(await ans()), await ans());
+ok('A, 10 v 10: waits for the dealer\'s second card (no main bet set yet: "Result pending", v1.4.110)', /^Blackjack Result pending · Enter the dealer’s second card/.test(await ans()), await ans());
 await K('dealer', 'A');
 e = await lastE();
 ok('…an Ace, the dealer has blackjack too: "Push · your bet back"', /^Push · your bet back/.test(await ans()) && e.result === 'push' && e.units === 0, (await ans()) + ' ' + J(e));
@@ -495,7 +495,7 @@ ok('…saved with his bets', J(e.bet) === '{"main":400,"pairs":200,"trilux":100,
 await taps(['9', '9'], '5');
 ok('no suits tapped: no side-bet line, nothing asked (he may play no side bets)', !(await page.$('#sideLine')) && (await mine()) === 'black:9,black:9');
 await taps(['A', 'K'], 'K');
-ok('A, K v a K: a 10 card showing, so his blackjack waits for the dealer\'s second card', /^Blackjack Add the dealer's cards to see won or lost/.test(await ans()), await ans());
+ok('A, K v a K: a 10 card showing, so his blackjack waits for the dealer\'s second card', /^Blackjack Main bet pending · Enter the dealer’s second card/.test(await ans()), await ans());
 
 console.log('\nA CARD TAPPED BEFORE ITS SUIT (v1.4.57: it asks which, before the table)');
 const suitsLabel = async () => (await page.innerText('#suits .suits-label')).replace(/\s+/g, ' ');
