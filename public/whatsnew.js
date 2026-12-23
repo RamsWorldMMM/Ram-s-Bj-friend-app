@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.109',
+      date: '23 December 2026',
+      items: [
+        { kind: 'fix', text: 'Hippodrome card: TriLux three of a kind pays 33 to 1, as the Hippodrome publishes it (it was 30). What you win is counted at 33 to 1 from now on, and TriLux costs about £4.41 of every £100 put on it, not £5.99. Rounds you saved before stay as they were. The practice game still pays 30 to 1.' },
+        { kind: 'fix', text: 'The bet advice never tells you to go below a £50 main bet, the lowest on the Bets tab. At £50 after raising straight after a loss it says stay at £50, not go back to £25.' },
+      ],
+    },
+    {
       version: '1.4.108',
       date: '23 December 2026',
       items: [
