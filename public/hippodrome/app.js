@@ -938,11 +938,12 @@
       }).join('') : '<span class="slot">?</span>') + '</div></div>' + '</div>'
       + res
       + keypadHTML(many, name, split, hname)
-      // His bets with a clear "Change bets" (v1.4.102), just under the keypad.
-      + '<div class="betsbox" id="sidePlay"><span class="bb-text">' + betsLine(look.active, many) + '</span>'
-        + '<button type="button" class="bb-btn" id="changeBets" data-tab="side">' + (anyStake(look.active) ? 'Change bets' : 'Set bets') + '</button></div>'
       + shoeRowHTML()                            // New shoe (v1.4.104)
       + '<div class="saved-line" id="savedLine"></div>' + tonightHTML() + coachStrip()
+      // His bets with a clear "Change bets" (v1.4.102), now right after the advice
+      // (the user, 23 Dec): he reads what to do with each bet, then changes them.
+      + '<div class="betsbox" id="sidePlay"><span class="bb-text">' + betsLine(look.active, many) + '</span>'
+        + '<button type="button" class="bb-btn" id="changeBets" data-tab="side">' + (anyStake(look.active) ? 'Change bets' : 'Set bets') + '</button></div>'
       + '<div class="boxacts">'
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
         + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>';
@@ -1002,11 +1003,11 @@
       + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
       + plan.feedback
-      + riskHTML(plan.risk)
       + popBoxesHTML(plan)
-      + review
+      // The round details and Beta analytics are on "Behind the Advice" (23 Dec);
+      // without that tab (its file missing) they stay here.
+      + (window.BJFAnalysis2 ? '' : review + moreHTML(plan))
       + sessionHTML(plan)
-      + moreHTML(plan)
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Change bets</button></div></div>';
     document.body.appendChild(d);
     // Optional second view. A missing asset must never block settlement.
@@ -1030,6 +1031,7 @@
         window.BJFAnalysis2.mount(d.querySelector('.pop-box'), d.querySelector('.pop-result'),
           d.querySelector('.pop-btns'), {
             shared: plan, bets: played, errors: errors, verdict: advice.verdict, reason: advice.why[0],
+            detailsHTML: review, betaHTML: moreHTML(plan),
             rounds: logged, scope: shoeInfo.marks.length ? 'Since your last shoe marker' : 'This visit',
             practice: false,
             model: window.BJFEnteredModel && window.BJFEnteredModel.review(logged, played.length, F,
@@ -1135,29 +1137,13 @@
     }
     if (!plan.paused) {
       text += '<p>' + esc(plan.boxes.why) + '</p>';
-      if (plan.risk && plan.risk.changes.length) text += '<p><b>Side bets</b> · The cuts below follow the main bet’s expected cost of '
-        + money(plan.risk.cap) + ' per round.</p>';
-      plan.played.forEach(function(i) {
-        if (i === plan.drop) return;
-        plan.byBox[i].bets.forEach(function(b) {
-          if (b.advice !== 'Reduce' && b.advice !== 'Remove') return;
-          if (b.key !== 'main' && !b.reasons.some(function(r){ return /raised|after it paid/i.test(r); })) return;
-          text += '<p>Box ' + (i+1) + ' · ' + esc(b.label + ' · ' + actionText(b)) + '. '
-            + esc(b.reasons.find(function(r){ return /raised|after it paid|what you started/i.test(r); }) || b.reasons[0]) + '</p>';
-        });
-      });
+      // Each bet's reason is on "Behind the Advice" (23 Dec); the chips in each box say what to do.
     }
     return text + '</section>';
   }
-  function riskHTML(risk) {
-    if (!risk || (!risk.before && !risk.changes.length)) return '';
-    return '<div class="a2-cost"><small>EXPECTED LOSS PER ROUND · ALL BOXES</small>'
-      + '<strong>Side bets ' + money(risk.before) + ' → ' + money(risk.after) + '</strong>'
-      + '<span>Side-bet cost limit ' + money(risk.cap) + ' · ' + risk.count + (risk.count === 1 ? ' box' : ' boxes') + '</span>'
-      + risk.changes.map(function (c) {
-          return '<b>Box ' + c.box + ' · ' + esc(c.label) + ' ' + money(c.from) + ' → ' + (c.to ? money(c.to) : 'Remove') + '</b>';
-        }).join('') + '</div>';
-  }
+  /* The all-boxes side-bet summary ("Expected loss per round · all boxes") is
+     gone from the Bets tab and the round pop-up: the per-box advice below says
+     the same, box by box (the user, 23 Dec). */
   // Settings and Lookup use all configured boxes. The completed round
   // uses only played boxes and excludes dropped boxes from the next cap.
   function settingsAdvice(bi, quick) {
@@ -1189,6 +1175,7 @@
     return b.advice + (b.advice === 'Reduce' && b.to != null ? ' to ' + money(b.to) : '');
   }
   function sessionHTML(plan) {
+    if (plan.paused) return '';                  // Ram's note already says it (23 Dec)
     var s = plan.session;
     var tone = s.verdict === 'Stop for today' ? 'v-stop' : plan.paused ? 'v-break' : 'v-keep';
     return '<div class="coach-strip" id="popAdvice"><span class="cs-title">This session</span> '
@@ -1227,15 +1214,8 @@
     var html = '<div class="pop-review" id="popReview">';
     // What was out this round.
     html += row('Out this round', money(main) + ' main · ' + money(side) + ' side · <b>' + money(main + side) + '</b> in all', 'rvOut');
-    // His decisions against the card, and how much each mistake costs.
-    var dec = all ? ok + ' of ' + all + ' as the card' : 'no decisions this round';
-    if (off.length) dec += ' · ' + off.map(function (o) {
-      var sv = severity(o.st.ev_cost);
-      return '<em class="sev sev-' + (sv || 'none') + '">' + (sv ? sv : 'mistake') + (o.cost ? ' · ' + money(Math.round(o.cost)) : '') + '</em> ' + esc(o.st.situation);
-    }).join(', ');
-    html += row('Decisions', dec, 'rvDec');
-    // How many boxes.
-    html += row('Boxes', '<span class="cs-chip ' + (plan.paused || /^Drop/.test(bx.advice) ? 'c-reduce' : 'c-maintain') + '">' + esc(bx.advice) + '</span>', 'rvBoxes');
+    // No Decisions or Boxes rows here any more (23 Dec): his mistakes are in Ram's
+    // note and in each box's panel, and the box advice heads Ram's note.
     // What changed in the advice since the last round, and why.
     var now = adviceSnap(A2, bx), prev = null;
     try { prev = JSON.parse(localStorage.getItem(LASTADV) || 'null'); } catch (e) { prev = null; }
@@ -1682,7 +1662,6 @@
           + esc(b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '')) + '</span>';
       }).join('') + '<span class="adv-more">' + (advOpen() ? 'less ▴' : 'why ▾') + '</span></div></summary>'
       + '<div class="adv-verdict ' + vc + '" id="advVerdict"><b>' + esc(A2.verdict) + '</b><p>' + A2.why.map(esc).join(' ') + '</p>' + '</div>'
-      + riskHTML(A2.risk)
       + (paused ? '' : '<h3 class="adv-sec">Your bets <small>from the maths and your money</small></h3>'
       + A2.bets.map(function (b) {
         var chip = b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '');

@@ -70,16 +70,15 @@
     const shared=o.shared;
     if (!o.practice && !shared) return;
     if(shared){
-      const feedback=document.querySelector('#roundPop .ram-note');
-      if(feedback)panel.append(feedback.cloneNode(true));
-      else add(panel,'h3','a2-heading',shared.session.verdict);
-      if(shared.risk?.before){
-        const risk=shared.risk;
-        const summary=document.querySelector('#roundPop .a2-cost');
-        if(summary) panel.append(summary.cloneNode(true));
-        add(panel,'p','a2-lead','The side-bet limit equals the expected loss on the proposed main wagers. We cut the highest cost per pound first, in £5 steps.');
-      }else if(!feedback)add(panel,'p','a2-lead',shared.session.why[0]);
-      if(!feedback)row('Boxes · '+a.n,shared.boxes.advice,shared.boxes.why,a.pause?'cut':'neutral');
+      // Behind the Advice (23 Dec): the reasons only. What to do (Ram's note, each
+      // box's chips, the session call) is on the first tab, so nothing here repeats it.
+      if(a.pause){
+        add(panel,'h3','a2-heading',shared.session.verdict);
+        add(panel,'p','a2-lead',shared.session.why.join(' '));
+      }else{
+        add(panel,'h3','a2-heading','Why each bet');
+        if(shared.risk?.before)add(panel,'p','a2-lead','Side bets together may cost no more a round than your main bet: about '+money(shared.risk.cap)+'. The costliest per £1 are cut first, in £5 steps.');
+      }
       if(!a.pause)shared.played.forEach(i=>{
         if(i===shared.drop)return;
         add(panel,'h4','','Box '+(i+1));
@@ -89,6 +88,8 @@
             (b.advice==='Reduce' && b.reasons.find(r=>/raised|what you started/i.test(r))) || b.reasons[0] || '',b.advice==='Remove'?'cut':b.advice==='Reduce'?'reduce':'neutral');
         });
       });
+      // This round's details (what was out, what changed, his pattern, his limits), moved from the first tab.
+      if(o.detailsHTML){add(panel,'h3','a2-heading','This round');panel.insertAdjacentHTML('beforeend',o.detailsHTML);}
 
     } else {
       const status=a.pause ? o.verdict : 'Lower-risk option';
@@ -148,7 +149,7 @@
         if(b.reasons.length>1)add(d,'p','','Box '+(i+1)+' · '+b.label+' · '+b.reasons.slice(1).join(' '));
       }));
     } else add(d,'p','','Opening stakes across all boxes: '+money(a.main+a.total)+'. Side bets alone have an estimated '+average(a.cost)+' per round. Splits and doubles can add more.');
-    if(a.n>1) o.bets.forEach((b,i)=>add(d,'p','','Box '+(b.number||i+1)+' · main '+money(+b.main||0)+' · side bets '+money((+b.pairs||0)+(+b.trilux||0)+(b.trilux?+b.super3||0:0))));
+    // (Each box's stakes are on the first tab's box panels: not repeated here.)
     add(d,'h4','','What the model learned');
     add(d,'p','','Across 4,616 held-out practice hands the sequence model did not consistently beat the maths. Confidence in predicting the next cards is low.');
     if(!o.practice){
@@ -168,6 +169,8 @@
       add(d,'p','','The model uses already dealt cards. Its scores do not change the stake advice.');
     } else add(d,'p','','Practice forecast unavailable until a complete new shoe starts.');
     if(o.lastScore)add(d,'p','',o.lastScore);
+    // Beta analytics, moved here from the first tab (23 Dec); still local only (betaOn).
+    if(o.betaHTML)panel.insertAdjacentHTML('beforeend',o.betaHTML);
   }
   function mount(host,anchor,end,o) {
     if(!host || !anchor || !end || !o.bets.length)return;
@@ -187,7 +190,7 @@
     function setup(el,i){el.id=prefix+'view'+i;el.setAttribute('role','tabpanel');el.setAttribute('aria-labelledby',prefix+i);el.tabIndex=0;}
     [original,panel].forEach((el,i)=>{
       setup(el,i);
-      const btn=add(tabs,'button','',i?'Analysis 2':o.practice?'Round summary':'Quick advisor');
+      const btn=add(tabs,'button','',i?'Behind the Advice':o.practice?'Round summary':'Quick advisor');
       btn.type='button';btn.id=prefix+i;btn.setAttribute('role','tab');btn.setAttribute('aria-controls',el.id);
       btn.onclick=()=>switchTo(i);
       btn.onkeydown=e=>{

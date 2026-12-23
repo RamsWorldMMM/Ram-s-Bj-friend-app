@@ -75,10 +75,9 @@ with sync_playwright() as api:
  p.wait_for_selector('#roundPop')
  same_plan()
  assert len(p.query_selector_all('.pbr-advice .cs-chip'))==8,p.inner_text('#roundPop')
- totals=p.locator('#roundPop .a2-cost').all_text_contents()
- assert len(totals)==2 and totals[0]==totals[1],totals
- assert 'Remove' in totals[0] and '£7.48' in totals[0],totals
- print('Two boxes passed',totals[0])
+ # The all-boxes summary was removed on 23 Dec: the per-box advice shows it.
+ assert not p.locator('#roundPop .a2-cost').count(),p.inner_text('#roundPop')
+ print('Two boxes passed')
  # Synthetic chart decisions exercise the two distinct S and P codes.
  p.evaluate("""() => {
    const entries=Array.from({length:7},(_,i)=>({

@@ -75,7 +75,9 @@ ok('…about this session: 1 round, 1 hand: a plan of three lines, and advice on
 ok('…never "raise" a bet', (A.bet_plan || []).every((x) => !/^Raise|Increase/.test(x.advice || '')));
 ok('…with the stop point worked out by the app (£400 main: stop at −£8,000)', A.limits && A.limits.stop_if_down === 8000 && A.limits.break_at_round === 150, JSON.stringify(A.limits));
 await page.waitForFunction(() => !!document.querySelector('#coachStrip .cs-ai'), null, { timeout: 10000 }).catch(() => {});
-ok('the strip on Lookup: the same advice as the Bets tab, with the AI\'s one line once it has seen the round', /Main £400 Maintain Pairs £100 Reduce to £45/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
+// Since v4 (23 Dec): while the app cuts a side bet, the strip gives the app's own reason, not the analysis line, so the two never disagree.
+ok('the strip on Lookup: the same advice as the Bets tab, with the app\'s own reason while it cuts a side bet (no analysis line then)', /Main £400 Maintain Pairs £100 Reduce to £45/.test(await strip())
+  && /Pairs: At £100 it costs about £5\.79 a round on average/.test(await strip()) && !(await page.$('#coachStrip .cs-ai')), await strip());
 ok('…a chip opens Bets, where the advisor says the same', await (async () => { await page.click('#coachStrip .cs-chip.c-reduce'); const t = await page.textContent('[data-adv="pairs"]'); await page.click('[data-tab="lookup"]'); return /Reduce to £45/.test(t); })());
 if (!mock) console.log('        coach: ' + JSON.stringify(A));
 
@@ -138,7 +140,7 @@ for (const tab of ['lookup', 'history', 'side', 'chart']) {
   ok(`no "AI" (or "ChatGPT") anywhere on ${tab === 'side' ? 'Bets' : tab === 'history' ? 'Analysis' : tab[0].toUpperCase() + tab.slice(1)}, signed in, with the analysis in`, !/\bAI\b|ChatGPT/.test(words), (words.match(/.{0,40}(\bAI\b|ChatGPT).{0,40}/) || [''])[0]);
 }
 await page.click('[data-tab="lookup"]');
-ok('after a reload the strip shows the advice and the AI\'s latest line', /Pairs £100 Reduce to £45/.test(await strip()) && !!(await page.$('#coachStrip .cs-ai')), await strip());
+ok('after a reload the strip shows the same advice and reason', /Pairs £100 Reduce to £45/.test(await strip()) && /Pairs: At £100 it costs about £5\.79/.test(await strip()), await strip());
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
 await ctx2.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
 await ctx2.request.post('/api/login', { data: { username: 'coachtest', password: PW } });

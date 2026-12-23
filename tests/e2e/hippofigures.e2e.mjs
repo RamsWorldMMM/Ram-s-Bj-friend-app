@@ -224,7 +224,7 @@ ok('…main £400: Maintain; Pairs £100: Reduce to £45, where it costs no more
 ok('…TriLux, Super3 off; and it says the table costs about £8.57 a round (mistakes included)', /Off/.test(await text('[data-adv="trilux"]')) && /about £8\.57 a round/.test(await adv()), await adv());
 ok('the next 50 rounds played out: at these bets and at the advised ones (v1.4.77)', /Your next 50 rounds/.test(await text('#advSim')) && /At these bets: on average −£\d/.test(await text('#advSim'))
   && /At the advised bets: on average/.test(await text('#advSim')) && /Past wins or losses do not change these/.test(await text('#advSim')), await text('#advSim'));
-ok('…signed out: "Sign in for feedback on each bet"', /Sign in for feedback on each bet/.test(await adv()));
+ok('…signed out, every bet still gets its reason from the maths (v4: no waiting for the analysis)', /At £100 it costs about £5\.79 a round/.test(await text('[data-adv="pairs"]')) && !/Sign in for feedback on each bet/.test(await adv()));
 for (const tab of ['lookup', 'history', 'side', 'chart']) {
   await page.click(`[data-tab="${tab}"]`);
   const words = await page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('details:not([open])')].map((d) => d.textContent).join(' '));
@@ -287,9 +287,17 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
     && /10 ♠ 9 ♦ 19 Won £400/.test(await tp('[data-popbox="1"] .pbr-hand')), (await tp('#popBoxes')).slice(0, 200));
   ok('…each decision against the card ("✓ Hard 19 v 7: stood") and each side bet ("Pairs £100: lost")', /✓ Hard 19 v 7: stood/.test(await tp('[data-popbox="1"] .pbr-steps'))
     && /Pairs £100: lost/.test(await tp('[data-popbox="1"] .pbr-sides')), await tp('[data-popbox="1"]'));
+  // Two tabs (23 Dec): "Quick advisor" (what to do) and "Behind the Advice" (why, this round's details, Beta analytics).
+  ok('two tabs: "Quick advisor" first, then "Behind the Advice"', (await pp.$$eval('#roundPop .a2-tabs button', (b) => b.map((x) => x.textContent).join(' | '))) === 'Quick advisor | Behind the Advice'
+    && (await pp.getAttribute('#hippoA20', 'aria-selected')) === 'true');
+  ok('Quick advisor: Ram\'s note says "Keep 1 box" and that he followed the chart; no round details or Beta analytics on it', /Keep 1 box/.test(await tp('#roundPop .ram-note'))
+    && /You followed the chart on every decision this round\./.test(await tp('#roundPop .ram-note')) && !(await pp.$('#hippoA2view0 #popReview')) && !(await pp.$('#hippoA2view0 #popBeta')), await tp('#roundPop .ram-note'));
+  await pp.click('#hippoA21');
+  ok('Behind the Advice: why each bet (Pairs: Reduce to £45, with its reason), then this round\'s details', /^Why each bet/.test(await tp('#hippoA2view1'))
+    && /Pairs £100 Reduce to £45 At £100 it costs about £5\.79/.test(await tp('#hippoA2view1')) && !!(await pp.$('#hippoA2view1 #popReview')), (await tp('#hippoA2view1')).slice(0, 300));
   ok('the round review (v1.4.88): out this round, main and side apart: "£400 main · £100 side · £500 in all"', /£400 main · £100 side · £500 in all/.test(await tp('#rvOut')), await tp('#rvOut'));
-  ok('…decisions "1 of 1 as the card"; boxes "Keep 1 box"; no "since last round" on the first round', /1 of 1 as the card/.test(await tp('#rvDec'))
-    && /Keep 1 box/.test(await tp('#rvBoxes')) && !(await pp.$('#rvChange')), await tp('#popReview'));
+  ok('…no Decisions or Boxes rows (Ram\'s note and the box panels say those); no "since last round" on the first round', !(await pp.$('#rvDec')) && !(await pp.$('#rvBoxes'))
+    && !(await pp.$('#rvChange')), await tp('#popReview'));
   ok('…his pattern: "All as the card this round."', /All as the card this round\./.test(await tp('#rvPattern')), await tp('#rvPattern'));
   ok('…his limits: "Stop at −£8,000 (now +£300) · a break after round 150 (1 played)"', /Stop at −£8,000 \(now \+£300\) · a break after round 150 \(1 played\)/.test(await tp('#rvLimits')), await tp('#rvLimits'));
   ok('"Beta analytics" (v1.4.98): folded at first, named once', !(await pp.$eval('#popBeta', (d) => d.open)) && (await tp('#popBeta summary')) === 'Beta analytics');
@@ -330,9 +338,10 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…nor a reload', !(await pp.$('#roundPop')));
   await pp.click('#clearBtn');
   await KP('you', '10'); await KP('dealer', '6'); await KP('you', '6'); await KP('you', '10');    // 26: bust, over at once
-  ok('Beta analytics in every round\'s pop-up, folded', !!(await pp.$('#popBeta')) && !(await pp.$eval('#popBeta', (d) => d.open)));
-  ok('the next round\'s review: hit 16 v 6 is a "big" mistake with its £, and his pattern says what the card says', /0 of 1 as the card · big · £\d+ Hard 16 v 6/.test(await tp('#rvDec'))
-    && /Hard 16 v 6: off the card 1 of 1 time so far\. The card says stand\. In practice: off 0 of 20: you know it; it slipped at the table\./.test(await tp('#rvPattern')), await tp('#popReview'));
+  ok('Beta analytics in every round\'s pop-up, folded, on Behind the Advice', !!(await pp.$('#hippoA2view1 #popBeta')) && !(await pp.$eval('#popBeta', (d) => d.open)));
+  ok('the next round: Ram\'s note names the mistake ("Hard 16 against 6 · You hit. Stand.")', /Hard 16 against 6 · You hit\. Stand\./.test(await tp('#roundPop .ram-note')), await tp('#roundPop .ram-note'));
+  await pp.click('#hippoA21');
+  ok('…and on Behind the Advice his pattern says what the card says', /Hard 16 v 6: off the card 1 of 1 time so far\. The card says stand\. In practice: off 0 of 20: you know it; it slipped at the table\./.test(await tp('#rvPattern')), await tp('#popReview'));
   ok('…and what changed since the last round (here: nothing)', /No change: the same advice as the last round\./.test(await tp('#rvChange')), await tp('#rvChange'));
   ok('a bust: the pop-up at once, "You lost £400" (no suits tapped: Pairs not settled)', /You lost £400/.test(await tp('#roundPop .pop-result')), await tp('#roundPop .pop-result'));
   await pp.click('#popNext');
@@ -358,6 +367,7 @@ console.log('\nA ZOOMED TABLET (v1.4.103): its browser ignores the 800px layout,
   const zoomed = await pz.evaluate(() => document.documentElement.style.zoom);
   await KZ('you', '10'); await KZ('dealer', '6'); await KZ('you', '6'); await KZ('you', '10');     // bust: the pop-up
   await pz.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+  await pz.click('#hippoA21').catch(() => {});                                                       // Behind the Advice (23 Dec)
   await pz.click('#popBeta summary').catch(() => {});                                              // long: Beta analytics open
   await pz.waitForTimeout(200);
   ok('zoomed (' + zoomed + '), the long pop-up still fits the screen, Next round on it', !!zoomed && await pz.evaluate(() => {
