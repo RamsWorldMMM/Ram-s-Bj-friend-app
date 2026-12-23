@@ -30,6 +30,13 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.113',
+      date: '23 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: "Discard round" in the Round incomplete pop-up and under each of your Pending rounds, for a round tapped by mistake. It asks first: the round\'s cards and its side-bet results are removed from Analysis (and your account when signed in), and it cannot be undone.' },
+      ],
+    },
+    {
       version: '1.4.112',
       date: '23 December 2026',
       items: [
