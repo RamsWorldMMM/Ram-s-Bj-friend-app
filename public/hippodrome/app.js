@@ -146,6 +146,7 @@
     saveReal(D);
     savedCount = v.lookups.length;
     push(v.id);
+    return v;
   }
   /** Tonight in £: every saved hand of the visit that has a result and a main
    *  wager, plus the side bets settled. n: how many hands it covers. */
@@ -228,6 +229,11 @@
       var v = D.sessions[k], l = v.lookups || [];
       var kept = l.filter(function (e) { return ids.indexOf(e.id) === -1; });
       if (kept.length === l.length) return;
+      l.forEach(function(e) {
+        if (e.round && ids.includes(e.id) && !kept.some(function(x){return x.round===e.round;})) {
+          forgetReview(v.id + ':' + e.round);
+        }
+      });
       v.lookups = kept;
       autoNet(v);
       v.updated_at = now;
@@ -956,7 +962,7 @@
       + '<div class="boxacts">'
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
         + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>';
-    recordAll();
+    var recordedVisit = recordAll();
     updateBadge();
     keepRound();          // again, now with each hand's saved id: a reload must not save it twice (v1.4.69)
     var fv = findVisit(loadReal());
@@ -967,7 +973,7 @@
     var sr = $('shoeRow');                     // the same for the shoe's round count (v1.4.104)
     if (sr) sr.outerHTML = shoeRowHTML();
     coachAfterRound();
-    maybePop();
+    maybePop(recordedVisit);
   }
   /* The round's result, in a pop-up (v1.4.79): as soon as every hand he played
      has its result, once per round: won or lost (each box, the side bets), then
@@ -995,14 +1001,126 @@
     var all = inPounds ? pounds + side : null;
     return { all: all, units: units, parts: parts, sig: look.roundId + ':' + JSON.stringify([units, pounds, side]) };
   }
-  function maybePop() {
-    if (!popOn() || $('roundPop') || $('tab-lookup').hidden) return;
+  // A read-only copy of the actual result, including the optional model and Beta
+  // sections. Never rerun a forecast when reading a historical decision.
+  var reviewDb, recentReviews = new Map();
+  function reviewStore() {
+    if (!reviewDb) reviewDb = new Promise(function(resolve, reject) {
+      var req = indexedDB.open('bjfHippo.reviews', 1);
+      req.onupgradeneeded = function() { req.result.createObjectStore('rounds'); };
+      req.onerror = req.onblocked = function() { reject(new Error('Review storage unavailable')); };
+      req.onsuccess = function() { resolve(req.result); };
+    });
+    return reviewDb;
+  }
+  function reviewIO(action, key, data) {
+    return reviewStore().then(function(db) {
+      return new Promise(function(resolve, reject) {
+        var tx = db.transaction('rounds', action === 'get' ? 'readonly' : 'readwrite');
+        var store = tx.objectStore('rounds');
+        var req = action === 'put' ? store.put(data, key) : store[action](key);
+        tx.oncomplete = function() { resolve(req.result); };
+        tx.onabort = function() { reject(tx.error); };
+      });
+    });
+  }
+  // Keep text and presentation only. Never replay cached HTML, IDs, action
+  // attributes, links or event handlers. Old bet controls become plain labels.
+  function copyReview(node) {
+    if (node.nodeType === 3) return node.data;
+    return [node.localName, node.className, Array.from(node.childNodes, copyReview)];
+  }
+  function readReview(item) {
+    if (typeof item === 'string') return document.createTextNode(item);
+    var tag = /^(div|span|p|b|strong|em|i|small|br|sup|h[1-6]|details|summary|ul|ol|li|table|thead|tbody|tr|td|th|section)$/.test(item[0]) ? item[0] : 'span';
+    var el = document.createElement(tag);
+    el.className = item[1] || '';
+    item[2].forEach(function(child) { el.appendChild(readReview(child)); });
+    return el;
+  }
+  function reviewStamp(hands) {
+    return JSON.stringify(hands.map(function(e) {
+      return [e.id,e.cards,e.suits,e.up,e.up_suit,e.dealer,e.dealer_suits,e.result,e.units,e.money,e.side_money,
+        ['main','pairs','trilux','super3'].map(function(k){return (e.bet || {})[k] || 0;}),
+        (e.steps || []).map(function(st){return [st.cards,st.answer,st.did,st.situation];})];
+    }));
+  }
+  function archiveReview(host, visit) {
+    if (!visit || badCards.length) return;
+    var hands = visit.lookups.filter(function(e){return e.round === look.roundId;});
+    if (!hands.length || hands.some(unresolved)) return;
+    var key = visit.id + ':' + look.roundId;
+    var data = { stamp:reviewStamp(hands), at:Date.now(), result:copyReview(host.querySelector('.pop-result')) };
+    var quick = host.querySelector('#hippoA2view0'), why = host.querySelector('#hippoA2view1');
+    data.quick = quick ? [copyReview(quick)] : Array.from(host.children)
+      .filter(function(el){return !el.matches('.pop-btns,.pop-result,.a2-tabs');}).map(copyReview);
+    if (why) data.why = copyReview(why);
+    recentReviews.set(key,data);
+    if (recentReviews.size > 12) recentReviews.delete(recentReviews.keys().next().value);
+    reviewIO('put',key,data).catch(function(){data.temporary=true;});
+  }
+  function forgetReview(key) {
+    recentReviews.delete(key);
+    reviewIO('delete',key).catch(function(){});
+  }
+  function reviewSlot(key, title, expanded) {
+    return '<details class="saved-review" data-review="'+esc(key)+'"'+(expanded?' open':'')+'><summary>'+esc(title)+'</summary><div class="pop-box">Loading review…</div></details>';
+  }
+  function fillReview(slot) {
+    if (!slot.open || slot.dataset.loaded) return;
+    slot.dataset.loaded = '1';
+    var key = slot.dataset.review, body = slot.lastElementChild;
+    var missing = 'No original advice saved on this device for this round.';
+    Promise.resolve(recentReviews.get(key) || reviewIO('get',key)).then(function(data) {
+      if (!slot.isConnected) return;
+      var ids = key.split(':'), v = loadReal().sessions[ids[0]];
+      if (!data || !v || data.stamp !== reviewStamp(v.lookups.filter(function(e){return e.round===ids[1];}))) {
+        body.textContent = missing;
+        return;
+      }
+      var note = document.createElement('p');
+      note.className = 'muted small';
+      note.textContent = 'Original advice · ' + new Date(data.at).toLocaleString('en-GB') +
+        (data.temporary ? ' · Available temporarily only' : ' · Saved on this device');
+      body.replaceChildren(note,readReview(data.result));
+      var heading = document.createElement('h3');
+      heading.textContent = 'Quick advisor';
+      body.append(heading,...data.quick.map(readReview));
+      if (data.why) {
+        var more = document.createElement('details'), label = document.createElement('summary');
+        label.textContent = 'Behind the Advice';
+        more.open = !!slot.dataset.expanded;
+        more.append(label,readReview(data.why));
+        body.append(more);
+      }
+    }).catch(function(){body.textContent=missing;});
+  }
+  document.addEventListener('toggle',function(e){
+    if (e.target.matches && e.target.matches('.saved-review')) fillReview(e.target);
+  },true);
+
+  function maybePop(recordedVisit) {
+    // The round saved again while its pop-up is open (the dealer's suit tapped
+    // after the card, say): keep the advice it shows, matched to the round as it
+    // now is, or Analysis would find no saved advice (v1.4.116).
+    if ($('roundPop')) {
+      if (recordedVisit && roundResult()) {
+        try { archiveReview($('roundPop').querySelector('.pop-box'), recordedVisit); }
+        catch (err) { console.warn('Could not save review', err); }
+      }
+      return;
+    }
+    if ($('tab-lookup').hidden) return;
     var r = roundResult();
-    if (!r || r.sig === popped) return;
-    popped = r.sig;
-    try { localStorage.setItem(POPKEY, popped); } catch (e) { /* storage off */ }
+    if (!r) return;
+    var display = popOn() && r.sig !== popped;
+    if (!display && !recordedVisit) return;
+    if (display) {
+      popped = r.sig;
+      try { localStorage.setItem(POPKEY, popped); } catch (e) { /* storage off */ }
+    }
     // Freeze the verdict, box count and stake decisions for both views of this result.
-    var plan = popupPlan();
+    var plan = popupPlan(recordedVisit);
     var review = reviewHTML(plan);
     var big = r.all != null ? (r.all > 0 ? 'You won ' + money(r.all) : r.all < 0 ? 'You lost ' + money(r.all) : 'Even: no money won or lost')
       : r.units > 0 ? 'You won ' + bets(r.units) : r.units < 0 ? 'You lost ' + bets(r.units) : 'Push';
@@ -1020,7 +1138,7 @@
       + (window.BJFAnalysis2 ? '' : review + moreHTML(plan))
       + sessionHTML(plan)
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Change bets</button></div></div>';
-    document.body.appendChild(d);
+    if (display) document.body.appendChild(d);
     // Optional second view. A missing asset must never block settlement.
     try {
       if (window.BJFAnalysis2) {
@@ -1050,6 +1168,10 @@
           });
       }
     } catch (err) { console.warn('Analysis 2 unavailable', err); }
+    if (recordedVisit) {
+      try { archiveReview(d.querySelector('.pop-box'),recordedVisit); }
+      catch (err) { console.warn('Could not save review',err); }
+    }
   }
   /* His practice decisions (v1.4.99), from his account when signed in: how
      often he met each hand in practice and played it off the chart. Kept on the
@@ -1284,8 +1406,8 @@
       selected.risk = F.combine(all, all.map(function (_, i) { return i; }));
     return selected;
   }
-  function popupPlan() {
-    var visit = findVisit(loadReal()), nights = nightsAll(), played = [], byBox = {};
+  function popupPlan(recordedVisit) {
+    var visit = recordedVisit || findVisit(loadReal()), nights = nightsAll(), played = [], byBox = {};
     look.boxes.forEach(function (box, i) {
       if (box.hands[0].cards.length) played.push(i);
     });
@@ -2110,6 +2232,7 @@
       // The card check (v1.4.69): a round no six-deck shoe can deal is a mis-tap, kept but left out.
       + (bad ? '<p class="hvoid">⚠ ' + esc(F.problemText(r.problems)) + ': a six-deck shoe has only ' + F.DECKS + ' of each card. A mis-tap, so this round is left out of the figures.</p>' : '');
     html += pendingHTML(v, r);
+    if (!bad && !r.pending) html += reviewSlot(key,'View round advice',false);
     r.boxes.forEach(function (bx) {
       var bet = (bx.hands.filter(function (e) { return e.bet; })[0] || {}).bet;
       var bnet = bx.hands.some(function (e) { return e.money != null || e.side_money != null; })
@@ -2196,7 +2319,10 @@
   function dropVisits(ids) {
     var D = loadReal(), gone = false;
     ids.forEach(function (id) {
-      if (D.sessions[id]) { delete D.sessions[id]; gone = true; }
+      if (D.sessions[id]) {
+        (D.sessions[id].lookups || []).forEach(function(e){if(e.round) forgetReview(id + ':' + e.round);});
+        delete D.sessions[id]; gone = true;
+      }
       D.pending = D.pending.filter(function (x) { return x !== id; });
     });
     if (!gone) return;
@@ -2273,7 +2399,7 @@
   function renderHistory() {
     updateBadge();
     var deferredIds = new Set(drafts(loadReal()).map(function(d){return d.id;}));
-    var nights = nightsAll(), html = draftListHTML() + coachPanel() + habitsHTML();
+    var latest = null, nights = nightsAll(), html = coachPanel() + habitsHTML();
     html += '<div class="hist-tools"><button type="button" class="tool" id="copyAll">Copy all</button>'
       + '<button type="button" class="tool" id="copyPicked">Copy ticked (' + Object.keys(picked).filter(function (k) { return picked[k]; }).length + ')</button>'
       + '<span class="muted small" id="copyMsg">Copy your rounds as text, then paste them where you need them.</span></div>'
@@ -2305,12 +2431,23 @@
             + (b.has ? ' · <span class="' + (b.net > 0 ? 'up' : b.net < 0 ? 'down' : '') + '">' + (b.pending ? 'So far ' : '') + signedMoney(Math.round(b.net * 100) / 100) + '</span>' : '') + '</div>';
           lastShoe = r.shoe;
         }
+        if (!r.pending && !r.problems.length && (!latest || r.at > latest.at)) {
+          latest = { key:v.id + ':' + r.id, at:r.at, no:r.no };
+        }
         r.deferred = deferredIds.has(r.id);
         r.open = i === 0 && j === 0; html += roundHTML(v, r);
       });
       html += '</details>';
     });
-    $('tab-history').innerHTML = html;
+    var panel = $('tab-history');
+    var opened = Array.from(panel.querySelectorAll('.hround .saved-review[open]')).map(function(el){return el.dataset.review;});
+    var detailed = Array.from(panel.querySelectorAll('.saved-review .pop-box > details[open]')).map(function(el){return el.closest('.saved-review').dataset.review;});
+    panel.innerHTML = draftListHTML() + (latest ? reviewSlot(latest.key,'Latest completed round · #' + latest.no,true) : '') + html;
+    panel.querySelectorAll('.saved-review').forEach(function(slot) {
+      if (detailed.includes(slot.dataset.review)) slot.dataset.expanded = '1';
+      if (slot.parentElement !== panel && opened.includes(slot.dataset.review) && slot.closest('.hround').open) slot.open = true;
+      if (slot.open) fillReview(slot);
+    });
   }
 
   // ------------------------------------------------------------- the coach
@@ -2619,8 +2756,9 @@
       });
     });
   }
-  function parkRound() {
-    var D = loadReal(), list = drafts(D).filter(function(x){return x.id !== look.roundId;});
+  function parkRound(D) {
+    D = D || loadReal();
+    var list = drafts(D).filter(function(x){return x.id !== look.roundId;});
     var owner = Object.values(D.sessions).find(function(v) {
       return (v.lookups || []).some(function(e){return e.round === look.roundId;});
     });
@@ -2684,7 +2822,7 @@
       keepRound();
       renderLookup();          // Lookup empty at once, even behind the tab he goes to
     }
-    touched.forEach(function (id) { pushNow(id); });
+    touched.forEach(function (id) { forgetReview(id + ':' + roundId); pushNow(id); });
     updateBadge();
     return true;
   }
@@ -2897,7 +3035,7 @@
     }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('idleSession')) closePop(); });
   document.addEventListener('submit', function (e) {
     if (e.target.id === 'signinForm') { e.preventDefault(); signIn(); }
   });
@@ -2982,10 +3120,78 @@
   fitTablet();
   window.addEventListener('orientationchange', function () { setTimeout(fitTablet, 200); });
 
+  // A wall-clock deadline survives background throttling. Only user input
+  // resets it, never sync, re-rendering, or bringing the app to the front.
+  var idleMs = 30 * 60 * 1000, idleTimer, idleAt = Date.now();
+  var idleKey = 'bjfHippo.lastInput';
+  try {
+    var prior = sessionStorage.getItem(idleKey);
+    if (prior !== null && Number(prior) >= 0) idleAt = Math.min(Date.now(), Number(prior));
+  } catch (err) { /* this page only */ }
+  function armIdle(at) {
+    idleAt = at;
+    try { sessionStorage.setItem(idleKey,String(at)); } catch (err) { /* this page only */ }
+    checkIdle();
+  }
+  function checkIdle() {
+    clearTimeout(idleTimer);
+    if (!idleAt || document.hidden || $('idleSession')) return;
+    var left = idleMs - (Date.now() - idleAt);
+    if (left > 0) { idleTimer = setTimeout(checkIdle,left); return; }
+    if (document.querySelector('dialog[open]')) return;
+    var dialog = document.createElement('dialog');
+    dialog.id = 'idleSession';
+    dialog.setAttribute('aria-labelledby','idleTitle');
+    dialog.setAttribute('aria-describedby','idleText');
+    dialog.innerHTML = '<h2 id="idleTitle">Are you still playing?</h2>' +
+      '<p id="idleText">No activity for at least 30 minutes. Continue where you left off or end this session. Today’s rounds stay together, so your stop point still counts them.</p>' +
+      (needsFinish() ? '<p>Your unfinished round will be saved under Analysis on this device if you end the session.</p>' : '') +
+      '<button type="button" id="idleContinue" autofocus>Continue Session</button>' +
+      '<button type="button" id="idleEnd">End Session</button><div role="alert"></div>';
+    document.body.appendChild(dialog);
+    function dismiss(at) { dialog.close(); dialog.remove(); armIdle(at); }
+    dialog.oncancel = function(e){ e.preventDefault(); dismiss(Date.now()); };
+    $('idleContinue').onclick = function(){dismiss(Date.now());};
+    $('idleEnd').onclick = function(){
+      var alert = dialog.querySelector('[role=alert]');
+      // Today's visit stays open (v1.4.116, the user's choice): his next hand
+      // joins it, so the stop point and the session advice still count every
+      // round of the day. Only an unfinished round is put away, under Analysis.
+      try {
+        if (needsFinish() && !parkRound()) throw new Error('Cannot park round');
+      } catch (err) {
+        alert.textContent = 'Could not save on this device. Your cards are still here.';
+        return;
+      }
+      closePop();
+      history = [];
+      pick = pend = null;
+      armed = hint = '';
+      if (look.dealer.length || look.boxes.some(function(b){return b.hands[0].cards.length;})) newRound();
+      keepRound();
+      renderLookup();          // Lookup empty at once, behind Analysis (as Discard round, v1.4.113)
+      dismiss(0);
+      showTab('history');
+    };
+    dialog.showModal();
+  }
+  function idleInput(e) {
+    if ($('idleSession') || document.hidden) return;
+    if (!idleAt && (!e.target.closest || !e.target.closest('#tab-lookup, [data-resume-round], [data-draft]'))) return;
+    armIdle(Date.now());
+  }
+  ['pointerdown','keydown','input','click'].forEach(function(type){
+    document.addEventListener(type,idleInput,true);
+  });
+  document.addEventListener('close',checkIdle,true);
+  document.addEventListener('visibilitychange',checkIdle);
+  window.addEventListener('pageshow',checkIdle);
+
   if (!restoreRound()) look.roundId = uid().slice(0, 12);
   else if (look.dealer.length === 1 && look.boxes.some(function (b) { return isBJ(b.hands[0]); })) toNextBox();
   showTab('lookup');
   updateBadge();
+  armIdle(idleAt);
   coachLoad();
   loadPractice();
   if ('serviceWorker' in navigator) {

@@ -967,3 +967,19 @@ html.table .hwaiting [role=status] { color: #ffc6b9; }
 .hwaiting .discard-warn { color: #93221b; font-weight: 650; margin-top: 6px; }
 html.table .hwaiting button.discard { color: #ffb4a8; border-color: #8a4a43; }
 html.table .hwaiting .discard-warn { color: #ffb4a8; }
+
+/* Inactivity and read-only round reviews */
+#idleSession { box-sizing:border-box; width:min(92vw,400px); padding:22px; border:1px solid #87bba8; border-radius:20px; color:#142e25; background:#fff; }
+#idleSession::backdrop { background:rgb(0 27 17 / 64%); }
+#idleSession h2 { font-size:1.4rem; margin:0; color:inherit; }
+#idleSession p { line-height:1.45; color:inherit; }
+#idleSession button { display:block; width:100%; min-height:48px; margin-top:10px; border-radius:12px; border:1px solid #07543d; background:white; color:#07543d; font:bold 1rem system-ui; }
+#idleSession #idleContinue { background:#07543d; color:white; }
+#idleSession [role=alert] { color:#af2727; }
+.saved-review { margin:12px 0; border:1px solid #86b4a4; border-radius:14px; min-width:0; overflow-wrap:anywhere; }
+.saved-review > summary, .saved-review .pop-box > details > summary { padding:14px; cursor:pointer; font-weight:700; color:#07543d; background:#e4f4ec; border-radius:13px; }
+.saved-review .pop-box { min-width:0; overflow-x:auto; padding:10px; }
+.saved-review .cs-chip { cursor:default; }
+.saved-review h3 { margin:10px 0; }
+body.table #idleSession { color:#effff5; background:#092e21; }
+body.table #idleSession [role=alert] { color:#ffc6ba; }
