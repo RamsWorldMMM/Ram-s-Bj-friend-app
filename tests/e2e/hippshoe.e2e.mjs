@@ -44,7 +44,7 @@ const errors = [];
 
 /** A page on the card with helpers; round pop-ups off, as the other suites do. */
 async function card(context) {
-  await context.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));
+  await context.addInitScript(() => { localStorage.setItem('bjfHippo.roundPop', 'off'); localStorage.setItem('bjfHippo.leaveGuard', 'off'); });
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/hippodrome/'); await page.waitForSelector('#tab-lookup .pad');
@@ -66,6 +66,7 @@ async function card(context) {
 console.log('\nNEW SHOE ON THE CARD, SIGNED OUT (v1.4.104)');
 {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await context.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   const { page, text, round } = await card(context);
   await page.click('[data-tab="side"]');
   for (const [k, v] of [['main', '100'], ['pairs', '0'], ['trilux', '0'], ['super3', '0']]) await page.click(`#betCard [data-bset="${k}"][data-v="${v}"]`);
@@ -99,6 +100,7 @@ console.log('\nNEW SHOE ON THE CARD, SIGNED OUT (v1.4.104)');
 console.log('\nNEW SHOE, SIGNED IN: it reaches his account and comes back');
 {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await context.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   const r = await context.request.post('/api/login', { data: { username: 'shoetest', password: PW } });
   ok('signs in', r.ok(), String(r.status()));
   const { page, round } = await card(context);
@@ -113,6 +115,7 @@ console.log('\nNEW SHOE, SIGNED IN: it reaches his account and comes back');
   }
   ok('his account has the visit with its one New shoe time and both rounds', !!got, '');
   const other = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await other.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   await other.request.post('/api/login', { data: { username: 'shoetest', password: PW } });
   const p2 = (await card(other)).page;
   await p2.click('[data-tab="history"]');

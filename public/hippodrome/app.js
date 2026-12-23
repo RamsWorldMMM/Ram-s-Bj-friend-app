@@ -121,7 +121,11 @@
       });
     });
     if (!todo.length) return;
-    var D = loadReal(), v = currentVisit(D), now = new Date().toISOString();
+    // The visit that already holds this round (a round completed later, v1.4.112), else today's.
+    var D = loadReal(), v = Object.values(D.sessions).find(function(session) {
+      return session.casino === 'hippodrome' && !D.deleted.includes(session.id) &&
+        (session.lookups || []).some(function(e){return e.round === look.roundId;});
+    }) || currentVisit(D), now = new Date().toISOString();
     v.lookups = v.lookups || [];
     todo.forEach(function (t) {
       var entry = t.entry, k = -1;
@@ -953,6 +957,7 @@
       + (many ? '<button type="button" class="link" id="clearBox">Clear ' + name + '</button>'
         + '<button type="button" class="link danger" id="removeBox">Remove ' + name + '</button>' : '') + '</div>';
     recordAll();
+    updateBadge();
     keepRound();          // again, now with each hand's saved id: a reload must not save it twice (v1.4.69)
     var fv = findVisit(loadReal());
     savedCount = fv ? (fv.lookups || []).length : 0;
@@ -1938,30 +1943,34 @@
     return r.dealer.length === 1 && !naturalResult(r.dealer) &&
       r.hands.some(function (e) { return unresolved(e) && isBJ(e); });
   }
-  /* The Analysis tab's badge (v1.4.111, from ChatGPT's Pending-rounds review):
-     how many blackjacks are waiting for the dealer's second card, the rounds
-     he can complete (on Lookup, or in Analysis with the card). Other unfinished
-     rounds say Pending in Analysis but are not counted: he cannot finish them
-     there. Updated whenever the card saves (saveReal) and when it opens. */
-  function pendingNaturals() {
-    var D = loadReal(), n = 0;
+  /* The Analysis tab's badge (v1.4.111; v1.4.112 as ChatGPT's Pending-rounds
+     review has it): the round on the table while it is unfinished, rounds
+     parked with "I'll Do It Later", and blackjacks waiting for the dealer's
+     second card, each round once. Updated whenever the card saves (saveReal),
+     on Lookup, and when it opens. */
+  function pendingNaturals(D, ids) {
     Object.keys(D.sessions || {}).forEach(function (id) {
       var v = D.sessions[id];
       if (!v || v.casino !== 'hippodrome' || (D.deleted || []).indexOf(id) !== -1) return;
-      roundsOfNight(v).forEach(function (r) { if (r.pending && waitingNatural(r)) n += 1; });
+      roundsOfNight(v).forEach(function (r) { if (r.pending && waitingNatural(r)) ids.add(r.id); });
     });
-    return n;
+    return ids;
   }
   function updateBadge() {
     var tab = document.querySelector('.tabs [data-tab="history"]');
     if (!tab) return;
-    var n = 0;
-    try { n = pendingNaturals(); } catch (e) { n = 0; }
-    var badge = $('pendingCount');
+    var ids = new Set();
+    try {
+      var D = loadReal();
+      drafts(D).forEach(function (d) { ids.add(d.id); });
+      if (needsFinish()) ids.add(look.roundId);
+      pendingNaturals(D, ids);
+    } catch (e) { /* the badge only */ }
+    var n = ids.size, badge = $('pendingCount');
     if (!badge) { badge = document.createElement('span'); badge.id = 'pendingCount'; tab.appendChild(badge); }
     badge.hidden = !n;
     badge.textContent = n ? String(n) : '';
-    if (n) tab.setAttribute('aria-label', 'Analysis, ' + n + ' blackjack' + (n === 1 ? '' : 's') + ' waiting for the dealer’s second card');
+    if (n) tab.setAttribute('aria-label', 'Analysis, ' + n + ' pending round' + (n === 1 ? '' : 's'));
     else tab.removeAttribute('aria-label');
   }
   function roundsOfNight(v) {
@@ -2035,7 +2044,9 @@
     if (side.length) html += '<div>Side bets only · ' +
       signedMoney(side.reduce(function (sum, e) { return sum + e.side_money; }, 0)) + '</div>';
     var attrs = ' data-visit="' + esc(v.id) + '" data-round-id="' + esc(r.id) + '"';
-    if (activeRound(v, r)) {
+    if (r.deferred) {
+      html += '<button type="button" data-draft="' + esc(r.id) + '">Complete round</button>';
+    } else if (activeRound(v, r)) {
       html += '<button type="button" data-resume-round' + attrs + '>Complete round</button>';
     } else if (r.id !== look.roundId && canFinishSaved(r)) {
       html += '<details><summary>Complete round</summary><p>Enter the actual second dealer card. Leave this pending if unknown.</p>' +
@@ -2189,7 +2200,9 @@
       D.pending = D.pending.filter(function (x) { return x !== id; });
     });
     if (!gone) return;
+    D.hippoDrafts = drafts(D).filter(function(d){return !ids.includes(d.visit);});
     saveReal(D);
+    updateBadge();
     // A hand on the table that was in that visit is saved again, into a new one.
     look.boxes.forEach(function (b) { b.hands.forEach(function (h) { h.lookId = null; h.saved = ''; }); });
     if (!$('tab-history').hidden) renderHistory();
@@ -2258,14 +2271,16 @@
     return html + '</details>';
   }
   function renderHistory() {
-    var nights = nightsAll(), html = coachPanel() + habitsHTML();
+    updateBadge();
+    var deferredIds = new Set(drafts(loadReal()).map(function(d){return d.id;}));
+    var nights = nightsAll(), html = draftListHTML() + coachPanel() + habitsHTML();
     html += '<div class="hist-tools"><button type="button" class="tool" id="copyAll">Copy all</button>'
       + '<button type="button" class="tool" id="copyPicked">Copy ticked (' + Object.keys(picked).filter(function (k) { return picked[k]; }).length + ')</button>'
       + '<span class="muted small" id="copyMsg">Copy your rounds as text, then paste them where you need them.</span></div>'
       + '<textarea id="copyBox" class="copybox" hidden readonly></textarea>'
       + '<div class="hlegend"><span class="legend-red">♥ ♦ red</span><span class="legend-black">♠ ♣ black</span><span class="hverdict ok">✓ as the card said</span><span class="hverdict bad">✗ not</span></div>';
     html += figsHTML(nights);
-    if (!nights.length) html += '<p class="muted">No nights yet: the hands you enter on Lookup are kept here, round by round.</p>';
+    if (!nights.length && !drafts(loadReal()).length) html += '<p class="muted">No nights yet: the hands you enter on Lookup are kept here, round by round.</p>';
     nights.forEach(function (v, i) {
       var rounds = roundsOfNight(v), tally = tallyOf(v), d = new Date(v.played_on + 'T12:00:00');
       var day = isNaN(d) ? v.played_on : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -2290,6 +2305,7 @@
             + (b.has ? ' · <span class="' + (b.net > 0 ? 'up' : b.net < 0 ? 'down' : '') + '">' + (b.pending ? 'So far ' : '') + signedMoney(Math.round(b.net * 100) / 100) + '</span>' : '') + '</div>';
           lastShoe = r.shoe;
         }
+        r.deferred = deferredIds.has(r.id);
         r.open = i === 0 && j === 0; html += roundHTML(v, r);
       });
       html += '</details>';
@@ -2546,6 +2562,148 @@
   }
 
   // ------------------------------------------------------------------ tabs
+  /* Leaving an unfinished round (v1.4.112, ChatGPT's Pending-rounds review):
+     tapping Analysis, Chart, Bets, Clear or Next round mid-round asks "Round
+     incomplete": Complete Now (back to the missing card) or I'll Do It Later
+     (the round is parked on this device, under Analysis, and Lookup starts
+     afresh). A partial deal can have no History row yet, so the editor state
+     is kept only on this device, outside the synced hand list and the totals.
+     The e2e suites switch it off (bjfHippo.leaveGuard = off), as they do the
+     round pop-up; on the card it is always on. */
+  function guardOn() { try { return localStorage.getItem('bjfHippo.leaveGuard') !== 'off'; } catch (e) { return true; } }
+  function needsFinish() {
+    return (look.dealer.length || look.boxes.some(function (b) {
+      return b.hands.some(function (h) { return h.cards.length; });
+    })) && !roundResult();
+  }
+  function missingInput() {
+    var waiting = firstWaiting();
+    if (!upCard()) return { target:'dealer', text:'Enter the dealer’s first card.' };
+    if (waiting >= 0) return { target:'you', box:waiting, hand:0, text:'Enter the second card for Box ' + (waiting + 1) + '.' };
+    for (var i = 0; i < look.boxes.length; i++) {
+      var b = look.boxes[i];
+      if (!b.hands[0].cards.length) continue;
+      for (var j = 0; j < b.hands.length; j++) {
+        var h = b.hands[j];
+        if (!finished(h) || h.pending || h.cards.length < 2) {
+          return { target:'you', box:i, hand:j, text:'Finish your hand in Box ' + (i + 1) + '.' };
+        }
+      }
+    }
+    if (!look.boxes.some(function(b){ return b.hands[0].cards.length; }))
+      return { target:'you', box:0, hand:0, text:'Enter your cards.' };
+    return { target:'dealer', text:look.dealer.length === 1 ?
+      'The dealer’s second card is missing.' : 'Enter the dealer’s next card.' };
+  }
+  function focusMissing() {
+    var m = missingInput();
+    look.target = m.target;
+    if (m.box != null) { look.active = m.box; box().cur = m.hand; }
+    pick = pend = null;
+    armed = hint = '';
+    showTab('lookup');
+    $('answer').scrollIntoView({block:'center'});
+  }
+  function drafts(D) {
+    // A remotely completed or deleted hand takes precedence over an older draft.
+    return (Array.isArray(D.hippoDrafts) ? D.hippoDrafts : []).filter(function(d) {
+      if (!d.visit) return true;
+      var v = D.sessions[d.visit];
+      if (!v || D.deleted.includes(d.visit)) return false;
+      var rows = (v.lookups || []).filter(function(e){return e.round === d.id;});
+      if (!rows.length) return false;
+      return !rows.some(function(e) {
+        var b = d.boxes[(e.box || 1)-1], h = b && b.hands[(e.hand || 1)-1];
+        return !h || h.lookId !== e.id || h.cards.join() !== e.cards.join() ||
+          (e.dealer || [e.up]).join() !== d.dealer.join();
+      });
+    });
+  }
+  function parkRound() {
+    var D = loadReal(), list = drafts(D).filter(function(x){return x.id !== look.roundId;});
+    var owner = Object.values(D.sessions).find(function(v) {
+      return (v.lookups || []).some(function(e){return e.round === look.roundId;});
+    });
+    list.push({id:look.roundId, at:Date.now(), boxes:look.boxes, active:look.active,
+      dealer:look.dealer, dealerSuits:look.dealerSuits, stakes:stakes,
+      visit:owner ? owner.id : null, label:missingInput().text});
+    D.hippoDrafts = list;
+    // Never clear the only copy on quota or private-storage failures.
+    try { localStorage.setItem(RKEY, JSON.stringify(D)); } catch (err) { return false; }
+    history = [];
+    pick = pend = null;
+    armed = hint = '';
+    newRound();
+    keepRound();
+    updateBadge();
+    return true;
+  }
+  function resumeDraft(id) {
+    var D = loadReal(), x = drafts(D).find(function(d){return d.id === id;});
+    if (!x || needsFinish()) return;
+    if (x.visit && (!D.sessions[x.visit] || D.deleted.includes(x.visit))) return;
+    look.boxes = x.boxes; look.active = x.active; look.roundId = x.id;
+    look.dealer = x.dealer; look.dealerSuits = x.dealerSuits; stakes = x.stakes;
+    history = [];
+    keepCount();
+    try { localStorage.setItem(BETKEY, JSON.stringify(stakes)); } catch(err) { /* current view retains the stakes */ }
+    focusMissing();
+    // Lookup has written its normal recovery state. Remove just this draft.
+    D = loadReal();
+    D.hippoDrafts = drafts(D).filter(function(d){return d.id !== id;});
+    saveReal(D);
+    updateBadge();
+  }
+  function draftListHTML() {
+    var list = drafts(loadReal());
+    if (!list.length) return '';
+    return '<section class="hwaiting"><strong>Pending rounds (' + list.length + ')</strong>' +
+      list.slice().reverse().map(function(d) {
+        var cards = d.boxes.map(function(b){return b.hands.map(function(h) {
+          return h.cards.map(function(c,i){return cardText(c,(h.suits || [])[i]);}).join(' ');
+        }).join(' / ');}).filter(Boolean).join(' · ');
+        return '<div class="draft-item"><b>' + esc(stamp(new Date(d.at),true)) + '</b> · ' +
+          esc(cards || 'No player cards') + ' · Dealer ' + esc(d.dealer.map(function(c,i){
+            return cardText(c,d.dealerSuits[i]);}).join(' ') || '—') +
+          '<div>' + esc(d.label) + '</div><button type="button" data-draft="' + esc(d.id) +
+          '">Complete round</button></div>';
+      }).join('') + '<small>Saved on this device</small></section>';
+  }
+  function guardLeave(next) {
+    if (!guardOn() || $('tab-lookup').hidden || !needsFinish()) { next(); return; }
+    if ($('leaveRound')) return;
+    var amount = 0, side = 0, settled = false;
+    look.boxes.forEach(function(b) {
+      b.hands.forEach(function(h){
+        if (h.cards.length && !outcome(h)) amount += mainOf(b) * (h.doubled ? 2 : 1);
+      });
+      var sb = sideBets(b);
+      if (sb && Object.keys(sb).length) { settled = true; side += sideNet(b); }
+    });
+    var dialog = document.createElement('dialog');
+    dialog.id = 'leaveRound';
+    dialog.setAttribute('aria-labelledby','leaveHeading');
+    dialog.setAttribute('aria-describedby','leaveReason');
+    dialog.innerHTML = '<h2 id="leaveHeading">Round incomplete</h2><p id="leaveReason">' +
+      esc(missingInput().text) + '</p>' +
+      (amount ? '<div>Main bet ' + money(amount) + ' · Pending</div>' : '') +
+      (settled ? '<div>Settled side bets · ' + signedMoney(side) + '</div>' : '') +
+      '<p>Finish now or save this round under Analysis on this device.</p>' +
+      '<button type="button" id="finishNow" autofocus>Complete Now</button>' +
+      '<button type="button" id="finishLater">I’ll Do It Later</button><div role="alert"></div>';
+    document.body.appendChild(dialog);
+    dialog.onclose = function(){dialog.remove();};
+    $('finishNow').onclick = function(){dialog.close(); focusMissing();};
+    $('finishLater').onclick = function(){
+      if (!parkRound()) {
+        dialog.querySelector('[role=alert]').textContent = 'Cannot save on this device. Your cards are still here.';
+        return;
+      }
+      dialog.close();
+      next();
+    };
+    dialog.showModal();
+  }
   function showTab(t) {
     if (TABS.indexOf(t) === -1) t = 'lookup';
     TABS.forEach(function (x) {
@@ -2599,7 +2757,12 @@
     var t = e.target.closest('button');
     if (!t) return;
     if (t.matches('[data-resume-round],[data-finish-saved]')) { completeFromHistory(t); return; }
-    if (t.dataset.tab) { showTab(t.dataset.tab); return; }
+    if (t.dataset.draft) { resumeDraft(t.dataset.draft); return; }
+    if (t.dataset.tab) {
+      if (t.dataset.tab === 'lookup') showTab('lookup');
+      else guardLeave(function(){showTab(t.dataset.tab);});
+      return;
+    }
     if (t.dataset.betbox) { betBox = +t.dataset.betbox; renderSide(); return; }
     if (t.dataset.bstep) { var bi = Math.min(betBox, look.boxes.length - 1); setStake(bi, t.dataset.bstep, (stakeOf(bi)[t.dataset.bstep] || 0) + Number(t.dataset.d)); renderSide(); return; }
     if (t.dataset.bset) { setStake(Math.min(betBox, look.boxes.length - 1), t.dataset.bset, t.dataset.v); renderSide(); return; }
@@ -2627,7 +2790,7 @@
     if (t.id === 'copyAll') { copyNow(false); return; }
     if (t.id === 'copyPicked') { copyNow(true); return; }
     if (t.id === 'coachRun') { runCoach(true); return; }
-    if (t.id === 'analyseNow') { if (signedIn === false) { openSignIn(); return; } showTab('history'); runCoach(true); return; }
+    if (t.id === 'analyseNow') { if (signedIn === false) { openSignIn(); return; } guardLeave(function(){showTab('history'); runCoach(true);}); return; }
     if (t.id === 'signInOpen' || t.id === 'stripSignIn') { openSignIn(); return; }
     if (t.id === 'siCancel') { closeSignIn(); return; }
     if (t.id === 'askToggle') { askOpen = !(askOpen || askEdit); askEdit = null; refreshCoach(); return; }
@@ -2654,7 +2817,11 @@
     if (t.id === 'addBox') { addBox(); return; }
     if (t.id === 'removeBox') { removeBox(); return; }
     if (t.id === 'clearBox') { act(function () { resetBox(box()); look.target = 'you'; }); return; }
-    if (t.id === 'clearBtn' || t.id === 'nextRound' || t.id === 'nextRound2') { act(newRound); return; }
+    if (t.id === 'clearBtn' || t.id === 'nextRound' || t.id === 'nextRound2') {
+      if (guardOn() && needsFinish()) guardLeave(renderLookup);
+      else act(newRound);
+      return;
+    }
     if (t.id === 'installBtn' && installEvent) { installEvent.prompt(); installEvent = null; t.hidden = true; }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });

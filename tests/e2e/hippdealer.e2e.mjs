@@ -1,13 +1,17 @@
-// End-to-end (v1.4.110): a blackjack against a 10 or an Ace showing waits for
-// the dealer's second card. The card says the main bet is pending (side bets
-// already settled), Analysis shows the round as Pending rather than a total
-// that leaves the main bet out, and the round can be completed later: from
-// Lookup while it is the round on the table, or in Analysis with the card for
-// an older one. Signed out (the phone alone) and signed in (the completed
-// round reaches his account and comes back on another phone).
+// End-to-end (v1.4.110–v1.4.112): unfinished rounds on the Hippodrome card.
+// A blackjack against a 10 or an Ace showing waits for the dealer's second
+// card: the card says the main bet is pending (side bets already settled),
+// Analysis shows the round as Pending rather than a total that leaves the main
+// bet out, and the round can be completed later. Leaving an unfinished round
+// (Analysis, Chart, Bets, Clear) asks "Round incomplete": Complete Now goes
+// back to the missing card, I'll Do It Later parks the round on this phone,
+// under Analysis, with the badge on the Analysis tab counting what is pending.
+// Signed out (the phone alone) and signed in (the completed round reaches his
+// account and comes back on another phone).
 //
-// The four replays are ChatGPT's dealer_history.py (Ram-Dealer-History
-// review, 23 Dec), here in the repo's own Playwright-for-Node form.
+// The replays are ChatGPT's dealer_history.py (Ram-Dealer-History and
+// Ram-Pending-Rounds reviews, 23 Dec), here in the repo's own
+// Playwright-for-Node form.
 //
 // Not part of `npm test`: it needs a browser and a running local Worker.
 //
@@ -50,15 +54,20 @@ const errors = [];
 const BETS = JSON.stringify([{ main: 1000, pairs: 50, trilux: 50, super3: 50 }]);
 
 /** A phone-sized card. Signed out: every /api call fails, as with no signal. */
-async function card({ signedIn = false, bets = BETS, pop = true } = {}) {
+async function card({ signedIn = false, bets = BETS, pop = true, guard = true } = {}) {
   const context = await browser.newContext({ viewport: { width: 359, height: 742 }, baseURL: BASE, serviceWorkers: 'block', isMobile: true, hasTouch: true });
   if (signedIn) {
     const r = await context.request.post('/api/login', { data: { username: 'dealertest', password: PW } });
     ok('signs in', r.ok(), String(r.status()));
   }
-  await context.addInitScript(([b, p]) => {
-    if (!sessionStorage.getItem('seeded')) { localStorage.setItem('bjfHippo.bets', b); if (!p) localStorage.setItem('bjfHippo.roundPop', 'off'); sessionStorage.setItem('seeded', '1'); }
-  }, [bets, pop]);
+  await context.addInitScript(([b, p, g]) => {
+    if (!sessionStorage.getItem('seeded')) {
+      localStorage.setItem('bjfHippo.bets', b);
+      if (!p) localStorage.setItem('bjfHippo.roundPop', 'off');
+      if (!g) localStorage.setItem('bjfHippo.leaveGuard', 'off');
+      sessionStorage.setItem('seeded', '1');
+    }
+  }, [bets, pop, guard]);
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -71,17 +80,18 @@ async function card({ signedIn = false, bets = BETS, pop = true } = {}) {
   };
   const entries = () => page.evaluate(() => Object.values(JSON.parse(localStorage['bjfReal.v1']).sessions).flatMap((v) => v.lookups || []));
   const text = async (sel) => ((await page.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
-  /** The Analysis tab's badge (v1.4.111): '' when hidden. */
+  /** The Analysis tab's badge: '' when hidden. */
   const badge = () => page.evaluate(() => { const b = document.getElementById('pendingCount'); return b && !b.hidden ? b.textContent : ''; });
-  return { context, page, key, entries, text, badge };
+  const tab = (t) => page.tap(`.tabs [data-tab="${t}"]`);
+  return { context, page, key, entries, text, badge, tab };
 }
 
 /** ChatGPT's replay: A♥ K♥ against Q♥ with £1,000 + £50 on each side bet, the
  *  dealer's second card left out, then completed with `second`. */
 async function replay(playerFirst, second, archived) {
-  const label = (archived ? 'from Analysis' : 'from Lookup') + ', ' + (playerFirst ? 'A K then Q' : 'table order A Q K') + ', second card ' + second;
+  const label = (archived ? 'after an upgrade, completed in Analysis' : 'parked, completed from Analysis') + ', ' + (playerFirst ? 'A K then Q' : 'table order A Q K') + ', second card ' + second;
   console.log('\n' + label.toUpperCase());
-  const { context, page, key, entries, text, badge } = await card();
+  const { context, page, key, entries, text, badge, tab } = await card();
   ok('a fresh card: no badge on Analysis', (await badge()) === '' && (await page.innerText('[data-tab="history"]')).trim() === 'Analysis');
   await key('you', 'A', 'H');
   if (playerFirst) { await page.tap('.seg-you'); await key('you', 'K', 'H'); await key('dealer', 'Q', 'H'); }
@@ -89,55 +99,80 @@ async function replay(playerFirst, second, archived) {
   ok('his blackjack in, nothing left to play: the keypad is on the dealer\'s cards', (await page.locator('#keys [data-dealer]').count()) === 13);
   ok('"Main bet pending · Enter the dealer\'s second card"', /Blackjack Main bet pending · Enter the dealer’s second card/.test(await text('#answer')), await text('#answer'));
   ok('no round pop-up yet: the round is not finished', !(await page.$('#roundPop')));
-  ok('the Analysis tab shows 1 (a blackjack waiting for the dealer\'s second card), and says so to a screen reader', (await badge()) === '1'
-    && /Analysis, 1 blackjack waiting for the dealer’s second card/.test(await page.getAttribute('[data-tab="history"]', 'aria-label') || ''), await badge());
   let rows = await entries();
   const original = rows[0];
   ok('saved: one hand, no result yet, side bets +£13,950 (TriLux Mini Royal £5,000, Super3 straight flush £9,000, Pairs −£50)',
     rows.length === 1 && !('result' in original) && original.side_money === 13950, JSON.stringify(rows));
+  ok('the Analysis tab shows 1 (the round on the table), and says so to a screen reader', (await badge()) === '1'
+    && (await page.getAttribute('[data-tab="history"]', 'aria-label')) === 'Analysis, 1 pending round', await badge());
+  for (const dest of ['chart', 'side']) {
+    await tab(dest);
+    const pop = await text('#leaveRound');
+    ok(`tap ${dest === 'side' ? 'Bets' : 'Chart'} mid-round: "Round incomplete", the dealer's second card missing, main £1,000 pending, side bets +£13,950`,
+      /^Round incomplete The dealer’s second card is missing\. Main bet £1,000 · Pending Settled side bets · \+£13,950/.test(pop) && /Complete Now ?I’ll Do It Later/.test(pop), pop);
+    await page.tap('#finishNow');
+    await page.waitForSelector('#leaveRound', { state: 'detached' }).catch(() => {});
+    const back = [!(await page.$('#leaveRound')), !(await page.isHidden('#tab-lookup')), (await page.locator('#keys [data-dealer]').count()) === 13, JSON.stringify((await entries())[0]) === JSON.stringify(original)];
+    ok('…Complete Now: back on Lookup, on the dealer\'s keys, nothing changed', back.every(Boolean), JSON.stringify(back) + ' ' + JSON.stringify((await entries())[0]));
+  }
   let active = null;
   if (archived) {
-    await page.tap('#clearBtn');
+    // An upgrade: the saved blackjack is there, but not the round on the table.
+    await page.evaluate(() => localStorage.removeItem('bjfHippo.round'));
+    await page.reload(); await page.waitForSelector('#keys');
     await key('you', '5', 'C');
+    await tab('history');
+    ok('a new hand begun (5♣), then Analysis: the pop-up again ("Enter the dealer\'s first card")', /The dealer’s first card|Enter the dealer’s first card/.test(await text('#leaveRound')), await text('#leaveRound'));
+    await page.tap('#finishLater');
+    ok('…I\'ll Do It Later: Analysis open, the badge 2 (the 5♣ parked, the saved blackjack)', (await badge()) === '2' && !(await page.isHidden('#tab-history')), await badge());
     active = await page.evaluate(() => localStorage['bjfHippo.round']);
-    ok('…cleared and a new hand begun (5♣): the badge still 1, for the saved blackjack', (await badge()) === '1', await badge());
   } else {
-    await page.reload();
-    await page.waitForSelector('#keys [data-dealer]');
-    ok('…reloaded: still waiting on the dealer\'s cards, the badge still 1', (await page.locator('#keys [data-dealer]').count()) === 13 && (await badge()) === '1', await badge());
+    if (playerFirst) await page.tap('#clearBtn'); else await tab('history');
+    ok(playerFirst ? 'Clear mid-round: the pop-up' : 'Analysis mid-round: the pop-up', !!(await page.$('#leaveRound')));
+    await page.tap('#finishLater');
+    if (playerFirst) ok('…I\'ll Do It Later: Lookup starts afresh', (await page.locator('.felt .card').count()) === 0 && !(await page.isHidden('#tab-lookup')), String(await page.locator('.felt .card').count()));
+    await page.reload(); await page.waitForSelector('#keys');
+    await tab('history');
+    ok('…reloaded, Analysis: no pop-up (nothing on the table), the badge 1', !(await page.$('#leaveRound')) && (await badge()) === '1', await badge());
   }
-  await page.tap('[data-tab="history"]');
+  const parked = await text('.draft-item');
+  ok('Analysis, at the top: the parked round with its time, cards and what is missing, "Saved on this device"',
+    archived ? /^\d+ Dec \d\d:\d\d:\d\d · 5♣ · Dealer — Enter the dealer’s first card\. Complete round$/.test(parked)
+      : /^\d+ Dec \d\d:\d\d:\d\d · A♥ K♥ · Dealer Q♥ The dealer’s second card is missing\. Complete round$/.test(parked) && /Saved on this device/.test(await text('section.hwaiting')), parked);
   const row = page.locator('.hround').first();
-  ok('Analysis: "Round incomplete", "Side bets only · +£13,950"', /Round incomplete/.test(await row.innerText()) && /Side bets only · \+£13,950/.test(await row.innerText()), await row.innerText());
-  ok('…the round reads Pending, not +£13,950', /Pending/.test(await row.locator('.hround-net').innerText()), await row.locator('.hround-net').innerText());
+  ok('the blackjack\'s round: "Round incomplete", "Side bets only · +£13,950", Pending', /Round incomplete/.test(await row.innerText()) && /Side bets only · \+£13,950/.test(await row.innerText())
+    && /Pending/.test(await row.locator('.hround-net').innerText()), await row.innerText());
   ok('…the night says "1 pending" and "So far"', /1 pending/.test(await text('.hnight-head')) && /So far/.test(await text('.hnight-head')), await text('.hnight-head'));
   ok('…nothing wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (archived) {
-    ok('an older round: no Complete-round button, the card to pick instead', !(await row.locator('[data-resume-round]').count()) && (await row.locator('.hwaiting summary').count()) === 1);
+    ok('the saved blackjack, not parked here: the card to pick in Analysis', (await row.locator('.hwaiting summary').count()) === 1 && !(await row.locator('[data-draft]').count()));
     await row.locator('.hwaiting summary').tap();
     await row.locator('[data-finish-saved]').tap();
     ok('…Save with no rank: "Choose the dealer card rank."', /Choose/.test(await row.locator('[role=status]').innerText()));
     await row.locator('.h-rank').selectOption(second);
     await row.locator('.h-suit').selectOption('S');
     await row.locator('[data-finish-saved]').tap();
-    ok('…the hand on Lookup now is left alone (5♣)', (await page.evaluate(() => localStorage['bjfHippo.round'])) === active);
+    ok('…saved: the badge 1 (the 5♣ still parked), the hand on Lookup left alone', (await badge()) === '1' && /5♣/.test(await text('.draft-item'))
+      && (await page.evaluate(() => localStorage['bjfHippo.round'])) === active, await badge());
   } else {
-    ok('the round on the table: "Complete round"', (await row.locator('[data-resume-round]').count()) === 1);
-    await page.tap('[data-resume-round]');
+    ok('the round itself in the list: "Complete round" brings the parked round back', (await row.locator('[data-draft]').count()) === 1);
+    await page.locator('[data-draft]').first().tap();
+    ok('…back on Lookup: his A♥ K♥, the dealer\'s Q♥, on the dealer\'s keys, his £1,000 bets back', !(await page.isHidden('#tab-lookup'))
+      && (await page.locator('#keys [data-dealer]').count()) === 13 && /Main bet pending/.test(await text('#answer')));
     await key('dealer', second, 'S');
     await page.waitForSelector('#popBig');
-    ok('…the dealer\'s card in: the round pop-up', /Round finished/.test(await text('#roundPop')) || !!(await page.$('#popBig')), await text('#roundPop'));
+    ok('…the dealer\'s card in: the round pop-up', !!(await page.$('#popBig')));
     await page.tap('#popNext');
-    await page.tap('[data-tab="history"]');
+    await tab('history');
+    ok('…completed: no badge, no parked rounds, no pop-up on the way', (await badge()) === '' && !(await page.$('.draft-item')) && !(await page.$('#leaveRound')), await badge());
   }
   rows = await entries();
-  const saved = rows[0];
-  ok('the same hand, completed (its id, time, cards, bets and side bets kept)', rows.length === 1 && ['round', 'id', 'at', 'side_money', 'bet', 'cards'].every((k) => JSON.stringify(original[k]) === JSON.stringify(saved[k])), JSON.stringify([original, saved]));
+  const saved = rows.find((e) => e.id === original.id);
+  ok('the same hand, completed (its id, time, cards, bets and side bets kept)', !!saved && ['round', 'id', 'at', 'side_money', 'bet', 'cards'].every((k) => JSON.stringify(original[k]) === JSON.stringify(saved[k])), JSON.stringify([original, saved]));
   ok(second === 'A' ? 'Q then A: the dealer has blackjack too, a push (£0 on the main)' : 'Q then 9: blackjack paid 3 to 2 (+£1,500)',
-    JSON.stringify(saved.dealer) === JSON.stringify(['Q', second]) && saved.money === (second === 'A' ? 0 : 1500) && saved.result === (second === 'A' ? 'push' : 'blackjack'), JSON.stringify(saved));
+    !!saved && JSON.stringify(saved.dealer) === JSON.stringify(['Q', second]) && saved.money === (second === 'A' ? 0 : 1500) && saved.result === (second === 'A' ? 'push' : 'blackjack'), JSON.stringify(saved));
   ok(`Analysis: the round ${second === 'A' ? '+£13,950' : '+£15,450'}, no longer pending`, (await row.locator('.hround-net').innerText()).trim() === (second === 'A' ? '+£13,950' : '+£15,450')
-    && !(await row.locator('.hwaiting').count()) && !/pending/.test(await text('.hnight-head')), await row.locator('.hround-net').innerText());
-  ok('…and the badge is gone', (await badge()) === '' && !(await page.getAttribute('[data-tab="history"]', 'aria-label')), await badge());
+    && !(await row.locator('.hwaiting').count()), await row.locator('.hround-net').innerText());
   await context.close();
 }
 
@@ -146,30 +181,61 @@ await replay(false, '9', false);
 await replay(true, '9', true);
 await replay(false, 'A', true);
 
+console.log('\nAN EMPTY CARD, ONE CARD, CHART, BETS, AND A PHONE THAT CANNOT SAVE (ChatGPT\'s extra)');
+{
+  const { context, page, key, badge, tab } = await card({ bets: JSON.stringify([{ main: 100, pairs: 0, trilux: 0, super3: 0 }]) });
+  await tab('chart');
+  ok('nothing on Lookup: Chart opens, no pop-up', !(await page.$('#leaveRound')) && !(await page.isHidden('#tab-chart')));
+  await tab('lookup');
+  await key('you', '4', 'C');
+  await tab('chart');
+  ok('one card (4♣), Chart: the pop-up ("Enter the dealer\'s first card")', /Enter the dealer’s first card/.test(await page.innerText('#leaveRound')));
+  await page.tap('#finishLater');
+  ok('…I\'ll Do It Later: the chart opens, the badge 1', !(await page.isHidden('#tab-chart')) && (await badge()) === '1', await badge());
+  await page.reload(); await page.waitForSelector('#keys');
+  await tab('history');
+  await page.tap('[data-draft]');
+  ok('reloaded, Analysis, Complete round: the 4♣ back on Lookup', !(await page.isHidden('#tab-lookup')) && (await page.locator('.felt .card').count()) === 1);
+  await key('dealer', '6', 'C');
+  await key('you', '5', 'C');
+  await tab('side');
+  await page.tap('#finishLater');
+  ok('…4♣ 5♣ v 6♣, Bets: parked again, the Bets tab opens, one parked round (not two)', !(await page.isHidden('#tab-side')) && (await badge()) === '1', await badge());
+  await tab('history');
+  await page.locator('[data-draft]').first().tap();
+  ok('…brought back: on his cards\' keys (his hand to finish)', (await page.locator('#keys [data-you]').count()) === 13);
+  await page.tap('#clearBtn');
+  await page.evaluate(() => { window.restoreSet = Storage.prototype.setItem; Storage.prototype.setItem = function () { throw Error('quota'); }; });
+  await page.tap('#finishLater');
+  ok('a phone that cannot save: "Cannot save on this device. Your cards are still here."', /Cannot save on this device\. Your cards are still here\./.test(await page.innerText('#leaveRound')));
+  await page.evaluate(() => { Storage.prototype.setItem = window.restoreSet; });
+  await page.tap('#finishNow');
+  ok('…Complete Now: the cards are still on Lookup, the badge 1', (await page.locator('.felt .card').count()) === 3 && (await badge()) === '1', await badge());
+  await context.close();
+}
+
 console.log('\n"RESULT PENDING" WHERE NO MAIN BET WAS SET; "MAIN BET PENDING" WHERE ONE WAS');
 for (const [bets, word] of [[JSON.stringify([{ main: 0, pairs: 0, trilux: 0, super3: 0 }]), 'Result pending'], [BETS, 'Main bet pending']]) {
-  const { context, page, key, text, badge } = await card({ bets, pop: false });
+  const { context, page, key, text, badge } = await card({ bets, pop: false, guard: false });
   await key('you', '10', 'S'); await key('dealer', '7', 'C'); await key('you', '9', 'D');
   await page.tap('[data-did="S"]');
   await page.tap('#clearBtn');
   await page.tap('[data-tab="history"]');
   const body = await text('.hround');
   ok(`10, 9 v 7 stood, the dealer's cards never entered: "${word}"`, body.includes(word) && !body.includes(word === 'Result pending' ? 'Main bet pending' : 'Result pending'), body);
-  ok('…pending in Analysis, but no badge: only a blackjack waiting for the dealer\'s second card is counted', (await badge()) === '', await badge());
+  ok('…pending in Analysis, but no badge: not parked, not a blackjack waiting', (await badge()) === '', await badge());
   await context.close();
 }
 
-console.log('\nSIGNED IN: completed in Analysis, it reaches his account and comes back on another phone');
+console.log('\nSIGNED IN: parked, completed, it reaches his account and comes back on another phone');
 {
-  const { context, page, key } = await card({ signedIn: true, pop: false });
+  const { context, page, key, badge } = await card({ signedIn: true, pop: false });
   await key('you', 'A', 'H'); await page.tap('.seg-you'); await key('you', 'K', 'H'); await key('dealer', 'Q', 'H');
   await page.tap('#clearBtn');
+  await page.tap('#finishLater');
   await page.tap('[data-tab="history"]');
-  const row = page.locator('.hround').first();
-  await row.locator('.hwaiting summary').tap();
-  await row.locator('.h-rank').selectOption('9');
-  await row.locator('.h-suit').selectOption('S');
-  await row.locator('[data-finish-saved]').tap();
+  await page.locator('[data-draft]').first().tap();
+  await key('dealer', '9', 'S');
   let got = null;
   for (let i = 0; i < 20 && !got; i++) {
     await sleep(500);
@@ -178,6 +244,7 @@ console.log('\nSIGNED IN: completed in Analysis, it reaches his account and come
     if (v && v.lookups[0].result === 'blackjack') got = v.lookups[0];
   }
   ok('his account: the hand settled, blackjack +£1,500, dealer Q 9, side bets +£13,950', !!got && got.money === 1500 && JSON.stringify(got.dealer) === '["Q","9"]' && got.side_money === 13950, JSON.stringify(got));
+  ok('…and this phone: no badge', (await badge()) === '', await badge());
   const other = await card({ signedIn: true, pop: false });
   await other.page.tap('[data-tab="history"]');
   await other.page.waitForSelector('.hround', { timeout: 8000 }).catch(() => {});

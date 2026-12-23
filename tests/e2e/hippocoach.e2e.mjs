@@ -37,7 +37,7 @@ const PW = 'e2e-coach-123';
 const mock = /"model":"mock"|mock/.test(JSON.stringify(await (await fetch(BASE + '/api/health')).json())) || process.env.BJF_E2E_MOCK === '1';
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE, permissions: ['clipboard-read', 'clipboard-write'] });
-await context.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
+await context.addInitScript(() => { localStorage.setItem('bjfHippo.roundPop', 'off'); localStorage.setItem('bjfHippo.leaveGuard', 'off'); });   // the round pop-up (v1.4.79) has its own test, in hippofigures
 const login = await context.request.post('/api/login', { data: { username: 'coachtest', password: PW } });
 const page = await context.newPage();
 const errors = [];
@@ -142,7 +142,7 @@ for (const tab of ['lookup', 'history', 'side', 'chart']) {
 await page.click('[data-tab="lookup"]');
 ok('after a reload the strip shows the same advice and reason', /Pairs £100 Reduce to £45/.test(await strip()) && /Pairs: At £100 it costs about £5\.79/.test(await strip()), await strip());
 const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
-await ctx2.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
+await ctx2.addInitScript(() => { localStorage.setItem('bjfHippo.roundPop', 'off'); localStorage.setItem('bjfHippo.leaveGuard', 'off'); });   // the round pop-up (v1.4.79) has its own test, in hippofigures
 await ctx2.request.post('/api/login', { data: { username: 'coachtest', password: PW } });
 const p2 = await ctx2.newPage();
 await p2.goto('/hippodrome/');
@@ -209,7 +209,7 @@ console.log('\nHIS PRACTICE FOR THE CARD (v1.4.99)');
 console.log('\nSIGNING IN ON THE CARD (v1.4.61)');
 {
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
-  await ctx3.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
+  await ctx3.addInitScript(() => { localStorage.setItem('bjfHippo.roundPop', 'off'); localStorage.setItem('bjfHippo.leaveGuard', 'off'); });   // the round pop-up (v1.4.79) has its own test, in hippofigures
   const p3 = await ctx3.newPage();
   await p3.goto('/hippodrome/');
   await p3.waitForSelector('#tab-lookup .pad');

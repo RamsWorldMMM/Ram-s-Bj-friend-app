@@ -15,7 +15,7 @@ const J = (x) => JSON.stringify(x);
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE, permissions: ['clipboard-read', 'clipboard-write'] });
-await context.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));   // the round pop-up (v1.4.79) has its own test, in hippofigures
+await context.addInitScript(() => { localStorage.setItem('bjfHippo.roundPop', 'off'); localStorage.setItem('bjfHippo.leaveGuard', 'off'); });   // the round pop-up (v1.4.79) has its own test, in hippofigures
 // The screen wake lock, watched: how often it is asked for and let go.
 await context.addInitScript(() => {
   window.__wake = { asked: 0, released: 0, held: null };
@@ -248,6 +248,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   // Beta analytics is local only (v1.4.100): on the live site it is hidden; turned on here to keep it tested anywhere.
   {
     const ctxL = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+    await ctxL.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
     const pl = await ctxL.newPage();
     await pl.goto('/hippodrome/'); await pl.waitForSelector('#tab-lookup .pad');
     const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(BASE).hostname);
@@ -263,6 +264,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
     await ctxL.close();
   }
   const ctxP = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctxP.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   await ctxP.addInitScript(() => localStorage.setItem('bjfHippo.beta', 'on'));
   const pp = await ctxP.newPage();
   pp.on('pageerror', (e) => errors.push(String(e)));
@@ -359,6 +361,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
 console.log('\nA ZOOMED TABLET (v1.4.103): its browser ignores the 800px layout, so the page is zoomed');
 {
   const ctxZ = await browser.newContext({ viewport: { width: 1200, height: 1800 }, hasTouch: true, isMobile: false, baseURL: BASE });
+  await ctxZ.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   await ctxZ.addInitScript(() => localStorage.setItem('bjfHippo.beta', 'on'));
   const pz = await ctxZ.newPage();
   pz.on('pageerror', (e) => errors.push(String(e)));
@@ -379,6 +382,7 @@ console.log('\nA ZOOMED TABLET (v1.4.103): its browser ignores the 800px layout,
 console.log('\nHIS HABITS (v1.4.108): Before you deal, Table-mode rings, the breath line, Your habits');
 {
   const ctxH = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctxH.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   const ph = await ctxH.newPage();
   ph.on('pageerror', (e) => errors.push(String(e)));
   let asked = [];
@@ -433,6 +437,7 @@ console.log('\nHIS HABITS (v1.4.108): Before you deal, Table-mode rings, the bre
   await ctxH.close();
   // Signed out (no practice): Before you deal without habit hands, and Your habits says to sign in.
   const ctxO = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctxO.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   const po = await ctxO.newPage();
   po.on('pageerror', (e) => errors.push(String(e)));
   await po.goto('/hippodrome/'); await po.waitForSelector('#tab-lookup .pad'); await po.waitForTimeout(800);
@@ -448,6 +453,7 @@ console.log('\nHIS HABITS (v1.4.108): Before you deal, Table-mode rings, the bre
 console.log('\nTHE EV OF EACH PLAY (v1.4.105): on the "What you did" buttons, and in the pop-up');
 {
   const ctxE = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  await ctxE.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
   await ctxE.addInitScript(() => { if (!sessionStorage.getItem('e')) { localStorage.setItem('bjfHippo.beforeDone', new Date().toISOString().slice(0, 10)); sessionStorage.setItem('e', '1'); } });
   const pe = await ctxE.newPage();
   pe.on('pageerror', (e) => errors.push(String(e)));

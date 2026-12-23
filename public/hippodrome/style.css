@@ -940,3 +940,23 @@ html.table .hwaiting [role=status] { color: #ffc6b9; }
 @media (max-width: 380px) {
   .tabs [data-tab=history]:has(#pendingCount:not([hidden])) { font-size: 14px; }
 }
+
+/* Leaving an unfinished round (v1.4.112): the "Round incomplete" pop-up, and
+   the rounds parked for later at the top of Analysis. */
+.draft-item { margin: 10px 0; border-top: 1px solid #d9b266; padding-top: 8px; }
+#leaveRound {
+  width: min(92vw, 400px); padding: 22px; color: #142d25; background: white;
+  border: 0; border-top: 5px solid #d6a831; border-radius: 18px; line-height: 1.45;
+  box-shadow: 0 14px 46px #031e1955; font-variant-numeric: tabular-nums;
+}
+#leaveRound::backdrop { background: #03251ec2; }
+#leaveRound h2 { margin: 0 0 8px; font-size: 23px; color: #073e30; }
+#leaveRound p { margin: 10px 0 16px; }
+#leaveRound div { font-weight: 650; padding: 5px 0; }
+#leaveRound button {
+  width: 100%; min-height: 48px; padding: 10px; font-size: 17px; font-weight: 700;
+  background: #07543d; color: white; border-radius: 10px; border: 1px solid #07543d;
+}
+#leaveRound #finishLater { background: white; color: #07543d; margin-top: 10px; }
+#leaveRound [role=alert]:empty { display: none; }
+#leaveRound [role=alert] { color: #93221b; }

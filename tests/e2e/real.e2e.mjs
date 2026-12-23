@@ -35,6 +35,7 @@ const PW = 'e2e-real-123';
 }
 const browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+await context.addInitScript(() => localStorage.setItem('bjfHippo.leaveGuard', 'off'));   // the leave-round pop-up (v1.4.112) has its own test, in hippdealer
 const login = await context.request.post('/api/login', { data: { username: 'realtest', password: PW } });
 const page = await context.newPage();
 const errors = [];
@@ -112,7 +113,7 @@ console.log('\nTHE HIPPODROME CARD SAVES TO TODAY\'S VISIT (signed in)');
 {
   // A second phone signed in as him, so its storage starts empty.
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
-  await ctx2.addInitScript(() => localStorage.setItem('bjfHippo.roundPop', 'off'));
+  await ctx2.addInitScript(() => { localStorage.setItem('bjfHippo.roundPop', 'off'); localStorage.setItem('bjfHippo.leaveGuard', 'off'); });
   await ctx2.request.post('/api/login', { data: { username: 'realtest', password: PW } });
   const pc = await ctx2.newPage();
   await pc.goto('/hippodrome/');
