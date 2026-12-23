@@ -30,6 +30,14 @@
      shown anything, so a new release means a new entry at the top. */
   var RELEASES = [
     {
+      version: '1.4.112',
+      date: '23 December 2026',
+      items: [
+        { kind: 'add', text: 'Hippodrome card: if you tap Analysis, Chart, Bets, Clear or Next round in the middle of a round, it asks "Round incomplete" and says what is missing. Complete Now takes you back to it; I\'ll Do It Later keeps the round on this phone under Analysis and starts Lookup afresh.' },
+        { kind: 'add', text: 'Analysis: "Pending rounds" at the top, each with Complete round to bring it back with its bets and cards. The number on the Analysis tab counts the round on the table, rounds kept for later, and blackjacks waiting for the dealer\'s second card.' },
+      ],
+    },
+    {
       version: '1.4.111',
       date: '23 December 2026',
       items: [
