@@ -1,17 +1,17 @@
 {
  "schema_version": 1,
  "what_this_is": "Casino visits Ram logged afterwards from memory: cash in and out, hours, bets, and the hands he remembered, each checked against that casino's chart. Kept apart from practice. Remembered hands are not a fair sample: compare with practice, never treat them as an accuracy figure.",
- "generated_at": "2026-12-22T04:51:44.614Z",
+ "generated_at": "2026-12-23T22:07:29.500Z",
  "real_play": {
-  "visits": 5,
+  "visits": 6,
   "by_casino": {
    "hippodrome": {
     "name": "Hippodrome, London",
     "currency": "£",
-    "visits": 5,
+    "visits": 6,
     "hours": null,
-    "net": 51150,
-    "visits_with_cash": 3,
+    "net": 294900,
+    "visits_with_cash": 4,
     "net_per_hour": null
    }
   },
@@ -85,6 +85,20 @@
     "side_bets": {},
     "hands_remembered": 0,
     "hands_looked_up": 6
+   },
+   {
+    "played_on": "2026-12-23",
+    "casino": "hippodrome",
+    "hours": null,
+    "cash_in": null,
+    "cash_out": null,
+    "net": 243750,
+    "currency": "£",
+    "boxes": null,
+    "main_bet": null,
+    "side_bets": {},
+    "hands_remembered": 0,
+    "hands_looked_up": 3
    }
   ],
   "remembered_hands": 0,
@@ -92,8 +106,14 @@
   "remembered_mistakes": [],
   "same_mistakes_as_in_practice": [],
   "looked_up_on_the_card": {
-   "hands": 20,
+   "hands": 23,
    "most_looked_up": [
+    {
+     "situation": "Soft 21 v 10",
+     "times": 3,
+     "card_said": "S",
+     "also_a_practice_leak": false
+    },
     {
      "situation": "Hard 20, 5 cards v 10",
      "times": 2,
@@ -156,12 +176,6 @@
     },
     {
      "situation": "Pair of 10s v 3",
-     "times": 1,
-     "card_said": "S",
-     "also_a_practice_leak": false
-    },
-    {
-     "situation": "Hard 19, 3 cards v 10",
      "times": 1,
      "card_said": "S",
      "also_a_practice_leak": false
@@ -1442,6 +1456,145 @@
     }
    ],
    "updated_at": "2026-12-21T22:09:09.546Z"
+  },
+  {
+   "id": "cc1c74d08b32ca6e88e116e0b2111200",
+   "casino": "hippodrome",
+   "played_on": "2026-12-23",
+   "currency": "£",
+   "casino_name": "Hippodrome, London",
+   "hours": null,
+   "cash_in": null,
+   "cash_out": null,
+   "net": 243750,
+   "net_source": "card",
+   "boxes": null,
+   "main_bet": null,
+   "side_bets": {},
+   "side_hits": "",
+   "notes": "",
+   "hands": [],
+   "lookups": [
+    {
+     "id": "1b31bb1c7f",
+     "cards": [
+      "A",
+      "K"
+     ],
+     "up": "Q",
+     "answer": "S",
+     "situation": "Soft 21 v 10",
+     "at": "2026-12-23T15:04:09.205Z",
+     "box": 1,
+     "suits": [
+      "H",
+      "H"
+     ],
+     "up_suit": "H",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Mini Royal",
+      "super3": "Straight flush"
+     },
+     "round": "c7017de33183",
+     "dealer_suits": [
+      "H"
+     ],
+     "bet": {
+      "main": 1000,
+      "pairs": 50,
+      "trilux": 50,
+      "super3": 50
+     },
+     "stake": 1000,
+     "side_money": 13950
+    },
+    {
+     "id": "9473f7070c",
+     "cards": [
+      "A",
+      "K"
+     ],
+     "up": "Q",
+     "answer": "S",
+     "situation": "Soft 21 v 10",
+     "at": "2026-12-23T19:27:36.077Z",
+     "box": 1,
+     "dealer": [
+      "Q",
+      "J"
+     ],
+     "suits": [
+      "H",
+      "H"
+     ],
+     "up_suit": "H",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Mini Royal",
+      "super3": "Straight flush"
+     },
+     "round": "5196ae5706ee",
+     "dealer_suits": [
+      "H",
+      "S"
+     ],
+     "bet": {
+      "main": 2000,
+      "pairs": 100,
+      "trilux": 400,
+      "super3": 400
+     },
+     "stake": 2000,
+     "money": 3000,
+     "side_money": 111900,
+     "result": "blackjack",
+     "units": 1.5
+    },
+    {
+     "id": "14303ee308",
+     "cards": [
+      "A",
+      "Q"
+     ],
+     "up": "K",
+     "answer": "S",
+     "situation": "Soft 21 v 10",
+     "at": "2026-12-23T19:31:42.762Z",
+     "box": 1,
+     "dealer": [
+      "K",
+      "5"
+     ],
+     "suits": [
+      "C",
+      "C"
+     ],
+     "up_suit": "C",
+     "side": {
+      "pairs": "No pair",
+      "trilux": "Mini Royal",
+      "super3": "Straight flush"
+     },
+     "round": "6383c858d447",
+     "dealer_suits": [
+      "C",
+      "D"
+     ],
+     "bet": {
+      "main": 2000,
+      "pairs": 100,
+      "trilux": 400,
+      "super3": 400
+     },
+     "stake": 2000,
+     "money": 3000,
+     "side_money": 111900,
+     "result": "blackjack",
+     "units": 1.5
+    }
+   ],
+   "updated_at": "2026-12-23T19:32:16.776Z"
   }
  ]
 }
