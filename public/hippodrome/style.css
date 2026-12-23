@@ -891,3 +891,25 @@ html.table .did-ev-help, body.table .did-ev-help { background: #0F2A1C; border-c
 @media (max-width: 599px) { .did.has-ev .didbtn { padding-top: 4px; padding-bottom: 3px; } }
 html.table .did-label .did-ev-lab, body.table .did-label .did-ev-lab { color: #86DDB0; }
 @media (min-width: 600px) and (min-height: 900px) { .did-label .did-ev-lab { font-size: 13px; } .did-label .did-ev-lab::after { width: 15px; height: 15px; font-size: 11px; line-height: 15px; } .did-ev-help { font-size: 16px; } .did-ev-help > b { font-size: 17px; } }
+
+/* His habits (v1.4.108): Before you deal, the breath line, Table-mode rings, the Your habits panel. */
+.before-deal { background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 12px; padding: 8px 12px; margin: 0 0 8px; font-size: 14px; color: #3B2E00; }
+.bd-head { display: flex; justify-content: space-between; align-items: center; }
+.bd-head b { font-size: 15px; }
+.bd-head .link { font-weight: 800; padding: 2px 0; }
+.bd-sec { margin-top: 6px; }
+.bd-label { display: block; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6B5400; }
+.before-deal ul, .hab-list { margin: 2px 0 0; padding-left: 18px; }
+.before-deal li, .hab-list li { margin: 2px 0; line-height: 1.35; }
+.before-deal li small, .hab-list li small { color: #6B5A2A; font-size: 12px; }
+.bd-note { margin: 6px 0 0; font-size: 13px; }
+.pop-breath { background: var(--gold-soft); border: 1px solid var(--gold); color: #3B2E00; border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; font-size: 13px; line-height: 1.4; }
+.pop-breath b { display: block; font-size: 14px; }
+table.chart td.habit { box-shadow: inset 0 0 0 3px var(--gold); font-weight: 800; }
+.habit-note { display: flex; align-items: center; gap: 6px; }
+.habit-ring { display: inline-block; width: 16px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 3px var(--gold); flex: none; }
+.habit-tab th, .habit-tab td { text-align: left; }
+.habit-tab th { width: 34%; }
+.habit-tab .hab-list { padding-left: 16px; }
+html.table .before-deal, html.table .pop-breath { background: #2A2410; border-color: #8C7420; color: #F3E7BF; }
+html.table .bd-label, html.table .before-deal li small, html.table .hab-list li small { color: #D9C27A; }

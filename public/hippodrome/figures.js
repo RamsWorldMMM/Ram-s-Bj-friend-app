@@ -345,8 +345,9 @@
     Object.keys(pr.situations).forEach(function (k) {
       var c = canonSit(k), x = pr.situations[k];
       if (!c) return;
-      var y = idx[c] || (idx[c] = { n: 0, wrong: 0, correct: x.correct, label: k });
+      var y = idx[c] || (idx[c] = { n: 0, wrong: 0, correct: x.correct, label: k, chose: {} });
       y.n += x.n; y.wrong += x.wrong;
+      Object.keys(x.chose || {}).forEach(function (a) { y.chose[a] = (y.chose[a] || 0) + x.chose[a]; });
     });
     Object.defineProperty(pr, '_idx', { value: idx, enumerable: false });
     return idx;
@@ -753,9 +754,79 @@
       oldTotal:pounds(before+mainNow),newTotal:pounds(after+cap),changes:changes,count:rows.length};
   }
 
+  /* ------------------------------------------------ his habits (v1.4.108)
+     From his own practice games (signed in): the hands he plays off the card
+     far more often than the rest, what he plays instead, and how he plays
+     after a losing round against after a winning one. About his past play
+     only: nothing here says anything about the next card. */
+  /** 'P:8:9' -> '8,8 v 9', 'H:16:10' -> 'Hard 16 v 10'. */
+  function sitName(key) {
+    var p = String(key || '').split(':');
+    if (p.length !== 3) return String(key || '');
+    if (p[0] === 'P') return p[1] + ',' + p[1] + ' v ' + p[2];
+    return (p[0] === 'S' ? 'Soft ' : 'Hard ') + p[1] + ' v ' + p[2];
+  }
+  var HABIT_MIN_OFF = 3;
+  /** His habit hands, most often off the card first: at least 3 times off the
+   *  card, and off it at least twice as often as his hands overall, so a hand
+   *  he simply meets a lot is not called a habit. */
+  function habits(pr, max) {
+    var idx = practiceIndex(pr);
+    if (!idx) return [];
+    var n = 0, off = 0;
+    Object.keys(idx).forEach(function (k) { n += idx[k].n; off += idx[k].wrong; });
+    var base = n ? off / n : 0;
+    return Object.keys(idx).map(function (k) {
+      var x = idx[k];
+      var usual = Object.keys(x.chose || {}).sort(function (a, b) { return x.chose[b] - x.chose[a]; })[0] || null;
+      return { key: k, hand: sitName(k), times: x.n, off: x.wrong, rate: x.n ? x.wrong / x.n : 0, card_says: x.correct, usually: usual };
+    }).filter(function (x) { return x.off >= HABIT_MIN_OFF && x.rate >= 2 * base; })
+      .sort(function (a, b) { return b.rate - a.rate || b.off - a.off; })
+      .slice(0, max || 3);
+  }
+  /** "1 time in 6" for 5 of 30; "5 of 30 times" when it is not near a round "1 in N". */
+  function oneIn(off, times) {
+    var k = off && times ? Math.round(times / off) : 0;
+    return k >= 2 && Math.abs(times / off - k) / k < 0.15 ? '1 time in ' + k.toLocaleString('en-GB')
+      : off + ' of ' + Number(times).toLocaleString('en-GB') + ' times';
+  }
+  var AFTER_MIN = 30;   // rounds on each side before anything is said
+  /** After a loss against after a win, from /api/card/practice?after=1:
+   *  { pace, off_card, raise } — each null unless his rounds show it clearly. */
+  function afterView(after) {
+    var w = after && after.win, l = after && after.loss;
+    if (!w || !l || w.rounds < AFTER_MIN || l.rounds < AFTER_MIN) return null;
+    var out = { rounds: w.rounds + l.rounds, pace: null, off_card: null, raise: null };
+    if (w.seconds && l.seconds && w.timed >= AFTER_MIN && l.timed >= AFTER_MIN) {
+      var gap = w.seconds - l.seconds;
+      if (gap >= 0.5 && gap / w.seconds >= 0.1) out.pace = { after_win_s: w.seconds, after_loss_s: l.seconds, sooner_s: Math.round(gap * 10) / 10 };
+    }
+    if (w.decisions && l.decisions) {
+      var lw = l.off_chart / l.decisions * 1000, ww = w.off_chart / w.decisions * 1000;
+      if (l.off_chart >= 3 && lw >= 1.3 * Math.max(ww, 0.01)) {
+        out.off_card = { after_loss_per_1000: Math.round(lw * 10) / 10, after_win_per_1000: Math.round(ww * 10) / 10,
+                         times: ww > 0 ? Math.round(lw / ww * 10) / 10 : null };
+      }
+    }
+    out.raise = { after_win_pct: Math.round(w.raised / w.rounds * 100), after_loss_pct: Math.round(l.raised / l.rounds * 100),
+                  lowered_after_loss_pct: Math.round(l.lowered / l.rounds * 100) };
+    return out;
+  }
+  /** Side bets' share of what he put out and of what the table cost him, in practice. */
+  function costShare(pr) {
+    var c = pr && pr.cost;
+    if (!c) return null;
+    var out = {};
+    var staked = (c.staked_main || 0) + (c.staked_side || 0), exp = (c.expected_main || 0) + (c.expected_side || 0);
+    out.side_staked_pct = staked > 0 ? Math.round(c.staked_side / staked * 100) : null;
+    out.side_cost_pct = c.rounds_priced >= 50 && exp > 0 ? Math.round(c.expected_side / exp * 100) : null;
+    return out.side_staked_pct == null ? null : out;
+  }
+
   root.BJFCardFigures = {
     combine: combine,
     STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION,
+    habits: habits, sitName: sitName, oneIn: oneIn, afterView: afterView, costShare: costShare,
     sideCategories: sideCategories, atLeastOnce: atLeastOnce,
     confidence: confidence, pValue: pValue, MILESTONE: MILESTONE,
     canonSit: canonSit, practiceIndex: practiceIndex,

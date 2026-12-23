@@ -463,6 +463,44 @@ export async function exportSessionsLean(db, userId) {
   return results ?? [];
 }
 
+/** After a winning round against after a losing one (v1.4.106), for the
+ *  Hippodrome card's "your habits": every practice round kept round by round
+ *  (round_detail), paired with the round before it in the same session. The
+ *  database does the reading — JSON and window functions — and returns two
+ *  rows, so the Worker never holds the round logs. Forks are left out, as
+ *  everywhere, so no stretch of play counts twice. A round's result is the
+ *  money it moved (main and side bets); pushes are left out. The gap between
+ *  two rounds counts only between 1 second and 2 minutes, so a pause, a reload
+ *  or a sync later does not stand for his pace. */
+export async function practiceAfterRows(db, userId) {
+  const { results } = await db.prepare(`
+    WITH r AS (
+      SELECT d.session_id AS sid, d.round AS rn,
+        json_extract(d.data, '$.net') AS net,
+        json_extract(d.data, '$.ts') AS ts,
+        (SELECT COALESCE(SUM(json_extract(b.value, '$.wager.main')), 0) FROM json_each(d.data, '$.boxes') b) AS main,
+        (SELECT COUNT(*) FROM json_each(d.data, '$.boxes') b, json_each(b.value, '$.decisions') x) AS decs,
+        (SELECT COUNT(*) FROM json_each(d.data, '$.boxes') b, json_each(b.value, '$.decisions') x
+           WHERE json_extract(x.value, '$.correct') = 0) AS slips
+      FROM round_detail d
+      WHERE d.session_id IN (SELECT id FROM sessions WHERE user_id = ? AND fork_of IS NULL)
+    ), s AS (
+      SELECT rn, net, ts, main, decs, slips,
+        LAG(rn) OVER w AS prn, LAG(net) OVER w AS pnet, LAG(ts) OVER w AS pts, LAG(main) OVER w AS pmain
+      FROM r WINDOW w AS (PARTITION BY sid ORDER BY rn)
+    )
+    SELECT CASE WHEN pnet < 0 THEN 'loss' ELSE 'win' END AS after,
+      COUNT(*) AS rounds, SUM(decs) AS decisions, SUM(slips) AS slips,
+      SUM(CASE WHEN main > pmain THEN 1 ELSE 0 END) AS raised,
+      SUM(CASE WHEN main < pmain THEN 1 ELSE 0 END) AS lowered,
+      SUM(CASE WHEN ts - pts BETWEEN 1000 AND 120000 THEN 1 ELSE 0 END) AS timed,
+      AVG(CASE WHEN ts - pts BETWEEN 1000 AND 120000 THEN ts - pts END) AS ms
+    FROM s
+    WHERE prn = rn - 1 AND pnet IS NOT NULL AND pnet <> 0
+    GROUP BY 1`).bind(userId).all();
+  return results ?? [];
+}
+
 /** The blobs for specific sessions — only the ones that actually need rebuilding. */
 export async function loadBlobs(db, userId, ids) {
   if (!ids || !ids.length) return new Map();

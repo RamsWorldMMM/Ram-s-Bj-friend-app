@@ -1294,9 +1294,44 @@ export function practiceFromFragments(sessions, frags) {
   Object.keys((fig && fig.situations) || {}).forEach((k) => {
     const x = fig.situations[k];
     situations[k] = { n: x.n, wrong: x.wrong, correct: x.correct };
+    // What he played instead, when he went off the chart (v1.4.106, his habits).
+    if (x.wrong && x.chose && Object.keys(x.chose).length) situations[k].chose = { ...x.chose };
     decisions += x.n; mistakes += x.wrong;
   });
-  return { sessions: sessions.length, rounds: (fig && fig.rounds) || 0, decisions, mistakes, situations };
+  // What the table cost him in practice (v1.4.106): money out on main and side
+  // bets, and what perfect play expected each to cost for the rounds that
+  // recorded it. For "side bets are N% of what you put out, M% of the cost".
+  const sk = (fig && fig.skill) || {};
+  const sum = (k) => Math.round(sessions.reduce((t, s) => t + (Number(s[k]) || 0), 0) * 100) / 100;
+  const cost = {
+    staked_main: sum('total_main_staked'), staked_side: sum('total_side_staked'),
+    rounds_priced: Number(sk.rounds) || 0,
+    expected_main: Math.round(-(Number(sk.expectedMain) || 0) * 100) / 100,
+    expected_side: Math.round(-(Number(sk.expectedSide) || 0) * 100) / 100,
+  };
+  return { sessions: sessions.length, rounds: (fig && fig.rounds) || 0, decisions, mistakes, situations, cost };
+}
+
+/** After a winning round against after a losing one (v1.4.106), from his
+ *  practice rounds kept round by round: how soon the next round came, how often
+ *  he played off the chart in it, and whether his main bet went up or down.
+ *  Worked out by the database (one row each), so the Worker parses no round
+ *  logs. `rows` is what practiceAfterRows returns. */
+export function practiceAfterFrom(rows) {
+  const out = {};
+  (rows || []).forEach((r) => {
+    if (r.after !== 'win' && r.after !== 'loss') return;
+    out[r.after] = {
+      rounds: Number(r.rounds) || 0,
+      decisions: Number(r.decisions) || 0,
+      off_chart: Number(r.slips) || 0,
+      raised: Number(r.raised) || 0,
+      lowered: Number(r.lowered) || 0,
+      timed: Number(r.timed) || 0,
+      seconds: r.ms == null ? null : Math.round(Number(r.ms) / 100) / 10,
+    };
+  });
+  return out.win || out.loss ? out : null;
 }
 
 export function shoeIndexFromFragments(sessions, frags) {

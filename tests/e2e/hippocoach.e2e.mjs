@@ -200,6 +200,11 @@ console.log('\nHIS PRACTICE FOR THE CARD (v1.4.99)');
   ok('signed in: /api/card/practice answers with his practice decisions (none yet: 0 rounds, an empty list)', r.ok() && j.rounds === 0 && j.decisions === 0 && j.situations && !Object.keys(j.situations).length, JSON.stringify(j).slice(0, 200));
   const out = await (await browser.newContext({ baseURL: BASE })).request.get('/api/card/practice');
   ok('…signed out: refused (401)', out.status() === 401, String(out.status()));
+  // His habits (v1.4.108): the cost, and ?after=1 worked out by the database without an error.
+  const ra = await context.request.get('/api/card/practice?after=1');
+  const ja = await ra.json().catch(() => ({}));
+  ok('…?after=1: answers, the database query runs (no after_error), nothing after a win or a loss yet (null); the cost is there',
+    ra.ok() && 'after' in ja && ja.after === null && !ja.after_error && ja.cost && ja.cost.staked_main === 0, JSON.stringify(ja).slice(0, 300));
 }
 console.log('\nSIGNING IN ON THE CARD (v1.4.61)');
 {

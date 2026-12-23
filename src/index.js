@@ -13,7 +13,7 @@ import { cardFacts } from './card.js';
 import { rowsForSession, toCSV, caveatsFor, COLUMNS } from './export.js';
 import { ensureSchema, schemaReport } from './migrate.js';
 import { buildDigests, buildStakingDigest, buildReportDigest,
-         buildDeviationDigest, lifetimeViewFromFragments, practiceFromFragments } from './digest.js';
+         buildDeviationDigest, lifetimeViewFromFragments, practiceFromFragments, practiceAfterFrom } from './digest.js';
 import { publishDigests, currentFragments } from './publish.js';
 
 // The live table's phone ↔ screen relay (a Durable Object class must be exported
@@ -395,7 +395,14 @@ async function route(request, env, ctx, url) {
   // His practice decisions for the Hippodrome card (v1.4.99): signed in only.
   if (path === '/api/card/practice' && method === 'GET') {
     const { sessions, frags } = await currentFragments(env, user.id);
-    return json(practiceFromFragments(sessions, frags));
+    const out = practiceFromFragments(sessions, frags);
+    // ?after=1 (v1.4.106): after a win against after a loss, for "your habits".
+    // The card asks for it at most twice a day; the database does the reading.
+    if (new URL(request.url).searchParams.get('after') === '1') {
+      try { out.after = practiceAfterFrom(await repo.practiceAfterRows(env.DB, user.id)); }
+      catch (err) { out.after = null; out.after_error = String(err && err.message || err).slice(0, 200); }
+    }
+    return json(out);
   }
   if (path === '/api/figures/lifetime' && method === 'GET') {
     const { sessions, frags } = await currentFragments(env, user.id);

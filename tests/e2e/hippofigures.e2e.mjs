@@ -267,7 +267,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   const pp = await ctxP.newPage();
   pp.on('pageerror', (e) => errors.push(String(e)));
   // His practice decisions, as his account would give them signed in (v1.4.99).
-  await pp.route('**/api/card/practice', (route) => route.fulfill({ json: { sessions: 3, rounds: 1200, decisions: 2600, mistakes: 9,
+  await pp.route('**/api/card/practice*', (route) => route.fulfill({ json: { sessions: 3, rounds: 1200, decisions: 2600, mistakes: 9,
     situations: { 'Hard 19 v 7': { n: 50, wrong: 0, correct: 'Stand' }, 'Soft 18 v 9': { n: 30, wrong: 6, correct: 'Hit' }, 'Hard 16 v 6': { n: 20, wrong: 0, correct: 'Stand' } } } }));
   const KP = async (who, r) => { if (!(await pp.$(`#keys [data-${who}="${r}"]`))) await pp.click(`.seg-${who}`); await pp.click(`#keys [data-${who}="${r}"]`); if (await pp.$('#pickSkip')) await pp.click('#pickSkip'); };
   const tp = async (sel) => ((await pp.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
@@ -375,6 +375,75 @@ console.log('\nA ZOOMED TABLET (v1.4.103): its browser ignores the 800px layout,
     return bx.top >= 0 && bx.bottom <= innerHeight && nx.bottom <= innerHeight;
   }), JSON.stringify(await pz.evaluate(() => { const r = document.querySelector('.pop-box').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; })));
   await ctxZ.close();
+}
+console.log('\nHIS HABITS (v1.4.108): Before you deal, Table-mode rings, the breath line, Your habits');
+{
+  const ctxH = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  const ph = await ctxH.newPage();
+  ph.on('pageerror', (e) => errors.push(String(e)));
+  let asked = [];
+  // His practice as his account would give it signed in: 8,8 v 9 hit 5 of 30; 11 v 10 doubled 4 of 20; 16 v 10 at his usual rate.
+  await ph.route('**/api/card/practice*', (route) => { asked.push(route.request().url()); route.fulfill({ json: { sessions: 3, rounds: 4000, decisions: 10000, mistakes: 30,
+    situations: { 'Pair 8s v 9': { n: 30, wrong: 5, correct: 'Split', chose: { Hit: 5 } }, 'Hard 11 v 10': { n: 20, wrong: 4, correct: 'Hit', chose: { Double: 4 } },
+      'Hard 16 v 10': { n: 2300, wrong: 7, correct: 'Hit', chose: { Stand: 7 } }, 'Hard 20 v 6': { n: 7650, wrong: 14, correct: 'Stand', chose: { Hit: 14 } } },
+    cost: { staked_main: 85000, staked_side: 20000, rounds_priced: 925, expected_main: 360, expected_side: 760 },
+    after: { win: { rounds: 4400, decisions: 13000, off_chart: 12, raised: 1500, lowered: 480, timed: 4300, seconds: 12.8 },
+             loss: { rounds: 4700, decisions: 14000, off_chart: 22, raised: 550, lowered: 900, timed: 4600, seconds: 10.2 } } } }); });
+  const tph = async (sel) => ((await ph.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  const KH = async (who, r) => { if (!(await ph.$(`#keys [data-${who}="${r}"]`))) await ph.click(`.seg-${who}`); await ph.click(`#keys [data-${who}="${r}"]`); if (await ph.$('#pickSkip')) await ph.click('#pickSkip'); };
+  await ph.goto('/hippodrome/'); await ph.waitForSelector('#tab-lookup .pad'); await ph.waitForTimeout(500);
+  ok('practice loads with or without Beta analytics, after a win / a loss asked for (?after=1)', asked.some((u) => /\/api\/card\/practice\?after=1$/.test(u)), JSON.stringify(asked));
+  ok('Before you deal: his two habit hands, most often off the card first (11 v 10 4 of 20, then 8,8 v 9 5 of 30), with what he did; 16 v 10 at his usual rate is not one',
+    /Your hands to remember Hard 11 v 10 → Hit you doubled it 1 time in 5 in practice 8,8 v 9 → Split you hit it 1 time in 6 in practice/i.test(await tph('#beforeDeal')) && !/16 v 10/.test(await tph('#beforeDeal')), await tph('#beforeDeal'));
+  ok('…no main bet yet: "Set your main bet on the Bets tab to see your stop point."; and "Every round is a new deal…"', /Set your main bet on the Bets tab to see your stop point\./.test(await tph('#bdToday'))
+    && /Every round is a new deal: a win, a loss or a run of either does not change the next cards\./.test(await tph('#beforeDeal')));
+  await ph.click('[data-tab="side"]');
+  for (const [k, v] of [['main', '200'], ['pairs', '100'], ['trilux', '100'], ['super3', '100']]) await ph.click(`#betCard [data-bset="${k}"][data-v="${v}"]`);
+  await ph.click('[data-tab="lookup"]');
+  ok('…with a £200 main: "Stop at −£4,000 (20 main bets of £200)", and no side-bet limits (the advice strip has them, by the combined rule)',
+    /^Today Stop at −£4,000 \(20 main bets of £200\)$/i.test(await tph('#bdToday')), await tph('#bdToday'));
+  await KH('you', '8'); await KH('dealer', '9');
+  ok('…gone at the first card of the round', !(await ph.$('#beforeDeal')));
+  await KH('you', '8');
+  await ph.click('[data-did="H"]'); await KH('you', '10');                                  // he hits anyway: 26, bust
+  await ph.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+  ok('a lost round, the first of the session: "Take a breath before the next bet." with his own figures (2.6 s sooner, 1.7× as often)',
+    /^Take a breath before the next bet\. In practice, after a losing round you start the next round about 2\.6 s sooner and play off the card 1\.7× as often\.$/.test(await tph('#popBreath')), await tph('#popBreath'));
+  await ph.click('#popNext');
+  await KH('you', '6'); await KH('dealer', '10'); await KH('you', '5');
+  await ph.click('[data-did="H"]'); await KH('you', '2'); await ph.click('[data-did="S"]').catch(() => {}); await KH('dealer', '10');   // 13 v 20: lost again
+  await ph.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+  ok('…a second loss in a row: no breath line (only the first loss, and three in a row)', !!(await ph.$('#roundPop')) && !(await ph.$('#popBreath')));
+  await ph.click('#popNext');
+  await KH('you', '10'); await KH('dealer', '10'); await KH('you', '6'); await ph.click('[data-did="S"]'); await KH('dealer', '10');   // 16 v 20: three in a row
+  await ph.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
+  ok('…three losses in a row: "Three losses in a row. Take a breath before the next bet."', /^Three losses in a row\. Take a breath before the next bet\./.test(await tph('#popBreath')), await tph('#popBreath'));
+  await ph.click('#popNext');
+  await ph.click('[data-tab="chart"]');
+  const rings = await ph.$$eval('#tab-chart td.habit', (t) => t.map((c) => c.closest('tr').querySelector('th').textContent + ' v ' + c.closest('table').rows[0].cells[c.cellIndex].textContent));
+  ok('Table mode chart: his habit hands ringed (8,8 v 9 and 11 v 10), with a note', rings.join(', ') === '11 v 10, 8,8 v 9' && /Ringed: your habit hands/.test(await tph('#habitNote')), JSON.stringify(rings));
+  await ph.click('[data-tab="history"]');
+  await ph.waitForSelector('#habits');
+  ok('Your habits on Analysis: the card "Off it 30 times in 10,000 decisions (about 1 in 333)"', /Off it 30 times in 10,000 decisions \(about 1 in 333\)\./.test(await tph('#habCard')), await tph('#habCard'));
+  ok('…hands to remember, after a loss (2.6 s sooner, 1.7× as often), after a win (raises 34%, after a loss 12%), side bets 19% of the money, 68% of the cost',
+    /8,8 v 9 → Split/.test(await tph('#habHands')) && /about 2\.6 s sooner \(10\.2 s, against 12\.8 s after a win\)/.test(await tph('#habLoss'))
+    && /1\.7× as often \(1\.6 against 0\.9 per 1,000 decisions\)/.test(await tph('#habLoss')) && /raise your main bet 34% of the time \(after a loss, 12%\)/.test(await tph('#habWin'))
+    && /19% of what you put out and 68% of what the table cost you/.test(await tph('#habSide')), await tph('#habits'));
+  ok('…no "AI" anywhere in it, and nothing about the next card but that it is not about it', !/\bAI\b/.test(await tph('#habits')) && /not about the next card/.test(await tph('#habits')));
+  await ctxH.close();
+  // Signed out (no practice): Before you deal without habit hands, and Your habits says to sign in.
+  const ctxO = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });
+  const po = await ctxO.newPage();
+  po.on('pageerror', (e) => errors.push(String(e)));
+  await po.goto('/hippodrome/'); await po.waitForSelector('#tab-lookup .pad'); await po.waitForTimeout(800);
+  const tpo = async (sel) => ((await po.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  ok('signed out: Before you deal without habit hands, and a line to sign in for them', !!(await po.$('#beforeDeal')) && !(await po.$('#bdHands'))
+    && /Sign in to see the hands you most often play off the card in practice\./.test(await tpo('#beforeDeal')), await tpo('#beforeDeal'));
+  await po.click('#beforeDone');
+  ok('…"Got it" puts it away for today, even after a reload', !(await po.$('#beforeDeal')) && await (async () => { await po.reload(); await po.waitForSelector('#tab-lookup .pad'); return !(await po.$('#beforeDeal')); })());
+  await po.click('[data-tab="history"]');
+  ok('…Your habits says to sign in', /Sign in to see your habits from your practice games\./.test(await tpo('#habits')), await tpo('#habits'));
+  await ctxO.close();
 }
 console.log('\nTHE EV OF EACH PLAY (v1.4.105): on the "What you did" buttons, and in the pop-up');
 {

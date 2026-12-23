@@ -924,7 +924,7 @@
     var on = function (t) { return look.target === t ? ' targeted' : ''; };
     var bad = lookCheck();
     keepRound();
-    $('tab-lookup').innerHTML = boxBar()
+    $('tab-lookup').innerHTML = boxBar() + beforeDealHTML()
       // A round started by itself says so (v1.4.56): the last one is safe, and Undo brings it back.
       + (hint ? '<div class="round-note" id="roundNote" role="alert">' + esc(hint) + '<span class="rn-btns">'
         + (history.length ? '<button type="button" class="link" id="undoNote">Undo</button>' : '') + '</span></div>' : '')
@@ -1002,6 +1002,7 @@
     d.innerHTML = '<div class="sheet-box pop-box" role="dialog" aria-label="Round finished">'
       + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
+      + ((r.all != null ? r.all < 0 : r.units < 0) ? breathHTML() : '')      // take a breath (v1.4.108)
       + plan.feedback
       + popBoxesHTML(plan)
       // The round details and Beta analytics are on "Behind the Advice" (23 Dec);
@@ -1045,16 +1046,132 @@
      phone for when there is no signal; dropped when he is signed out. */
   var PKEY = 'bjfHippo.practice', practice = null;
   try { practice = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { practice = null; }
+  /* His habits (v1.4.108) use it too, so it loads whenever he is signed in (it
+     was Beta analytics only). After a win / after a loss (?after=1) is the
+     heavier part: asked for at most every 12 hours, kept with the rest. */
+  var AFTER_EVERY = 12 * 3600 * 1000;
+  function practiceSig(p) { return p ? [p.decisions, p.mistakes, p.after ? JSON.stringify(p.after) : ''].join('|') : ''; }
   function loadPractice() {
-    if (navigator.onLine === false || !betaOn()) return;           // only Beta analytics uses it
-    fetch('/api/card/practice', { credentials: 'same-origin' }).then(function (r) {
-      if (r.status === 401) { practice = null; try { localStorage.removeItem(PKEY); } catch (e) { /* */ } return null; }
+    if (navigator.onLine === false) return;
+    var wantAfter = !practice || !practice.afterAt || Date.now() - practice.afterAt > AFTER_EVERY;
+    var was = practiceSig(practice);
+    fetch('/api/card/practice' + (wantAfter ? '?after=1' : ''), { credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 401) { practice = null; try { localStorage.removeItem(PKEY); } catch (e) { /* */ } practiceChanged(was); return null; }
       return r.ok ? r.json() : null;
     }).then(function (j) {
       if (!j || !j.situations) return;
+      if (wantAfter) j.afterAt = Date.now();
+      else if (practice) { j.after = practice.after; j.afterAt = practice.afterAt; }
       practice = j;
       try { localStorage.setItem(PKEY, JSON.stringify(j)); } catch (e) { /* storage off */ }
+      practiceChanged(was);
     }).catch(function () { /* no signal: the copy on the phone */ });
+  }
+  /** Redraws what uses his practice, only if it changed. */
+  function practiceChanged(was) {
+    if (practiceSig(practice) === was) return;
+    if (!$('tab-lookup').hidden && !$('roundPop')) renderLookup();
+    var hp = $('habits');
+    if (hp && !$('tab-history').hidden) hp.outerHTML = habitsHTML();
+    if (!$('tab-chart').hidden) renderChart();
+  }
+  /* A habit hand as two cards, for the card's own play: practice keeps two-card
+     and three-card hands under one name ("Hard 10 v 9"), and the play it kept
+     can be the three-card one. */
+  function sitCards(key) {
+    var p = String(key).split(':'), t = Number(p[1]);
+    if (p[0] === 'P') return [p[1], p[1]];
+    if (p[0] === 'S') return t >= 13 && t <= 20 ? ['A', String(t - 11)] : null;
+    var a = Math.min(10, t - 2), b = t - a;
+    if (a === b) { a -= 1; b += 1; }
+    return b >= 2 && b <= 10 && a >= 2 && a <= 10 && a !== b ? [String(a), String(b)] : null;
+  }
+  function cardPlay(key) {
+    var c = sitCards(key);
+    if (!c) return null;
+    try { return H.decide(c.map(suit), String(key).split(':')[2] + 'S').name; } catch (e) { return null; }
+  }
+  /** His habit hands with the card's play for two cards; the first `max`. */
+  function myHabits(max) {
+    return F.habits(practice, 12).map(function (x) { x.card = cardPlay(x.key); return x; })
+      .filter(function (x) { return x.card && x.card !== x.usually; }).slice(0, max || 3);
+  }
+  var HABIT_DID = { Hit: 'hit', Stand: 'stood on', Double: 'doubled', Split: 'split' };   // not PAST: that one is taken (line 255)
+  function habitDid(x) {
+    return (x.usually && HABIT_DID[x.usually] ? 'you ' + HABIT_DID[x.usually] + ' it ' : 'you played it off the card ') + F.oneIn(x.off, x.times);
+  }
+  function habitLi(x) {
+    return '<li><b>' + esc(x.hand) + '</b> → <b>' + esc(x.card) + '</b> <small>' + esc(habitDid(x)) + ' in practice</small></li>';
+  }
+  /* Before you deal (v1.4.108): at the top of Lookup until the first card of
+     the day, or until he taps Got it. His habit hands, today's stop point and
+     side-bet limits for his main bet, and that a round never changes the next
+     cards. */
+  var BDKEY = 'bjfHippo.beforeDone';
+  function beforeDealHTML() {
+    var done = '';
+    try { done = localStorage.getItem(BDKEY) || ''; } catch (e) { /* storage off */ }
+    if (done === todayStr()) return '';
+    if (look.dealer.length || look.boxes.some(function (b) { return b.hands[0].cards.length; })) return '';
+    var v = findVisit(loadReal());
+    if (v && (v.lookups || []).length) return '';
+    var hs = myHabits(3), main = stakeOf(look.active).main || 0;
+    var html = '<div class="before-deal" id="beforeDeal" role="note"><div class="bd-head"><b>Before you deal</b>'
+      + '<button type="button" class="link" id="beforeDone">Got it</button></div>';
+    if (hs.length) html += '<div class="bd-sec" id="bdHands"><span class="bd-label">Your hands to remember</span><ul>' + hs.map(habitLi).join('') + '</ul></div>';
+    // The stop point only (v1.4.108): side bets follow the combined limit, which the advice strip shows.
+    html += '<div class="bd-sec" id="bdToday"><span class="bd-label">Today</span><ul>' + (main
+      ? '<li>Stop at <b>−' + money(main * F.STOP_LOSS_BETS) + '</b> (' + F.STOP_LOSS_BETS + ' main bets of ' + money(main) + ')</li>'
+      : '<li>Set your main bet on the Bets tab to see your stop point.</li>') + '</ul></div>'
+      + '<p class="bd-note">Every round is a new deal: a win, a loss or a run of either does not change the next cards.</p>';
+    if (!hs.length && signedIn === false) html += '<p class="bd-note muted">Sign in to see the hands you most often play off the card in practice.</p>';
+    return html + '</div>';
+  }
+  /* After a losing round (v1.4.108), in the pop-up: on the first loss of the
+     session and after three in a row. With his own practice figures when they
+     show it; never a reason to bet more or less. */
+  function breathHTML() {
+    var v = findVisit(loadReal()), rs = v ? F.rounds(v).filter(function (x) { return !x.problems.length; }) : [];
+    var nets = rs.map(function (x) { return x.hands.reduce(function (t, e) { return t + (e.money != null ? e.money : (e.units || 0)) + (e.side_money || 0); }, 0); });
+    var losses = nets.filter(function (x) { return x < 0; }).length, run = 0;
+    for (var i = nets.length - 1; i >= 0 && nets[i] < 0; i--) run += 1;
+    if (!(losses === 1 && run === 1) && run !== 3) return '';
+    var av = F.afterView(practice && practice.after), ev = [];
+    if (av && av.pace) ev.push('you start the next round about ' + av.pace.sooner_s + ' s sooner');
+    if (av && av.off_card) ev.push('play off the card ' + (av.off_card.times ? av.off_card.times + '× as often' : 'more often'));
+    return '<div class="pop-breath" id="popBreath" role="note"><b>' + (run === 3 ? 'Three losses in a row. ' : '') + 'Take a breath before the next bet.</b> <span>'
+      + (ev.length ? 'In practice, after a losing round ' + ev.join(' and ') + '.' : 'A loss does not make the next hand likelier to win.') + '</span></div>';
+  }
+  /* Your habits (v1.4.108), on the Analysis tab: from his practice games. */
+  function habitsHTML() {
+    var nf = function (x) { return Number(x || 0).toLocaleString('en-GB'); };
+    var html = '<details class="figs habits" id="habits" open><summary><h2>Your habits</h2></summary>';
+    if (!practice) return html + '<p class="muted small" id="habNone">' + (signedIn === false ? 'Sign in to see your habits from your practice games.'
+      : 'Your habits from your practice games show here when you are signed in and online.') + '</p></details>';
+    if (!practice.decisions) return html + '<p class="muted small" id="habNone">No practice games in your account yet: play some and your habits show here.</p></details>';
+    var hs = myHabits(3), av = F.afterView(practice.after), cs = F.costShare(practice);
+    var row = function (label, body, id) { return '<tr id="' + id + '"><th>' + label + '</th><td>' + body + '</td></tr>'; };
+    html += '<p class="muted small">From your practice games: ' + nf(practice.rounds) + ' rounds, ' + nf(practice.decisions) + ' decisions. About how you have played, not about the next card.</p>'
+      + '<table class="figtab habit-tab">'
+      + row('The card', 'Off it ' + nf(practice.mistakes) + ' time' + (practice.mistakes === 1 ? '' : 's') + ' in ' + nf(practice.decisions) + ' decisions'
+        + (practice.mistakes ? ' (about 1 in ' + nf(Math.round(practice.decisions / practice.mistakes)) + ')' : '') + '.', 'habCard')
+      + row('Hands to remember', hs.length ? '<ul class="hab-list">' + hs.map(habitLi).join('') + '</ul>'
+        : 'None: no hand you play off the card much more often than the rest.', 'habHands');
+    if (av) {
+      var al = [];
+      if (av.pace) al.push('you start the next round about <b>' + av.pace.sooner_s + ' s sooner</b> (' + av.pace.after_loss_s + ' s, against ' + av.pace.after_win_s + ' s after a win)');
+      if (av.off_card) al.push('you play off the card <b>' + (av.off_card.times ? av.off_card.times + '× as often' : 'more often') + '</b> ('
+        + av.off_card.after_loss_per_1000 + ' against ' + av.off_card.after_win_per_1000 + ' per 1,000 decisions)');
+      html += row('After a losing round', al.length ? 'In practice ' + al.join(', and ') + '. Take a breath before the next bet.'
+        : 'You play the same after a loss as after a win: no rushing, no extra plays off the card.', 'habLoss')
+        + row('After a winning round', 'You raise your main bet <b>' + av.raise.after_win_pct + '%</b> of the time (after a loss, ' + av.raise.after_loss_pct
+          + '%). A win does not make the next round likelier to win.', 'habWin');
+    } else {
+      html += row('After a win or a loss', 'Shows once your practice has 30 rounds after a win and 30 after a loss.', 'habAfter');
+    }
+    if (cs) html += row('Side bets', 'In practice they were <b>' + cs.side_staked_pct + '%</b> of what you put out'
+      + (cs.side_cost_pct != null ? ' and <b>' + cs.side_cost_pct + '%</b> of what the table cost you' : '') + '.', 'habSide');
+    return html + '</table></details>';
   }
   function closePop() { var d = $('roundPop'); if (d) d.remove(); }
   /* The round review in the pop-up (v1.4.88), between the boxes and the
@@ -1603,18 +1720,26 @@
   function renderChart() {
     var C = H.CHART, ups = H.UPS;
     var head = '<tr><th></th>' + ups.map(function (u) { return '<th>' + u + '</th>'; }).join('') + '</tr>';
-    var row = function (label, letters) {
-      return '<tr><th>' + esc(label) + '</th>' + letters.split('').map(function (L) { return '<td class="c-' + L + '">' + L + '</td>'; }).join('') + '</tr>';
+    // His habit hands from practice (v1.4.108), ringed: keys like 'H:16' + ':' + up.
+    var hk = {};
+    myHabits(6).forEach(function (x) { hk[x.key] = true; });
+    var anyHabit = Object.keys(hk).length > 0;
+    var row = function (label, letters, keys) {
+      return '<tr><th>' + esc(label) + '</th>' + letters.split('').map(function (L, i) {
+        var hb = keys && keys.some(function (k) { return hk[k + ':' + ups[i]]; });
+        return '<td class="c-' + L + (hb ? ' habit' : '') + '"' + (hb ? ' title="Your habit hand"' : '') + '>' + L + '</td>';
+      }).join('') + '</tr>';
     };
-    var hard = row('5–8', C.hard[8]);
-    for (var t = 9; t <= 16; t++) hard += row(String(t), C.hard[t]);
-    hard += row('17+', C.hard[17]);
+    var hard = row('5–8', C.hard[8], ['H:5', 'H:6', 'H:7', 'H:8']);
+    for (var t = 9; t <= 16; t++) hard += row(String(t), C.hard[t], ['H:' + t]);
+    hard += row('17+', C.hard[17], ['H:17', 'H:18', 'H:19', 'H:20']);
     var soft = [['A,2', 13], ['A,3', 14], ['A,4', 15], ['A,5', 16], ['A,6', 17], ['A,7', 18], ['A,8', 19], ['A,9', 20]]
-      .map(function (x) { return row(x[0], C.soft[x[1]]); }).join('');
+      .map(function (x) { return row(x[0], C.soft[x[1]], ['S:' + x[1]]); }).join('');
     var many = row('Soft 17 or less', 'HHHHHHHHHH') + row('Soft 18', C.soft[18].replace(/D/g, 'S')) + row('Soft 19+', 'SSSSSSSSSS');
-    var pairs = ['A,A', '10,10', '9,9', '8,8', '7,7', '6,6', '5,5', '4,4', '3,3', '2,2'].map(function (k) { return row(k, C.pairs[k]); }).join('');
+    var pairs = ['A,A', '10,10', '9,9', '8,8', '7,7', '6,6', '5,5', '4,4', '3,3', '2,2'].map(function (k) { return row(k, C.pairs[k], ['P:' + k.split(',')[0]]); }).join('');
     $('tab-chart').innerHTML =
       '<div class="legend"><span class="c-H">H Hit</span><span class="c-S">S Stand</span><span class="c-D">D Double</span><span class="c-P">P Split</span></div>'
+      + (anyHabit ? '<p class="note habit-note" id="habitNote"><span class="habit-ring" aria-hidden="true"></span> Ringed: your habit hands, the ones you most often play off the card in practice.</p>' : '')
       + '<h2>Hard totals</h2><table class="chart">' + head + hard + '</table>'
       + '<p class="note">After 3+ cards, D means Hit.</p>'
       + '<h2>Soft totals — first two cards</h2><table class="chart">' + head + soft + '</table>'
@@ -2023,7 +2148,7 @@
     return html + '</details>';
   }
   function renderHistory() {
-    var nights = nightsAll(), html = coachPanel();
+    var nights = nightsAll(), html = coachPanel() + habitsHTML();
     html += '<div class="hist-tools"><button type="button" class="tool" id="copyAll">Copy all</button>'
       + '<button type="button" class="tool" id="copyPicked">Copy ticked (' + Object.keys(picked).filter(function (k) { return picked[k]; }).length + ')</button>'
       + '<span class="muted small" id="copyMsg">Copy your rounds as text, then paste them where you need them.</span></div>'
@@ -2329,6 +2454,11 @@
     // The round pop-up (v1.4.79): its buttons, a bet in it (to Bets), × or outside it close it.
     var rp = $('roundPop');
     if (e.target.id === 'evLab' || e.target.id === 'evHelpClose') { evHelpOpen = e.target.id === 'evLab' ? !evHelpOpen : false; renderLookup(); return; }
+    if (e.target.id === 'beforeDone') {
+      try { localStorage.setItem(BDKEY, todayStr()); } catch (err) { /* storage off */ }
+      var bdn = $('beforeDeal'); if (bdn) bdn.remove();
+      return;
+    }
     if (e.target.id === 'newShoe') { newShoe(); return; }
     if (e.target.id === 'undoShoe') { undoShoe(); return; }
     if (rp) {

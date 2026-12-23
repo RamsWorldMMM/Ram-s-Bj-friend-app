@@ -329,5 +329,61 @@ console.log('\nHIS PRACTICE COUNTS FOR HIS PLAY (v1.4.99), kept apart from the c
     === JSON.stringify(C.confidence(C.cardsReport([V])).patterns.filter((x) => x.kind === 'side bet')));
 }
 
+console.log('\nHIS HABITS (v1.4.108), from his practice');
+{
+  const C = globalThis.BJFCardFigures;
+  // 10,000 decisions, 30 off the card overall (0.3%): his base rate.
+  const practice = { rounds: 4000, decisions: 10000, mistakes: 30, situations: {
+    'Pair 8s v 9': { n: 30, wrong: 5, correct: 'Split', chose: { Hit: 5 } },
+    'Hard 10 v 9': { n: 202, wrong: 6, correct: 'Hit', chose: { Hit: 6 } },
+    'Hard 12 v 4': { n: 480, wrong: 5, correct: 'Stand', chose: { Hit: 5 } },
+    'Hard 16 v 10': { n: 2300, wrong: 7, correct: 'Hit', chose: { Stand: 7 } },        // 0.3%: his base rate, not a habit
+    'Soft 18 v 9': { n: 40, wrong: 2, correct: 'Hit', chose: { Stand: 2 } },           // 5%, but only 2 times
+    'Hard 20 v 6': { n: 6948, wrong: 5, correct: 'Stand', chose: { Hit: 5 } },
+  } };
+  const hs = C.habits(practice, 3);
+  ok('habits: most often off the card first: 8,8 v 9, then Hard 10 v 9, then Hard 12 v 4', hs.map((x) => x.hand).join(' | ') === '8,8 v 9 | Hard 10 v 9 | Hard 12 v 4', JSON.stringify(hs));
+  ok('…not a habit: a hand met often at his usual rate (16 v 10, 7 of 2,300), or off the card only twice', !C.habits(practice, 9).some((x) => /16 v 10|Soft 18/.test(x.hand)));
+  ok('…each with what he usually played instead (8,8 v 9: Hit)', hs[0].usually === 'Hit' && hs[0].off === 5 && hs[0].times === 30 && hs[0].key === 'P:8:9');
+  ok('…no practice (signed out): no habits', C.habits(null).length === 0 && C.habits({ situations: {} }).length === 0);
+  ok('"1 time in 6" for 5 of 30, "1 time in 275" for 4 of 1,100, "1 time in 34" for 6 of 202; "3 of 7 times" (not near a round 1 in N)',
+    C.oneIn(5, 30) === '1 time in 6' && C.oneIn(4, 1100) === '1 time in 275' && C.oneIn(6, 202) === '1 time in 34' && C.oneIn(3, 7) === '3 of 7 times',
+    [C.oneIn(5, 30), C.oneIn(4, 1100), C.oneIn(6, 202), C.oneIn(3, 7)].join(' / '));
+  ok('sitName: P:A:A "A,A v A", S:18:10 "Soft 18 v 10", H:16:10 "Hard 16 v 10"', C.sitName('P:A:A') === 'A,A v A' && C.sitName('S:18:10') === 'Soft 18 v 10' && C.sitName('H:16:10') === 'Hard 16 v 10');
+
+  const after = { win: { rounds: 4400, decisions: 13000, off_chart: 12, raised: 1500, lowered: 480, timed: 4300, seconds: 12.8 },
+                  loss: { rounds: 4700, decisions: 14000, off_chart: 22, raised: 550, lowered: 900, timed: 4600, seconds: 10.2 } };
+  const av = C.afterView(after);
+  ok('after a loss: 2.6 s sooner (10.2 s against 12.8 s)', av.pace && av.pace.sooner_s === 2.6 && av.pace.after_loss_s === 10.2, JSON.stringify(av.pace));
+  ok('…off the card 1.7× as often (1.6 against 0.9 per 1,000 decisions)', av.off_card && av.off_card.times === 1.7 && av.off_card.after_loss_per_1000 === 1.6 && av.off_card.after_win_per_1000 === 0.9, JSON.stringify(av.off_card));
+  ok('…raises after a win 34%, after a loss 12%', av.raise.after_win_pct === 34 && av.raise.after_loss_pct === 12, JSON.stringify(av.raise));
+  const same = C.afterView({ win: { ...after.win }, loss: { ...after.loss, seconds: 12.6, off_chart: 13 } });
+  ok('no difference worth saying: no pace line, no off-the-card line (the raise figures stay)', same && same.pace === null && same.off_card === null && same.raise);
+  ok('under 30 rounds after a win or a loss: nothing said', C.afterView({ win: { ...after.win, rounds: 29 }, loss: after.loss }) === null && C.afterView(null) === null);
+
+  const cs = C.costShare({ cost: { staked_main: 85000, staked_side: 20000, rounds_priced: 925, expected_main: 360, expected_side: 760 } });
+  ok('side bets: 19% of what he put out, 68% of what the table cost him', cs.side_staked_pct === 19 && cs.side_cost_pct === 68, JSON.stringify(cs));
+  ok('…too few priced rounds: the cost share is left out', C.costShare({ cost: { staked_main: 100, staked_side: 30, rounds_priced: 10, expected_main: 1, expected_side: 3 } }).side_cost_pct === null);
+}
+
+console.log('\nHIS PRACTICE ON THE SERVER (v1.4.108): what he played instead, the cost, after a win / a loss');
+{
+  const { practiceFromFragments, practiceAfterFrom } = await import('../src/digest.js');
+  const frag = (sit) => ({ figures: { v: 2, rounds: 10, firstRound: 1, lastRound: 10, exposure: { initialMain: { amount: 0, round: null }, hand: { amount: 0, round: null }, round: { amount: 0, round: null } },
+    side: {}, books: { checked: 0, mismatched: 0, firstMismatch: null }, situations: sit,
+    skill: { rounds: 10, decisions: 20, priced: 20, mistakes: 1, pricedMistakes: 1, mistakesCost: 1, expectedMain: -6.8, expectedSide: -17.4, actualMain: 0, actualSide: 0 } } });
+  const P = practiceFromFragments([{ id: 'a', total_main_staked: 1000, total_side_staked: 300 }, { id: 'b', total_main_staked: 500, total_side_staked: 0 }],
+    [frag({ 'Pair 8s v 9': { n: 3, wrong: 1, cost: 0, priced: 0, correct: 'Split', chose: { Hit: 1 } } }),
+     frag({ 'Pair 8s v 9': { n: 2, wrong: 1, cost: 0, priced: 0, correct: 'Split', chose: { Hit: 1 } }, 'Hard 20 v 6': { n: 4, wrong: 0, cost: 0, priced: 0, correct: 'Stand', chose: {} } })]);
+  ok('what he played instead, added up across sessions (Hit 2 of 5), only where he went off the card', JSON.stringify(P.situations['Pair 8s v 9']) === '{"n":5,"wrong":2,"correct":"Split","chose":{"Hit":2}}'
+    && !('chose' in P.situations['Hard 20 v 6']), JSON.stringify(P.situations));
+  ok('the cost: £1,500 main and £300 side put out; £13.60 and £34.80 expected over 20 priced rounds', P.cost.staked_main === 1500 && P.cost.staked_side === 300
+    && P.cost.expected_main === 13.6 && P.cost.expected_side === 34.8 && P.cost.rounds_priced === 20, JSON.stringify(P.cost));
+  const AF = practiceAfterFrom([{ after: 'loss', rounds: 40, decisions: 100, slips: 3, raised: 4, lowered: 9, timed: 38, ms: 10234 },
+    { after: 'win', rounds: 42, decisions: 110, slips: 1, raised: 14, lowered: 2, timed: 41, ms: 12811 }]);
+  ok('after a loss / a win from the database rows: seconds to one decimal', AF.loss.seconds === 10.2 && AF.win.seconds === 12.8 && AF.loss.off_chart === 3 && AF.win.raised === 14, JSON.stringify(AF));
+  ok('…no rows (no practice kept round by round): null', practiceAfterFrom([]) === null);
+}
+
 console.log(`\n${fail ? '✗ FAILURES' : '✓ ALL PASS'} — ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
