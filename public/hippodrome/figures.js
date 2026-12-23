@@ -692,7 +692,68 @@
     };
   }
 
+  // Apply once to fresh per-box advice. Amounts are pounds, costs are in
+  // 1/10000 pounds until display. No writes to stakes or saved rounds.
+  function combine(byBox, indices, drop) {
+    var rates = {main: Math.round(MAIN_COST_PER_100 * 100)};
+    SIDES.forEach(function (s) { rates[s[0]] = Math.round(SIDE_COST_PER_100[s[0]] * 100); });
+    var before = 0, mainNow = 0, cap = 0, after = 0, rows = [], changes = [];
+    indices.forEach(function (i) {
+      var now = {}, next = {}, bets = byBox[i].bets;
+      bets.forEach(function (b) {
+        now[b.key] = b.stake || 0;
+        next[b.key] = b.advice === 'Remove' ? 0 : b.advice === 'Reduce' && b.to != null
+          ? Math.min(b.to, now[b.key]) : now[b.key];
+      });
+      if (!now.trilux) now.super3 = 0;
+      if (!next.trilux) next.super3 = 0;
+      mainNow += now.main * rates.main;
+      SIDES.forEach(function (s) { before += now[s[0]] * rates[s[0]]; });
+      if (i === drop) return;
+      cap += next.main * rates.main;
+      SIDES.forEach(function (s) { after += next[s[0]] * rates[s[0]]; });
+      rows.push({i:i, bets:bets, now:now, next:next});
+    });
+    // Cut the most expensive pound first. Within one product trim the
+    // largest stake first. Super3 is always exhausted before TriLux.
+    var priority = SIDES.map(function (s) { return s[0]; }).sort(function (a,b) { return rates[b]-rates[a]; });
+    priority.forEach(function (k) {
+      while (after > cap) {
+        var row = rows.reduce(function (best,r) {
+          return !best || r.next[k] > best.next[k] ? r : best;
+        }, null);
+        if (!row || !row.next[k]) break;
+        var cut = Math.min(row.next[k], 5);
+        row.next[k] -= cut;
+        after -= cut * rates[k];
+      }
+    });
+    var pounds = function (v) { return Math.round(v / 100) / 100; };
+    rows.forEach(function (r) {
+      var result = byBox[r.i];
+      r.bets.forEach(function (b) {
+        var k = b.key, target = r.next[k];
+        if (k === 'main' || target >= r.now[k]) return;
+        if (b.advice !== 'Reduce' || b.to !== target) {
+          b.advice = target ? 'Reduce' : 'Remove';
+          b.to = target;
+          b.reasons = [(!cap ? 'No main stake is set for the next round.' :
+            'The combined side bets must fit within '+money(pounds(cap))+' of expected loss per round.')+
+            ' '+b.label+' costs '+money(SIDE_COST_PER_100[k])+' per £100 on average.'].concat(b.reasons.slice(1));
+        }
+        changes.push({box:r.i+1,key:k,label:b.label,from:r.now[k],to:target});
+      });
+      if (result.simulation) result.simulation.advised = Object.keys(r.now).some(function(k) {
+        return r.now[k] !== r.next[k];
+      }) ? simulate(r.next) : null;
+    });
+    changes.sort(function(a,b) { return rates[b.key]-rates[a.key] || a.box-b.box; });
+    return {before:pounds(before),after:pounds(after),main:pounds(mainNow),cap:pounds(cap),
+      oldTotal:pounds(before+mainNow),newTotal:pounds(after+cap),changes:changes,count:rows.length};
+  }
+
   root.BJFCardFigures = {
+    combine: combine,
     STOP_LOSS_BETS: STOP_LOSS_BETS, LONG_SESSION: LONG_SESSION,
     sideCategories: sideCategories, atLeastOnce: atLeastOnce,
     confidence: confidence, pValue: pValue, MILESTONE: MILESTONE,

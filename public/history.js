@@ -446,6 +446,18 @@
       }
       roundLog.push(snap);
     }
+    // Render after the original settlement. Never pass the saved shoe order.
+    try {
+      if (window.BJFPracticeA2) {
+        var visible = roundLog.filter(function (r) { return r.shoeNumber === snap.shoeNumber; })
+          .map(function (r) {
+            return { round: r.round, mode: r.mode, dealer: r.dealer, boxes: r.boxes,
+              cardsRemaining: r.cardsRemaining, resumedAfterReload: r.resumedAfterReload,
+              shoeNumber: r.shoeNumber, shoeRound: r.shoeRound };
+          });
+        window.BJFPracticeA2.update(visible, state);
+      }
+    } catch (e) { console.warn('Practice analysis unavailable', e); }
     trimConfirmed();
     if (roundLog.length > MAX_ROUNDS) {
       // Only reachable with ~1,700 rounds the server never confirmed — signed

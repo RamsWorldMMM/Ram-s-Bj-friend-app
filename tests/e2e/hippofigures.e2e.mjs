@@ -300,7 +300,7 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
   ok('…its five parts, numbered', (await pp.$$eval('#popBeta h4', (h) => h.map((x) => x.textContent.replace(/ \(.*\)$/, '')).join(' | ')))
     === '1. How sure the analysis is | 2. Side-bet chances | 3. Your hands against the odds | 4. Your bets against the advised bets | 5. Feedback on each bet',
     await pp.$$eval('#popBeta h4', (h) => h.map((x) => x.textContent).join(' | ')));
-  ok('…signed out, part 5 says to sign in', /Sign in for feedback on each bet\./.test(await tp('#pmFeedback')));
+  ok('Signed-out feedback explains the same Pairs reduction', /Pairs.*Reduce to £45/.test(await tp('#pmFeedback')));
   ok('his practice counts for his play (v1.4.99): "1,200 practice rounds (2,600 decisions)… shown apart from the casino"',
     /Your play also counts 1,200 practice rounds \(2,600 decisions\) from your account, shown apart from the casino\./.test(await tp('#pmPractice')), await tp('#pmPractice'));
   ok('…a practice habit shows with its confidence: Soft 18 v 9, "casino: not met yet · practice: off 6 of 30", High',

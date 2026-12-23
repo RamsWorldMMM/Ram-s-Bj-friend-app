@@ -990,6 +990,9 @@
     if (!r || r.sig === popped) return;
     popped = r.sig;
     try { localStorage.setItem(POPKEY, popped); } catch (e) { /* storage off */ }
+    // Freeze the verdict, box count and stake decisions for both views of this result.
+    var plan = popupPlan();
+    var review = reviewHTML(plan);
     var big = r.all != null ? (r.all > 0 ? 'You won ' + money(r.all) : r.all < 0 ? 'You lost ' + money(r.all) : 'Even: no money won or lost')
       : r.units > 0 ? 'You won ' + bets(r.units) : r.units < 0 ? 'You lost ' + bets(r.units) : 'Push';
     var d = document.createElement('div');
@@ -998,12 +1001,41 @@
     d.innerHTML = '<div class="sheet-box pop-box" role="dialog" aria-label="Round finished">'
       + '<div class="pop-result ' + resCls(r.all != null ? r.all : r.units) + '"><small>Round finished · ' + esc(dealerText()) + '</small><b id="popBig">' + esc(big) + '</b>'
       + '<p>' + esc(r.parts.join(' · ')) + '</p></div>'
-      + popBoxesHTML()
-      + reviewHTML()
-      + adviceHTML('popAdvice', false, true)
-      + moreHTML()
+      + riskHTML(plan.risk)
+      + popBoxesHTML(plan)
+      + review
+      + sessionHTML(plan)
+      + moreHTML(plan)
       + '<div class="pop-btns"><button type="button" class="primary" id="popNext">Next round</button><button type="button" class="ai-now" id="popBets">Change bets</button></div></div>';
     document.body.appendChild(d);
+    // Optional second view. A missing asset must never block settlement.
+    try {
+      if (window.BJFAnalysis2) {
+        var visit = plan.visit, shoeInfo = shoeNow(visit);
+        var logged = F.rounds(visit).filter(function (rd) {
+          return shoeOf(shoeInfo.marks, rd.at) === shoeInfo.no;
+        });
+        var played = [], errors = [];
+        look.boxes.forEach(function (box, i) {
+          if (!box.hands[0].cards.length) return;
+          played.push(Object.assign({number:i+1}, stakeOf(i)));
+          box.hands.forEach(function (h) {
+            stepsOf(h).forEach(function (st) {
+              if (st.answer !== st.did) errors.push(st.situation + ' — ' + ({H:'Hit',S:'Stand',D:'Double',P:'Split'}[st.answer] || st.answer));
+            });
+          });
+        });
+        var advice = plan.session;
+        window.BJFAnalysis2.mount(d.querySelector('.pop-box'), d.querySelector('.pop-result'),
+          d.querySelector('.pop-btns'), {
+            shared: plan, bets: played, errors: errors, verdict: advice.verdict, reason: advice.why[0],
+            rounds: logged, scope: shoeInfo.marks.length ? 'Since your last shoe marker' : 'This visit',
+            practice: false,
+            model: window.BJFEnteredModel && window.BJFEnteredModel.review(logged, played.length, F,
+              JSON.stringify([visit && visit.id, shoeInfo.marks]), look.roundId)
+          });
+      }
+    } catch (err) { console.warn('Analysis 2 unavailable', err); }
   }
   /* His practice decisions (v1.4.99), from his account when signed in: how
      often he met each hand in practice and played it off the chart. Kept on the
@@ -1040,7 +1072,6 @@
   function boxAdvice(n, out, A2, offNow, stopAt) {
     if (n <= 1) return { advice: 'Keep 1 box', why: 'One box: the fewest decisions and the least out a round.' };
     var drop = 'Drop to ' + (n - 1) + ' box' + (n - 1 === 1 ? '' : 'es');
-    if (A2.verdict !== 'Keep playing') return { advice: drop, why: A2.verdict + ': fewer boxes mean less out while you do.' };
     if (A2.recent_mistakes >= 3) return { advice: drop, why: A2.recent_mistakes + ' plays off the card in your last 10 rounds: fewer boxes, fewer decisions.' };
     if (offNow >= 2) return { advice: drop, why: offNow + ' mistakes this round across ' + n + ' boxes.' };
     if (stopAt && out >= stopAt / 4) return { advice: drop, why: money(out) + ' out a round is a quarter of your stop point (' + money(stopAt) + ').' };
@@ -1051,7 +1082,53 @@
     A2.bets.forEach(function (b) { bets[b.key] = b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : ''); });
     return { verdict: A2.verdict, boxes: bx.advice, bets: bets };
   }
-  function reviewHTML() {
+  function riskHTML(risk) {
+    if (!risk || (!risk.before && !risk.changes.length)) return '';
+    return '<div class="a2-cost"><small>EXPECTED LOSS PER ROUND · ALL BOXES</small>'
+      + '<strong>Side bets ' + money(risk.before) + ' → ' + money(risk.after) + '</strong>'
+      + '<span>Side-bet cost limit ' + money(risk.cap) + ' · ' + risk.count + (risk.count === 1 ? ' box' : ' boxes') + '</span>'
+      + risk.changes.map(function (c) {
+          return '<b>Box ' + c.box + ' · ' + esc(c.label) + ' ' + money(c.from) + ' → ' + (c.to ? money(c.to) : 'Remove') + '</b>';
+        }).join('') + '</div>';
+  }
+  // Settings and Lookup use all configured boxes. The completed round
+  // uses only played boxes and excludes dropped boxes from the next cap.
+  function settingsAdvice(bi, quick) {
+    var v = findVisit(loadReal()), nights = nightsAll();
+    var all = look.boxes.map(function (_, i) {
+      var full = !quick && i === bi;
+      return F.advise(v, nights, stakeOf(i), {noSim: !full, cards: full});
+    });
+    var selected = all[bi];
+    if (selected.verdict === 'Keep playing' && F.combine)
+      selected.risk = F.combine(all, all.map(function (_, i) { return i; }));
+    return selected;
+  }
+  function popupPlan() {
+    var visit = findVisit(loadReal()), nights = nightsAll(), played = [], byBox = {};
+    look.boxes.forEach(function (box, i) {
+      if (box.hands[0].cards.length) played.push(i);
+    });
+    var active = played.includes(look.active) ? look.active : played[0];
+    played.forEach(function (i) {
+      var full = active === i && betaOn();
+      byBox[i] = F.advise(visit, nights, stakeOf(i), { noSim: !full, cards: full });
+    });
+    var session = byBox[active];
+    return { visit: visit, played: played, byBox: byBox, active: active, session: session,
+      paused: session.verdict !== 'Keep playing', labels: STRIP_LABEL, action: actionText };
+  }
+  function actionText(b) {
+    return b.advice + (b.advice === 'Reduce' && b.to != null ? ' to ' + money(b.to) : '');
+  }
+  function sessionHTML(plan) {
+    var s = plan.session;
+    var tone = s.verdict === 'Stop for today' ? 'v-stop' : plan.paused ? 'v-break' : 'v-keep';
+    return '<div class="coach-strip" id="popAdvice"><span class="cs-title">This session</span> '
+      + '<span class="cs-verdict ' + tone + '">' + esc(s.verdict) + '</span> '
+      + '<span class="cs-next">' + esc(s.why[0] || '') + '</span></div>';
+  }
+  function reviewHTML(plan) {
     var nBox = 0, main = 0, side = 0, all = 0, ok = 0, off = [];
     look.boxes.forEach(function (b, i) {
       if (!b.hands[0].cards.length) return;
@@ -1067,10 +1144,17 @@
       });
       side += (x.pairs || 0) + (x.trilux || 0) + (x.trilux ? x.super3 || 0 : 0);
     });
-    var bi = Math.min(look.active, look.boxes.length - 1);
-    var A2 = F.advise(findVisit(loadReal()), nightsAll(), stakeOf(bi), { noSim: true });
-    var stopAt = (stakeOf(bi).main || 0) * F.STOP_LOSS_BETS;
-    var bx = boxAdvice(nBox, main + side, A2, off.length, stopAt);
+    var A2 = plan.session;
+    var stopAt = (stakeOf(plan.active).main || 0) * F.STOP_LOSS_BETS;
+    var bx = plan.boxes = plan.paused ? { advice: A2.verdict, why: 'No new wagers.' }
+      : boxAdvice(nBox, main + side, A2, off.length, stopAt);
+    plan.count = plan.paused ? 0 : nBox;
+    if (/^Drop/.test(bx.advice)) {
+      plan.count--;
+      plan.drop = plan.played[nBox - 1];
+      bx.why += ' Leave Box ' + (plan.drop + 1) + ' out.';
+    }
+    if (!plan.paused && F.combine) plan.risk = F.combine(plan.byBox, plan.played, plan.drop);
     var row = function (label, body, id) { return '<div class="rv-row"' + (id ? ' id="' + id + '"' : '') + '><b>' + label + '</b><span>' + body + '</span></div>'; };
     var html = '<div class="pop-review" id="popReview">';
     // What was out this round.
@@ -1083,12 +1167,12 @@
     }).join(', ');
     html += row('Decisions', dec, 'rvDec');
     // How many boxes.
-    html += row('Boxes', '<span class="cs-chip ' + (/^Drop/.test(bx.advice) ? 'c-reduce' : 'c-maintain') + '">' + esc(bx.advice) + '</span> ' + esc(bx.why), 'rvBoxes');
+    html += row('Boxes', '<span class="cs-chip ' + (plan.paused || /^Drop/.test(bx.advice) ? 'c-reduce' : 'c-maintain') + '">' + esc(bx.advice) + '</span> ' + esc(bx.why), 'rvBoxes');
     // What changed in the advice since the last round, and why.
     var now = adviceSnap(A2, bx), prev = null;
     try { prev = JSON.parse(localStorage.getItem(LASTADV) || 'null'); } catch (e) { prev = null; }
     try { localStorage.setItem(LASTADV, JSON.stringify(now)); } catch (e) { /* storage off */ }
-    if (prev) {
+    if (prev && !plan.paused && plan.drop == null) {
       var ch = [];
       if (prev.verdict !== now.verdict) ch.push(esc(prev.verdict) + ' → <b>' + esc(now.verdict) + '</b>: ' + esc(A2.why[0] || ''));
       A2.bets.forEach(function (b) {
@@ -1173,12 +1257,9 @@
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return true;
     try { return localStorage.getItem('bjfHippo.beta') === 'on'; } catch (e) { return false; }
   }
-  function moreHTML() {
+  function moreHTML(plan) {
     if (!betaOn()) return '';
-    var played = [];
-    look.boxes.forEach(function (b, i) { if (b.hands[0].cards.length) played.push(i); });
-    var n = played.length || 1, bi = Math.min(look.active, look.boxes.length - 1);
-    var A2 = F.advise(findVisit(loadReal()), nightsAll(), stakeOf(bi));
+    var played = plan.played, n = played.length, bi = plan.active, A2 = plan.session;
     var plays = { pairs: false, trilux: false, super3: false };
     played.forEach(function (i) { var x = stakeOf(i); if (x.pairs) plays.pairs = true; if (x.trilux) plays.trilux = true; if (x.trilux && x.super3) plays.super3 = true; });
     var any = plays.pairs || plays.trilux || plays.super3;
@@ -1204,35 +1285,34 @@
             + '<td class="ac-v ' + (x.verdict === 'about normal' ? 'ok' : 'odd') + '">' + esc(x.verdict) + '</td></tr>';
         }).join('') + '</table>';
     }
+    if (plan.paused) return html + '<p>' + esc(A2.verdict) + ' · No new wagers.</p></div></details>';
     // What he has out, and what it costs, at his bets and at the advised ones (every box he played).
     var outNow = 0, outAdv = 0, costNow = 0, costAdv = 0;
     var rate = { main: F.MAIN_COST_PER_100, pairs: F.SIDE_COST_PER_100.pairs, trilux: F.SIDE_COST_PER_100.trilux, super3: F.SIDE_COST_PER_100.super3 };
     played.forEach(function (i) {
-      var x = stakeOf(i), adv = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true, cards: false });
+      var x = stakeOf(i), adv = plan.byBox[i];
       adv.bets.forEach(function (b) {
         var now = b.key === 'super3' && !x.trilux ? 0 : (x[b.key] || 0);
         var to = b.advice === 'Remove' ? 0 : b.advice === 'Reduce' && b.to != null ? b.to : now;
         if (b.key === 'super3' && adv.bets.filter(function (t) { return t.key === 'trilux'; })[0].advice === 'Remove') to = 0;
+        if (i === plan.drop) to = 0;
         outNow += now; outAdv += to; costNow += now * rate[b.key] / 100; costAdv += to * rate[b.key] / 100;
       });
     });
-    var sm = A2.simulation;
+    var sm = /^Drop/.test(plan.boxes.advice) ? null : A2.simulation;
+    if (/^Drop/.test(plan.boxes.advice)) html += '<p>Comparison assumes you drop Box ' + (played[n - 1] + 1) + '.</p>';
     html += '<h4>4. Your bets against the advised bets' + (n > 1 ? ' (all ' + n + ' boxes)' : '') + '</h4><table class="figtab pm-tab" id="pmExposure"><tr><th></th><th>Now</th><th>Advised</th></tr>'
       + '<tr><th>Out a round</th><td>' + money(outNow) + '</td><td>' + money(outAdv) + '</td></tr>'
-      + '<tr><th>Costs a round, on average</th><td>' + money(Math.round(costNow * 100) / 100) + '</td><td>' + money(Math.round(costAdv * 100) / 100) + '</td></tr>'
+      + '<tr><th>Costs a round, on average</th><td>' + money(plan.risk ? plan.risk.oldTotal : Math.round(costNow * 100) / 100) + '</td><td>' + money(plan.risk ? plan.risk.newTotal : Math.round(costAdv * 100) / 100) + '</td></tr>'
       + (sm ? '<tr><th>Next 50 rounds' + (n > 1 ? ' (Box ' + (bi + 1) + ')' : '') + '<small>on average; 8 times in 10 between</small></th><td>' + signed(sm.now.expected) + '<small>' + signed(sm.now.low) + ' to ' + signed(sm.now.high) + '</small></td>'
         + '<td>' + (sm.advised ? signed(sm.advised.expected) + '<small>' + signed(sm.advised.low) + ' to ' + signed(sm.advised.high) + '</small>' : 'the same') + '</td></tr>' : '')
       + '</table>';
-    // The analysis's word on each bet, once it has seen this round.
-    var cd = coach.data;
+    // Use the same local explanations offline and online.
+    var focus = bi === plan.drop ? played[0] : bi;
     html += '<h4>5. Feedback on each bet</h4>';
-    if (cd && cd.bet_plan && cd.rounds === A2.rounds) {
-      html += '<ul class="pm-feedback" id="pmFeedback">' + cd.bet_plan.filter(function (x) { return x.why; }).map(function (x) {
-        return '<li><b>' + esc(x.bet) + '</b>: ' + esc(x.why) + '</li>';
-      }).join('') + '</ul>';
-    } else {
-      html += '<p class="muted small" id="pmFeedback">' + (signedIn === false ? 'Sign in for feedback on each bet.' : coach.busy ? 'Analysing the last round…' : 'It comes a few seconds after the round.') + '</p>';
-    }
+    html += '<ul class="pm-feedback" id="pmFeedback">' + plan.byBox[focus].bets.filter(function (b) { return b.stake; }).map(function (b) {
+      return '<li><b>Box ' + (focus + 1) + ' · ' + esc(b.label) + '</b> ' + esc(plan.action(b)) + ' · ' + esc(b.reasons[0] || '') + '</li>';
+    }).join('') + '</ul>';
     return html + '<p class="pm-outro" id="pmOutro">Past hands don\'t change the chances, and nothing here is a reason to bet more.</p></div></details>';
   }
 
@@ -1240,7 +1320,7 @@
      dealer's cards, then for every box its bets, its cards with their suits and
      total, the result in £, each decision against the card, and what each
      side bet did. */
-  function popBoxesHTML() {
+  function popBoxesHTML(plan) {
     var html = '<div class="pop-boxes" id="popBoxes"><div class="pb-dealer-row"><b>Dealer</b>' + minis(look.dealer, look.dealerSuits)
       + '<span class="pbr-tot">' + (look.dealer.length > 1 ? esc(tot(look.dealer)) : 'face-up card') + '</span></div>';
     look.boxes.forEach(function (b, i) {
@@ -1278,11 +1358,11 @@
         if (lines.length) html += '<div class="pbr-sides">' + lines.join('') + '</div>';
       }
       // This box's bets for the next round (v1.4.91): from its own stakes.
-      var adv = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true, cards: false });
+      var adv = plan.byBox[i];
       var onb = adv.bets.filter(function (bt) { return bt.stake > 0 && bt.advice !== 'Off' && bt.advice !== 'Not set'; });
-      if (onb.length) html += '<div class="pbr-advice"><span class="pbr-lab">Next round</span>' + onb.map(function (bt) {
+      if (!plan.paused && i !== plan.drop && onb.length) html += '<div class="pbr-advice"><span class="pbr-lab">Next round</span>' + onb.map(function (bt) {
         return '<button type="button" class="cs-chip c-' + (ADV_CLS[bt.advice] || 'off') + '" data-tab="side"><b>' + STRIP_LABEL[bt.key] + ' ' + money(bt.stake) + '</b> '
-          + esc(bt.advice + (bt.advice === 'Reduce' && bt.to ? ' to ' + money(bt.to) : '')) + '</button>';
+          + esc(plan.action(bt)) + '</button>';
       }).join('') + '</div>';
       html += '</div>';
     });
@@ -1518,20 +1598,13 @@
     if (m) m.textContent = e.target.open ? 'less ▴' : 'why ▾';
   }, true);
   function advisorHTML(bi, x) {
-    var nights = nightsAll(), v = findVisit(loadReal());
-    var A2 = F.advise(v, nights, x);
-    // The AI's word on each bet (v1.4.77): from the coach that runs after every
-    // round, shown only when it looked at the same rounds (else it is on its way).
-    var ai = {}, cd = coach.data, aiNow = cd && cd.bet_plan && cd.rounds === A2.rounds;
-    if (aiNow) cd.bet_plan.forEach(function (x) { ai[{ 'Main wager': 'main', Pairs: 'pairs', TriLux: 'trilux', Super3: 'super3' }[x.bet]] = x.why; });
-    var aiNote = aiNow && cd.session_call && cd.session_call.why ? '<p class="adv-ai"><b>Feedback</b> ' + esc(cd.session_call.why) + '</p>'
-      : coach.busy ? '<p class="adv-ai muted">Analysing your last round…</p>'
-        : signedIn === false ? '<p class="adv-ai muted">Sign in for feedback on each bet.</p>' : '';
+    var A2 = settingsAdvice(bi, false);
+    var paused = A2.verdict !== 'Keep playing';
     var vc = A2.verdict === 'Stop for today' ? 'v-stop' : A2.verdict === 'Take a break' ? 'v-break' : 'v-keep';
     var when = A2.updated ? new Date(A2.updated) : null;
     var hhmm = when ? ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2) : '';
     // Folded to one line (v1.4.81): the call and each bet's advice; tap for the rest.
-    var on = A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
+    var on = paused ? [] : A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
     return '<details class="advisor" id="betAdvisor" aria-live="polite"' + (advOpen() ? ' open' : '') + '><summary class="adv-sum" id="advSum">'
       + '<div class="adv-head"><h2>Bet advisor' + (look.boxes.length > 1 ? ' · Box ' + (bi + 1) : '') + '</h2>'
       + '<span class="adv-when">' + (A2.rounds ? 'after round ' + A2.rounds + (hhmm ? ' · ' + hhmm : '') : 'updates after every round') + '</span></div>'
@@ -1540,18 +1613,18 @@
         return '<span class="cs-chip c-' + (ADV_CLS[b.advice] || 'off') + '"><b>' + STRIP_LABEL[b.key] + ' ' + money(b.stake) + '</b> '
           + esc(b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '')) + '</span>';
       }).join('') + '<span class="adv-more">' + (advOpen() ? 'less ▴' : 'why ▾') + '</span></div></summary>'
-      + '<div class="adv-verdict ' + vc + '" id="advVerdict"><b>' + esc(A2.verdict) + '</b><p>' + A2.why.map(esc).join(' ') + '</p>' + aiNote + '</div>'
-      + '<h3 class="adv-sec">Your bets <small>from the maths and your money</small></h3>'
+      + '<div class="adv-verdict ' + vc + '" id="advVerdict"><b>' + esc(A2.verdict) + '</b><p>' + A2.why.map(esc).join(' ') + '</p>' + '</div>'
+      + riskHTML(A2.risk)
+      + (paused ? '' : '<h3 class="adv-sec">Your bets <small>from the maths and your money</small></h3>'
       + A2.bets.map(function (b) {
         var chip = b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '');
         var act = (b.advice === 'Reduce' && b.to) || b.advice === 'Remove'
           ? '<button type="button" class="adv-do" data-bset="' + b.key + '" data-v="' + (b.to || 0) + '">' + (b.advice === 'Remove' ? 'Remove it' : 'Set ' + money(b.to)) + '</button>' : '';
         return '<div class="adv-row" data-adv="' + b.key + '"><div class="adv-top"><span class="adv-name">' + esc(b.label) + (b.stake ? ' ' + money(b.stake) : '') + '</span>'
           + '<span class="adv-chip c-' + (ADV_CLS[b.advice] || 'off') + '">' + esc(chip) + '</span>' + act + '</div>'
-          + (ai[b.key] ? '<p class="adv-ai"><b>Feedback</b> ' + esc(ai[b.key]) + '</p>' : '')
           + '<p>' + b.reasons.map(esc).join(' ') + '</p></div>';
       }).join('')
-      + simHTML(A2.simulation)
+      + simHTML(A2.simulation))
       + (A2.cost_per_round ? '<p class="adv-foot">At these bets the table costs you about <b>' + money(A2.cost_per_round) + ' a round</b> on average (' + money(Math.round(A2.expected_per_100_rounds)) + ' per 100 rounds). '
         + 'Every bet here loses over time, so the advisor never says raise one.</p>' : '')
       + fromCardsHTML(A2.cards)
@@ -2032,11 +2105,11 @@
   function coachStrip() { return adviceHTML('coachStrip', true); }
   function adviceHTML(id, links, sessionOnly) {
     var bi = Math.min(look.active, look.boxes.length - 1), x = stakeOf(bi);
-    var A2 = F.advise(findVisit(loadReal()), nightsAll(), x, { noSim: true, cards: false });   // quick: on every tap
-    var on = A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
-    var a = coach.data, fresh = a && a.session_call && a.session_call.why && a.rounds === A2.rounds;
+    var A2 = settingsAdvice(bi, true);
+    var on = A2.verdict !== 'Keep playing' ? [] : A2.bets.filter(function (b) { return b.stake > 0 && b.advice !== 'Off' && b.advice !== 'Not set'; });
+    var a = coach.data, fresh = A2.verdict === 'Keep playing' && !(A2.risk && A2.risk.before) && a && a.session_call && a.session_call.why && a.rounds === A2.rounds;
     var vc = A2.verdict === 'Stop for today' ? 'v-stop' : A2.verdict === 'Take a break' ? 'v-break' : 'v-keep';
-    var chips = on.length ? on.map(function (b) {
+    var chips = A2.verdict !== 'Keep playing' ? '' : on.length ? on.map(function (b) {
       return '<button type="button" class="cs-chip c-' + (ADV_CLS[b.advice] || 'off') + '" data-tab="side"><b>' + STRIP_LABEL[b.key] + ' ' + money(b.stake) + '</b> '
         + esc(b.advice + (b.advice === 'Reduce' && b.to ? ' to ' + money(b.to) : '')) + '</button>';
     }).join('') : '<span class="muted">Set your bets on the Bets tab and the coach says what to do with each.</span>';
@@ -2182,8 +2255,7 @@
     var st = $('coachStrip'), pn = $('coachPanel');
     if (st) st.outerHTML = coachStrip();
     var pa = $('popAdvice');
-    if (pa) pa.outerHTML = adviceHTML('popAdvice', false, true);
-    else if (!$('tab-lookup').hidden && coachStrip()) renderLookup();
+    if (!pa && !$('tab-lookup').hidden && coachStrip()) renderLookup();
     if (pn) pn.outerHTML = coachPanel();
     if (!$('tab-side').hidden && !(document.activeElement && document.activeElement.classList.contains('bval'))) renderSide();   // the bet advisor's AI lines (v1.4.77)
   }

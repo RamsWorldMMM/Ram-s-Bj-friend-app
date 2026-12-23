@@ -1,0 +1,30 @@
+.a2-tabs{display:flex;gap:4px;background:#e9efec;border-radius:12px;padding:4px;margin:10px 0 14px}
+.a2-tabs button{flex:1;border:none;border-radius:9px;color:#244639;background:transparent;font:600 15px/1.25 system-ui;min-height:44px;padding:8px 4px;cursor:pointer}
+.a2-tabs button[aria-selected=true]{color:#fff;background:#08543c}
+.a2-tabs button:focus-visible,.a2-why summary:focus-visible{outline:3px solid #ca9c22;outline-offset:2px}
+.a2-view[hidden],.a2-tabs~[role=tabpanel][hidden]{display:none!important}
+.a2-view{margin-bottom:14px;line-height:1.4;text-align:left;overflow-wrap:anywhere;color:inherit}
+.a2-view .a2-heading,.a2-view h4{color:inherit;margin:10px 0 4px;font-weight:700}
+.a2-view .a2-heading{font-size:20px}
+.a2-view p{margin:5px 0;font-size:14px;line-height:1.45;color:inherit;opacity:.88}
+.a2-view .a2-lead{font-size:16px;opacity:1;margin-bottom:12px}
+.a2-row{padding:9px 0;border-top:1px solid #81988c55}
+.a2-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:16px}
+.a2-tag{background:#e5f1eb;color:#11553d;font-size:13px;font-weight:700;border-radius:20px;padding:4px 10px}
+.a2-tag.cut{background:#fce9e7;color:#952b24}
+.a2-why{border:1px solid #81988c77;border-radius:12px;padding:0 12px}
+.a2-why summary{font-weight:700;cursor:pointer;padding:13px 0}
+.a2-why[open]{padding-bottom:10px}
+.a2-why table{width:100%;font-size:13px;text-align:right;border-collapse:collapse}
+.a2-why :is(th,td){color:inherit;background:transparent;border-bottom:1px solid #81988c55;padding:7px 2px;text-align:right}
+.a2-why :is(th,td):first-child{text-align:left}
+.a2-tabs[hidden]{display:none!important}
+.a2-model{border-left:3px solid #be9821;background:#b8942012;padding:10px 12px;margin:0 0 12px;border-radius:0 9px 9px 0}
+.a2-model p{font-variant-numeric:tabular-nums;opacity:1}
+.a2-model small{display:block;font-size:13px}
+.a2-tag.reduce{background:#fff1d3;color:#754500}
+.a2-cost{display:grid;gap:4px;border:1px solid #dfc783;border-radius:12px;background:#fff9e9;color:#503a0a;text-align:left;padding:12px 14px;margin:10px 0;line-height:1.35}
+.a2-cost small{font-weight:700;font-size:11px;letter-spacing:.45px}
+.a2-cost strong{font-size:19px}
+.a2-cost span{font-size:14px}
+.a2-cost b{font-size:15px;border-top:1px solid #dfc783;padding-top:6px;margin-top:4px}
