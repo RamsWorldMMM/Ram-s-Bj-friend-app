@@ -137,8 +137,8 @@ async function replay(playerFirst, second, archived) {
   }
   const parked = await text('.draft-item');
   ok('Analysis, at the top: the parked round with its time, cards and what is missing, "Saved on this device"',
-    archived ? /^\d+ Dec \d\d:\d\d:\d\d · 5♣ · Dealer — Enter the dealer’s first card\. Complete round$/.test(parked)
-      : /^\d+ Dec \d\d:\d\d:\d\d · A♥ K♥ · Dealer Q♥ The dealer’s second card is missing\. Complete round$/.test(parked) && /Saved on this device/.test(await text('section.hwaiting')), parked);
+    archived ? /^\d+ Dec \d\d:\d\d:\d\d · 5♣ · Dealer — Enter the dealer’s first card\. Complete round Discard round$/.test(parked)
+      : /^\d+ Dec \d\d:\d\d:\d\d · A♥ K♥ · Dealer Q♥ The dealer’s second card is missing\. Complete round Discard round$/.test(parked) && /Saved on this device/.test(await text('section.hwaiting')), parked);
   const row = page.locator('.hround').first();
   ok('the blackjack\'s round: "Round incomplete", "Side bets only · +£13,950", Pending', /Round incomplete/.test(await row.innerText()) && /Side bets only · \+£13,950/.test(await row.innerText())
     && /Pending/.test(await row.locator('.hround-net').innerText()), await row.innerText());
@@ -250,6 +250,74 @@ console.log('\nSIGNED IN: parked, completed, it reaches his account and comes ba
   await other.page.waitForSelector('.hround', { timeout: 8000 }).catch(() => {});
   ok('another phone, signed in: +£15,450, nothing pending, no badge', (await other.text('.hround .hround-net')) === '+£15,450' && !/pending/i.test(await other.text('.hnight-head')) && (await other.badge()) === '', await other.text('.hnight'));
   await other.context.close();
+  await context.close();
+}
+console.log('\nDISCARD ROUND (v1.4.113): from the pop-up and from Pending rounds, asked twice');
+{
+  const { context, page, key, entries, text, badge, tab } = await card({ pop: false });
+  const bj = async () => { await key('you', 'A', 'H'); await page.tap('.seg-you'); await key('you', 'K', 'H'); await key('dealer', 'Q', 'H'); };
+  await bj();
+  const roundId = (await entries())[0].round;
+  await page.tap('#clearBtn');
+  ok('Clear mid-round: Complete Now, I\'ll Do It Later, Discard round', /Complete Now ?I’ll Do It Later ?Discard round/.test(await text('#leaveRound')), await text('#leaveRound'));
+  await page.tap('#discardRound');
+  ok('…Discard round asks first: the side-bet results (+£13,950) go too, it cannot be undone', (await text('#leaveRound [role=alert]')) === 'Discard this round? Its cards and its side-bet results (+£13,950) are removed from Analysis. This cannot be undone.'
+    && (await text('#discardRound')) === 'Yes, discard round' && !!(await page.$('#leaveRound[open]')), await text('#leaveRound [role=alert]'));
+  await page.tap('#discardRound');
+  await page.waitForSelector('#leaveRound', { state: 'detached' }).catch(() => {});
+  ok('…Yes: Lookup empty, the round\'s hand gone from the visit, no badge', !(await page.$('#leaveRound')) && (await page.locator('.felt .card').count()) === 0
+    && !(await entries()).some((e) => e.round === roundId) && (await badge()) === '', JSON.stringify(await entries()));
+  await tab('history');
+  ok('…Analysis: no pop-up, no round, nothing pending', !(await page.$('#leaveRound')) && !(await page.$('.hround')) && !/pending/i.test(await text('#tab-history')), (await text('#tab-history')).slice(0, 200));
+  await tab('lookup');
+  await key('you', '10', 'S');
+  await tab('chart');
+  await page.tap('#discardRound');
+  ok('one card, Chart, Discard round: it asks (no side bets settled, so none named)', (await text('#leaveRound [role=alert]')) === 'Discard this round? Its cards are removed from Analysis. This cannot be undone.', await text('#leaveRound [role=alert]'));
+  await page.tap('#discardRound');
+  await page.waitForSelector('#leaveRound', { state: 'detached' }).catch(() => {});
+  ok('…Yes: the chart opens, Lookup empty, no badge', !(await page.isHidden('#tab-chart')) && (await badge()) === '' && (await page.locator('.felt .card').count()) === 0);
+  await tab('lookup');
+  await bj();
+  const parkedId = (await entries()).slice(-1)[0].round;
+  await tab('history');
+  await page.tap('#finishLater');
+  ok('parked with I\'ll Do It Later: Pending rounds has Complete round and Discard round', (await page.locator('.draft-item [data-discard]').count()) === 1 && /Complete round ?Discard round/.test(await text('.draft-item')), await text('.draft-item'));
+  await page.tap('.draft-item [data-discard]');
+  ok('…Discard round asks first, with the side bets\' +£13,950', /^Discard this round\? Its cards and its side-bet results \(\+£13,950\) are removed from Analysis\. This cannot be undone\.$/.test(await text('.draft-item .discard-warn'))
+    && (await text('.draft-item [data-discard]')) === 'Yes, discard round', await text('.draft-item .discard-warn'));
+  await page.tap('.draft-item [data-discard]');
+  ok('…Yes: no Pending rounds, the round gone from the visit and from Analysis, no badge', !(await page.$('.draft-item')) && !(await entries()).some((e) => e.round === parkedId)
+    && !(await page.$('.hround')) && (await badge()) === '', await text('#tab-history'));
+  await context.close();
+}
+
+console.log('\nDISCARD ROUND, SIGNED IN: gone from his account and from another phone');
+{
+  const { context, page, key, entries, badge } = await card({ signedIn: true, pop: false });
+  await key('you', 'A', 'H'); await page.tap('.seg-you'); await key('you', 'K', 'H'); await key('dealer', 'Q', 'H');
+  const roundId = (await entries()).slice(-1)[0].round;
+  const has = async () => {
+    const j = await (await context.request.get('/api/real-sessions')).json();
+    return (j.sessions || []).some((s) => (s.lookups || []).some((e) => e.round === roundId));
+  };
+  let there = false;
+  for (let i = 0; i < 20 && !there; i++) { await sleep(500); there = await has(); }
+  ok('the blackjack reached his account', there);
+  await page.tap('#clearBtn');
+  await page.tap('#discardRound');
+  ok('…"removed from Analysis and your account"', /removed from Analysis and your account\. This cannot be undone\./.test(await page.innerText('#leaveRound [role=alert]')), await page.innerText('#leaveRound [role=alert]'));
+  await page.tap('#discardRound');
+  let gone = false;
+  for (let i = 0; i < 20 && !gone; i++) { await sleep(500); gone = !(await has()); }
+  ok('discarded: gone from his account', gone);
+  const other = await card({ signedIn: true, pop: false });
+  await other.page.tap('[data-tab="history"]');
+  await sleep(1500);
+  ok('another phone, signed in: the round is not there, no badge', !(await other.page.evaluate((id) => Object.values(JSON.parse(localStorage['bjfReal.v1'] || '{"sessions":{}}').sessions).some((v) => (v.lookups || []).some((e) => e.round === id)), roundId))
+    && (await other.badge()) === '', await other.text('#tab-history'));
+  await other.context.close();
+  ok('…and this phone: no badge', (await badge()) === '');
   await context.close();
 }
 ok('no page errors', errors.length === 0, errors.join(' | '));

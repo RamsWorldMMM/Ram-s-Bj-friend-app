@@ -960,3 +960,10 @@ html.table .hwaiting [role=status] { color: #ffc6b9; }
 #leaveRound #finishLater { background: white; color: #07543d; margin-top: 10px; }
 #leaveRound [role=alert]:empty { display: none; }
 #leaveRound [role=alert] { color: #93221b; }
+
+/* Discard round (v1.4.113): in the pop-up and in Pending rounds, asked twice. */
+#leaveRound #discardRound { background: white; color: #93221b; border-color: #c98f89; margin-top: 10px; }
+.hwaiting button.discard { background: transparent; color: #93221b; border: 1px solid #c98f89; }
+.hwaiting .discard-warn { color: #93221b; font-weight: 650; margin-top: 6px; }
+html.table .hwaiting button.discard { color: #ffb4a8; border-color: #8a4a43; }
+html.table .hwaiting .discard-warn { color: #ffb4a8; }

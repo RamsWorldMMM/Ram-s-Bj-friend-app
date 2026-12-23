@@ -2654,6 +2654,45 @@
     saveReal(D);
     updateBadge();
   }
+  /* Discard round (v1.4.113, the user's ask): a mis-tapped or unwanted round
+     goes, from the "Round incomplete" pop-up or from Pending rounds. Its saved
+     hands come out of the visit (and out of his account when signed in: the
+     visit is sent again, newer), and its parked copy goes too. It asks first,
+     saying the side-bet results go with it; it cannot be undone. */
+  function discardSaved(D, roundId) {
+    var touched = [], now = new Date().toISOString();
+    Object.keys(D.sessions).forEach(function (id) {
+      var v = D.sessions[id];
+      if (!v || v.casino !== 'hippodrome' || !(v.lookups || []).some(function (e) { return e.round === roundId; })) return;
+      v.lookups = v.lookups.filter(function (e) { return e.round !== roundId; });
+      autoNet(v);
+      v.updated_at = now;
+      if (D.pending.indexOf(v.id) === -1) D.pending.push(v.id);
+      touched.push(v.id);
+    });
+    D.hippoDrafts = drafts(D).filter(function (d) { return d.id !== roundId; });
+    return touched;
+  }
+  function discardRound(roundId) {
+    var D = loadReal(), touched = discardSaved(D, roundId);
+    try { localStorage.setItem(RKEY, JSON.stringify(D)); } catch (err) { return false; }
+    if (roundId === look.roundId) {
+      history = [];
+      pick = pend = null;
+      armed = hint = '';
+      newRound();
+      keepRound();
+      renderLookup();          // Lookup empty at once, even behind the tab he goes to
+    }
+    touched.forEach(function (id) { pushNow(id); });
+    updateBadge();
+    return true;
+  }
+  /** What discarding says first: the side bets' result goes with the round. */
+  function discardWarning(side) {
+    return 'Discard this round? Its cards ' + (side ? 'and its side-bet results (' + signedMoney(side) + ') ' : '')
+      + 'are removed from Analysis' + (signedIn ? ' and your account' : '') + '. This cannot be undone.';
+  }
   function draftListHTML() {
     var list = drafts(loadReal());
     if (!list.length) return '';
@@ -2666,7 +2705,8 @@
           esc(cards || 'No player cards') + ' · Dealer ' + esc(d.dealer.map(function(c,i){
             return cardText(c,d.dealerSuits[i]);}).join(' ') || '—') +
           '<div>' + esc(d.label) + '</div><button type="button" data-draft="' + esc(d.id) +
-          '">Complete round</button></div>';
+          '">Complete round</button><button type="button" class="discard" data-discard="' + esc(d.id) +
+          '">Discard round</button><div class="discard-warn" role="alert" hidden></div></div>';
       }).join('') + '<small>Saved on this device</small></section>';
   }
   function guardLeave(next) {
@@ -2690,10 +2730,26 @@
       (settled ? '<div>Settled side bets · ' + signedMoney(side) + '</div>' : '') +
       '<p>Finish now or save this round under Analysis on this device.</p>' +
       '<button type="button" id="finishNow" autofocus>Complete Now</button>' +
-      '<button type="button" id="finishLater">I’ll Do It Later</button><div role="alert"></div>';
+      '<button type="button" id="finishLater">I’ll Do It Later</button>' +
+      '<button type="button" id="discardRound">Discard round</button><div role="alert"></div>';
     document.body.appendChild(dialog);
     dialog.onclose = function(){dialog.remove();};
     $('finishNow').onclick = function(){dialog.close(); focusMissing();};
+    $('discardRound').onclick = function(){
+      var alert = dialog.querySelector('[role=alert]'), btn = $('discardRound');
+      if (!btn.dataset.armed) {
+        btn.dataset.armed = '1';
+        btn.textContent = 'Yes, discard round';
+        alert.textContent = discardWarning(settled ? side : 0);
+        return;
+      }
+      if (!discardRound(look.roundId)) {
+        alert.textContent = 'Cannot save on this device. Your cards are still here.';
+        return;
+      }
+      dialog.close();
+      next();
+    };
     $('finishLater').onclick = function(){
       if (!parkRound()) {
         dialog.querySelector('[role=alert]').textContent = 'Cannot save on this device. Your cards are still here.';
@@ -2758,6 +2814,22 @@
     if (!t) return;
     if (t.matches('[data-resume-round],[data-finish-saved]')) { completeFromHistory(t); return; }
     if (t.dataset.draft) { resumeDraft(t.dataset.draft); return; }
+    if (t.dataset.discard) {
+      var warn = t.parentNode.querySelector('.discard-warn');
+      if (!t.dataset.armed) {
+        var dd = drafts(loadReal()).filter(function (x) { return x.id === t.dataset.discard; })[0], sd = 0;
+        var rows = [];
+        Object.values(loadReal().sessions).forEach(function (v) { (v.lookups || []).forEach(function (e) { if (e.round === t.dataset.discard) rows.push(e); }); });
+        rows.forEach(function (e) { sd += e.side_money || 0; });
+        t.dataset.armed = '1';
+        t.textContent = 'Yes, discard round';
+        if (warn) { warn.hidden = false; warn.textContent = discardWarning(dd && rows.some(function (e) { return e.side_money != null; }) ? sd : 0); }
+        return;
+      }
+      if (!discardRound(t.dataset.discard) && warn) { warn.textContent = 'Cannot save on this device.'; return; }
+      renderHistory();
+      return;
+    }
     if (t.dataset.tab) {
       if (t.dataset.tab === 'lookup') showTab('lookup');
       else guardLeave(function(){showTab(t.dataset.tab);});
