@@ -35,7 +35,7 @@
     try { var s = JSON.parse(localStorage.getItem(RKEY) || 'null'); if (s && s.v === 1) return s; } catch (e) { /* fresh */ }
     return { v: 1, sessions: {}, pending: [], deleted: [] };
   }
-  function saveReal(D) { try { localStorage.setItem(RKEY, JSON.stringify(D)); } catch (e) { /* storage off */ } }
+  function saveReal(D) { try { localStorage.setItem(RKEY, JSON.stringify(D)); } catch (e) { /* storage off */ } try { updateBadge(); } catch (e) { /* the badge only */ } }
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function uid() { var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   /** The visit he is in: a Hippodrome visit with a look-up in the last six
@@ -1938,6 +1938,32 @@
     return r.dealer.length === 1 && !naturalResult(r.dealer) &&
       r.hands.some(function (e) { return unresolved(e) && isBJ(e); });
   }
+  /* The Analysis tab's badge (v1.4.111, from ChatGPT's Pending-rounds review):
+     how many blackjacks are waiting for the dealer's second card, the rounds
+     he can complete (on Lookup, or in Analysis with the card). Other unfinished
+     rounds say Pending in Analysis but are not counted: he cannot finish them
+     there. Updated whenever the card saves (saveReal) and when it opens. */
+  function pendingNaturals() {
+    var D = loadReal(), n = 0;
+    Object.keys(D.sessions || {}).forEach(function (id) {
+      var v = D.sessions[id];
+      if (!v || v.casino !== 'hippodrome' || (D.deleted || []).indexOf(id) !== -1) return;
+      roundsOfNight(v).forEach(function (r) { if (r.pending && waitingNatural(r)) n += 1; });
+    });
+    return n;
+  }
+  function updateBadge() {
+    var tab = document.querySelector('.tabs [data-tab="history"]');
+    if (!tab) return;
+    var n = 0;
+    try { n = pendingNaturals(); } catch (e) { n = 0; }
+    var badge = $('pendingCount');
+    if (!badge) { badge = document.createElement('span'); badge.id = 'pendingCount'; tab.appendChild(badge); }
+    badge.hidden = !n;
+    badge.textContent = n ? String(n) : '';
+    if (n) tab.setAttribute('aria-label', 'Analysis, ' + n + ' blackjack' + (n === 1 ? '' : 's') + ' waiting for the dealer’s second card');
+    else tab.removeAttribute('aria-label');
+  }
   function roundsOfNight(v) {
     var out = F.rounds(v);                     // with the card check (v1.4.69): r.problems
     out.forEach(function (r) {
@@ -2719,6 +2745,7 @@
   if (!restoreRound()) look.roundId = uid().slice(0, 12);
   else if (look.dealer.length === 1 && look.boxes.some(function (b) { return isBJ(b.hands[0]); })) toNextBox();
   showTab('lookup');
+  updateBadge();
   coachLoad();
   loadPractice();
   if ('serviceWorker' in navigator) {

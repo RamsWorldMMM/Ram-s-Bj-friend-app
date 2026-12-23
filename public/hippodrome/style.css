@@ -930,3 +930,13 @@ html.table .bd-label, html.table .before-deal li small, html.table .hab-list li 
 .hwaiting [role=status] { color: #892000; font-weight: bold; }
 html.table .hwaiting { background: #30280e; color: #ffe4a6; }
 html.table .hwaiting [role=status] { color: #ffc6b9; }
+
+/* The Analysis tab's badge (v1.4.111): blackjacks waiting for the dealer's second card. */
+#pendingCount:not([hidden]) {
+  display: inline-block; margin-left: 3px; min-width: 17px; line-height: 17px;
+  padding: 0 4px; font-size: 12px; font-weight: 800; border-radius: 12px;
+  background: #ffe092; color: #412700; vertical-align: middle; text-align: center;
+}
+@media (max-width: 380px) {
+  .tabs [data-tab=history]:has(#pendingCount:not([hidden])) { font-size: 14px; }
+}

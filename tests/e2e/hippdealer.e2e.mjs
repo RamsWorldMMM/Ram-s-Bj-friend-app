@@ -71,7 +71,9 @@ async function card({ signedIn = false, bets = BETS, pop = true } = {}) {
   };
   const entries = () => page.evaluate(() => Object.values(JSON.parse(localStorage['bjfReal.v1']).sessions).flatMap((v) => v.lookups || []));
   const text = async (sel) => ((await page.innerText(sel).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
-  return { context, page, key, entries, text };
+  /** The Analysis tab's badge (v1.4.111): '' when hidden. */
+  const badge = () => page.evaluate(() => { const b = document.getElementById('pendingCount'); return b && !b.hidden ? b.textContent : ''; });
+  return { context, page, key, entries, text, badge };
 }
 
 /** ChatGPT's replay: A♥ K♥ against Q♥ with £1,000 + £50 on each side bet, the
@@ -79,13 +81,16 @@ async function card({ signedIn = false, bets = BETS, pop = true } = {}) {
 async function replay(playerFirst, second, archived) {
   const label = (archived ? 'from Analysis' : 'from Lookup') + ', ' + (playerFirst ? 'A K then Q' : 'table order A Q K') + ', second card ' + second;
   console.log('\n' + label.toUpperCase());
-  const { context, page, key, entries, text } = await card();
+  const { context, page, key, entries, text, badge } = await card();
+  ok('a fresh card: no badge on Analysis', (await badge()) === '' && (await page.innerText('[data-tab="history"]')).trim() === 'Analysis');
   await key('you', 'A', 'H');
   if (playerFirst) { await page.tap('.seg-you'); await key('you', 'K', 'H'); await key('dealer', 'Q', 'H'); }
   else { await key('dealer', 'Q', 'H'); await key('you', 'K', 'H'); }
   ok('his blackjack in, nothing left to play: the keypad is on the dealer\'s cards', (await page.locator('#keys [data-dealer]').count()) === 13);
   ok('"Main bet pending · Enter the dealer\'s second card"', /Blackjack Main bet pending · Enter the dealer’s second card/.test(await text('#answer')), await text('#answer'));
   ok('no round pop-up yet: the round is not finished', !(await page.$('#roundPop')));
+  ok('the Analysis tab shows 1 (a blackjack waiting for the dealer\'s second card), and says so to a screen reader', (await badge()) === '1'
+    && /Analysis, 1 blackjack waiting for the dealer’s second card/.test(await page.getAttribute('[data-tab="history"]', 'aria-label') || ''), await badge());
   let rows = await entries();
   const original = rows[0];
   ok('saved: one hand, no result yet, side bets +£13,950 (TriLux Mini Royal £5,000, Super3 straight flush £9,000, Pairs −£50)',
@@ -95,10 +100,11 @@ async function replay(playerFirst, second, archived) {
     await page.tap('#clearBtn');
     await key('you', '5', 'C');
     active = await page.evaluate(() => localStorage['bjfHippo.round']);
+    ok('…cleared and a new hand begun (5♣): the badge still 1, for the saved blackjack', (await badge()) === '1', await badge());
   } else {
     await page.reload();
     await page.waitForSelector('#keys [data-dealer]');
-    ok('…reloaded: still waiting on the dealer\'s cards', (await page.locator('#keys [data-dealer]').count()) === 13);
+    ok('…reloaded: still waiting on the dealer\'s cards, the badge still 1', (await page.locator('#keys [data-dealer]').count()) === 13 && (await badge()) === '1', await badge());
   }
   await page.tap('[data-tab="history"]');
   const row = page.locator('.hround').first();
@@ -131,6 +137,7 @@ async function replay(playerFirst, second, archived) {
     JSON.stringify(saved.dealer) === JSON.stringify(['Q', second]) && saved.money === (second === 'A' ? 0 : 1500) && saved.result === (second === 'A' ? 'push' : 'blackjack'), JSON.stringify(saved));
   ok(`Analysis: the round ${second === 'A' ? '+£13,950' : '+£15,450'}, no longer pending`, (await row.locator('.hround-net').innerText()).trim() === (second === 'A' ? '+£13,950' : '+£15,450')
     && !(await row.locator('.hwaiting').count()) && !/pending/.test(await text('.hnight-head')), await row.locator('.hround-net').innerText());
+  ok('…and the badge is gone', (await badge()) === '' && !(await page.getAttribute('[data-tab="history"]', 'aria-label')), await badge());
   await context.close();
 }
 
@@ -141,13 +148,14 @@ await replay(false, 'A', true);
 
 console.log('\n"RESULT PENDING" WHERE NO MAIN BET WAS SET; "MAIN BET PENDING" WHERE ONE WAS');
 for (const [bets, word] of [[JSON.stringify([{ main: 0, pairs: 0, trilux: 0, super3: 0 }]), 'Result pending'], [BETS, 'Main bet pending']]) {
-  const { context, page, key, text } = await card({ bets, pop: false });
+  const { context, page, key, text, badge } = await card({ bets, pop: false });
   await key('you', '10', 'S'); await key('dealer', '7', 'C'); await key('you', '9', 'D');
   await page.tap('[data-did="S"]');
   await page.tap('#clearBtn');
   await page.tap('[data-tab="history"]');
   const body = await text('.hround');
   ok(`10, 9 v 7 stood, the dealer's cards never entered: "${word}"`, body.includes(word) && !body.includes(word === 'Result pending' ? 'Main bet pending' : 'Result pending'), body);
+  ok('…pending in Analysis, but no badge: only a blackjack waiting for the dealer\'s second card is counted', (await badge()) === '', await badge());
   await context.close();
 }
 
@@ -173,7 +181,7 @@ console.log('\nSIGNED IN: completed in Analysis, it reaches his account and come
   const other = await card({ signedIn: true, pop: false });
   await other.page.tap('[data-tab="history"]');
   await other.page.waitForSelector('.hround', { timeout: 8000 }).catch(() => {});
-  ok('another phone, signed in: +£15,450, nothing pending', (await other.text('.hround .hround-net')) === '+£15,450' && !/pending/i.test(await other.text('.hnight-head')), await other.text('.hnight'));
+  ok('another phone, signed in: +£15,450, nothing pending, no badge', (await other.text('.hround .hround-net')) === '+£15,450' && !/pending/i.test(await other.text('.hnight-head')) && (await other.badge()) === '', await other.text('.hnight'));
   await other.context.close();
   await context.close();
 }
