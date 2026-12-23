@@ -258,8 +258,8 @@ console.log('\nTHE ROUND IN A POP-UP (v1.4.79)');
     await pl.click('#keys [data-you="6"]'); if (await pl.$('#pickSkip')) await pl.click('#pickSkip');
     await pl.click('#keys [data-you="10"]'); if (await pl.$('#pickSkip')) await pl.click('#pickSkip');     // 26: bust, the pop-up
     await pl.waitForSelector('#roundPop', { timeout: 5000 }).catch(() => {});
-    ok(local ? 'Beta analytics shows on this computer (localhost)' : 'Beta analytics is not on the live site (local only, v1.4.100)',
-      !!(await pl.$('#roundPop')) && !!(await pl.$('#popBeta')) === local);
+    ok('Beta analytics is on everywhere now, the live site too (v1.4.107; it was local only from v1.4.100)' + (local ? ' (here: localhost)' : ''),
+      !!(await pl.$('#roundPop')) && !!(await pl.$('#popBeta')));
     await ctxL.close();
   }
   const ctxP = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE });

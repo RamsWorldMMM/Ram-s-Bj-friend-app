@@ -1301,9 +1301,10 @@
   /* Local only for now (v1.4.100, the user: "keep it in local only, not live"):
      Beta analytics shows when the card runs on this computer (localhost), not on
      the live site; the tests turn it on elsewhere with bjfHippo.beta = on. */
+  /* Live too since v1.4.107 (the user, 23 Dec: "make beta analytics live too").
+     bjfHippo.beta = off still hides it on a phone, if ever wanted. */
   function betaOn() {
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return true;
-    try { return localStorage.getItem('bjfHippo.beta') === 'on'; } catch (e) { return false; }
+    try { return localStorage.getItem('bjfHippo.beta') !== 'off'; } catch (e) { return true; }
   }
   function moreHTML(plan) {
     if (!betaOn()) return '';
